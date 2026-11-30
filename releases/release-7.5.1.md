@@ -16,7 +16,7 @@ TiDB 版本：7.5.1
 - 在安全增强模式 (SEM) 下禁止设置 [`require_secure_transport`](https://docs.pingcap.com/zh/tidb/v7.5/system-variables#require_secure_transport-从-v610-版本开始引入) 为 `ON`，避免用户无法连接的问题 [#47665](https://github.com/pingcap/tidb/issues/47665) @[tiancaiamao](https://github.com/tiancaiamao)
 - 为减少日志打印的开销，TiFlash 配置项 `logger.level` 默认值由 `"debug"` 改为 `"info"` [#8641](https://github.com/pingcap/tiflash/issues/8641) @[JaySon-Huang](https://github.com/JaySon-Huang)
 - 新增 TiKV 配置项 [`gc.num-threads`](https://docs.pingcap.com/zh/tidb/v7.5/tikv-configuration-file#num-threads-从-v658-和-v751-版本开始引入)，用于设置当 `enable-compaction-filter` 为 `false` 时 GC 的线程个数 [#16101](https://github.com/tikv/tikv/issues/16101) @[tonyxuqqi](https://github.com/tonyxuqqi)
-- 优化慢节点检测算法后，TiKV 配置项 [`raftstore.inspect-interval`](/tikv-configuration-file.md#inspect-interval) 的默认值由 `500ms` 调整为 `100ms`，以提升检测灵敏度 [#16153](https://github.com/tikv/tikv/pull/16153) @[LykxSassinator](https://github.com/LykxSassinator)
+- 优化慢节点检测算法后，TiKV 配置项 [`raftstore.inspect-interval`](https://docs.pingcap.com/zh/tidb/v7.5/tikv-configuration-file#inspect-interval) 的默认值由 `500ms` 调整为 `100ms`，以提升检测灵敏度 [#16153](https://github.com/tikv/tikv/pull/16153) @[LykxSassinator](https://github.com/LykxSassinator)
 - TiCDC Changefeed 新增以下配置项：
     - [`compression`](/ticdc/ticdc-changefeed-config.md)：你可以设置 redo log 文件的压缩行为 [#10176](https://github.com/pingcap/tiflow/issues/10176) @[sdojjy](https://github.com/sdojjy)
     - [`sink.cloud-storage-config`](/ticdc/ticdc-changefeed-config.md)：你可以设置同步数据到对象存储时自动清理历史数据的功能 [#10109](https://github.com/pingcap/tiflow/issues/10109) @[CharlesCheung96](https://github.com/CharlesCheung96)
