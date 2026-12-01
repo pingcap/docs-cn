@@ -1176,6 +1176,16 @@ pd-ctl resource-manager config controller set ltb-max-wait-duration 30m
 - `pending`：表示当前调度器无法产生调度。`pending` 状态的调度器，会返回一个概览信息，来帮助用户诊断。概览信息包含了 store 的一些状态信息，解释了它们为什么不能被选中进行调度。
 - `normal`：表示当前调度器无需进行调度。
 
+### `scheduler config evict-slow-store-scheduler`
+
+`evict-slow-store-scheduler` 用于在 TiKV 节点出现磁盘 I/O 或网络抖动时，限制 PD 向异常节点调度 Leader，并在必要时主动驱逐 Leader，以降低慢节点对集群的影响。
+
+#### 磁盘慢节点
+
+从 v5.2.0 开始，TiKV 会在 store 心跳中向 PD 上报 `SlowScore`，该分值基于磁盘 I/O 情况计算得出。分值范围为 1～100，数值越大表示该节点越可能存在磁盘性能异常。`SlowScore` 的计算会受到 [`raftstore.inspect-interval`](/tikv-configuration-file.md#inspect-interval) 的影响。
+
+在 v5.2.0 到 v7.5.x 之间，如需针对磁盘慢节点进行 Leader 驱逐，你需要手动添加 `evict-slow-store-scheduler`。从 v7.6.0 开始，PD 会将该调度器加入默认调度器列表，无需额外配置。
+
 ### `scheduler config balance-leader-scheduler`
 
 用于查看和控制 `balance-leader-scheduler` 策略。
