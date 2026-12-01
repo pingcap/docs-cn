@@ -1176,8 +1176,6 @@ pd-ctl resource-manager config controller set ltb-max-wait-duration 30m
 - `pending`：表示当前调度器无法产生调度。`pending` 状态的调度器，会返回一个概览信息，来帮助用户诊断。概览信息包含了 store 的一些状态信息，解释了它们为什么不能被选中进行调度。
 - `normal`：表示当前调度器无需进行调度。
 
-<<<<<<< HEAD
-=======
 ### `scheduler config evict-slow-store-scheduler`
 
 `evict-slow-store-scheduler` 用于在 TiKV 节点出现磁盘 I/O 或网络抖动时，限制 PD 向异常节点调度 Leader，并在必要时主动驱逐 Leader，以降低慢节点对集群的影响。
@@ -1188,33 +1186,6 @@ pd-ctl resource-manager config controller set ltb-max-wait-duration 30m
 
 在 v5.2.0 到 v7.5.x 之间，如需针对磁盘慢节点进行 Leader 驱逐，你需要手动添加 `evict-slow-store-scheduler`。从 v7.6.0 开始，PD 会将该调度器加入默认调度器列表，无需额外配置。
 
-#### 网络慢节点
-
-从 v8.5.5 和 v9.0.0 起，TiKV 支持在 store 心跳中上报 `NetworkSlowScore`，该分值基于网络探测结果计算得出，用于识别网络抖动导致的慢节点。分值范围为 1～100，数值越大表示网络异常的可能性越高。
-
-- TiKV 对网络慢节点的探测默认开启，默认探测频率为 `100ms`。如需修改探测频率，请将 TiKV 配置项 [`raftstore.inspect-network-interval`](/tikv-configuration-file.md#inspect-network-interval-从-v855-和-v900-版本开始引入) 设置为合理的数值。数值越小，探测频率越高，有助于更快发现网络抖动，但也会消耗更多网络与 CPU 资源。
-
-- PD 对网络慢节点的调度默认关闭。如需开启，请在 PD 侧进行以下配置：
-
-    ```bash
-    scheduler config evict-slow-store-scheduler set enable-network-slow-store true
-    ```
-
-#### 恢复时间控制
-
-你可以通过 `recovery-duration` 参数控制慢节点在被判定为恢复正常前需要保持稳定状态的时间。
-
-示例如下：
-
-```bash
->> scheduler config evict-slow-store-scheduler
-{
-  "recovery-duration": "1800"  // 30 分钟
-}
->> scheduler config evict-slow-store-scheduler set recovery-duration 600
-```
-
->>>>>>> 03b690fbab (docs: clarify slow store detection behavior (#22110))
 ### `scheduler config balance-leader-scheduler`
 
 用于查看和控制 `balance-leader-scheduler` 策略。
