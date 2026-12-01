@@ -56,6 +56,7 @@ AlterTableSpec ::=
         | TTLJobInterval EqOpt stringLit
     )
 |   'AFFINITY' EqOpt stringLit
+|   ( 'PARTITION' Identifier )? 'AFFINITY_POLICY' EqOpt stringLit
 |   PlacementPolicyOption
 
 PlacementPolicyOption ::=
@@ -175,6 +176,7 @@ TiDB 中的 `ALTER TABLE` 语法主要存在以下限制：
 - 不支持生成列上的列类型变更。
 - 不支持部分数据类型（例如，部分时间类型、Bit、Set、Enum、JSON 等）的变更，因为 TiDB 中的 `CAST` 函数与 MySQL 的行为存在兼容性问题。
 - `AFFINITY` 选项为 TiDB 扩展语法。开启 `AFFINITY` 后，不支持变更该表的分区方案（如添加、删除、重组或交换分区），需要先移除 `AFFINITY`。
+- `AFFINITY_POLICY` 选项为 TiDB 扩展语法，用于配置表或分区的[亲和性均衡策略](/table-affinity.md#配置亲和性均衡策略)（合法取值为 `'auto'` 或 `'fixed'`，不区分大小写，语句中的 `=` 可省略）。该选项必须作为 `ALTER TABLE` 的唯一操作执行，不能与其他 `ALTER TABLE` 变更合并在同一条语句中（支持前置 `ALGORITHM = ...`）；分区级语法仅支持已开启 `AFFINITY = 'partition'` 的分区表。
 - 不支持空间数据类型。
 - `ALTER TABLE t CACHE | NOCACHE` 不是 MySQL 标准语法，而是 TiDB 扩展功能，参见[缓存表](/cached-tables.md)。
 
