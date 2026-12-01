@@ -40,7 +40,7 @@ TiDB 采用计算存储分离架构，具有出色的扩展性和弹性的扩缩
 
 ## 启用前提
 
-在所有有资格运行 DXF 任务的 TiDB 节点上使用相同数量的 CPU 核心和相同大小的内存。这是因为 DXF 调度器假设所有有资格的节点都具有相同的资源容量。
+使用 DXF 时，集群中的所有 TiDB 节点需要使用相同数量的 CPU 核心和相同大小的内存，无论其 [`tidb_service_scope`](/system-variables.md#tidb_service_scope-从-v740-版本开始引入) 如何设置。这是因为 DXF 调度器假设这些节点具有相同的资源容量。
 
 如需使用分布式执行框架执行 [`ADD INDEX`](/sql-statements/sql-statement-add-index.md) 任务，需要先开启 [Fast Online DDL](/system-variables.md#tidb_ddl_enable_fast_reorg-从-v630-版本开始引入) 模式。
 
