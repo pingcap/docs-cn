@@ -84,7 +84,7 @@ TiDB 支持的 MySQL `GROUP BY` 聚合函数如下所示：
 
 + `MAX_COUNT([ALL] expr)` 和 `MIN_COUNT([ALL] expr)`
 
-    这两个函数是 TiDB 特有的聚合函数，用于统计组内最大值或最小值的出现次数。`MAX_COUNT(expr)` 返回 `expr` 的最大非 `NULL` 值在当前组中出现的行数；`MIN_COUNT(expr)` 返回 `expr` 的最小非 `NULL` 值在当前组中出现的行数。
+    这两个函数是 TiDB 特有的聚合函数，用于统计每个分组中最大值或最小值的出现次数。`MAX_COUNT(expr)` 返回 `expr` 的最大非 `NULL` 值在当前组中出现的行数；`MIN_COUNT(expr)` 返回 `expr` 的最小非 `NULL` 值在当前组中出现的行数。
 
     这两个函数默认忽略 `NULL` 值。如果当前组中没有非 `NULL` 值，返回 `0`。返回类型为 `BIGINT`。这两个函数支持省略 `ALL` 或显式指定 `ALL`，但不支持 `DISTINCT`。例如，`MAX_COUNT(DISTINCT expr)` 和 `MIN_COUNT(DISTINCT expr)` 会返回语法错误。这两个函数也可作为[窗口函数](/functions-and-operators/window-functions.md)使用。
 
