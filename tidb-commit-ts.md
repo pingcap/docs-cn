@@ -79,20 +79,20 @@ WHERE value = 'a';
 ```sql
 UPDATE t
 SET value = CONCAT(value, '-updated')
-WHERE _tidb_commit_ts > 0;
+WHERE _tidb_commit_ts > 1712345678;
 
 CREATE TABLE t_copy (id INT, commit_ts BIGINT UNSIGNED);
 
 INSERT INTO t_copy
 SELECT id, _tidb_commit_ts
 FROM t
-WHERE _tidb_commit_ts > 0;
+WHERE _tidb_commit_ts > 1712345678;
 
 DELETE FROM t
-WHERE _tidb_commit_ts = 0;
+WHERE _tidb_commit_ts = 1712345678;
 ```
 
-如果没有提交时间戳为 0 的行，最后一条语句不会删除任何行。你可以使用 `_tidb_commit_ts > 0` 等范围谓词，根据提交时间戳条件删除行。
+如果没有提交时间戳为 1712345678 的行，最后一条语句不会删除任何行。你可以使用 `_tidb_commit_ts > 1712345678` 等范围谓词，根据提交时间戳条件删除行。
 
 ## 使用限制
 
