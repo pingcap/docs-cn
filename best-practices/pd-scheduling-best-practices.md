@@ -87,7 +87,7 @@ Region 负载均衡调度主要依赖 `balance-leader` 和 `balance-region` 两�
 
 #### 热点调度与副本隔离
 
-在同一台物理主机部署多个 TiKV Store 时，即使配置了 host 隔离，热点迁移仍可能使同一 Region 的多个副本位于同一主机。配置方法见[配置 host 级别的副本隔离](/configure-placement-rules.md#配置-host-级别的副本隔离)，使用时还需注意以下限制。
+如果你需要将同一 Region 的副本分散到不同物理主机，请参考[配置 host 级别的副本隔离](/configure-placement-rules.md#配置-host-级别的副本隔离)，设置 TiKV Store 标签和副本放置策略。但在同一台物理主机部署多个 TiKV Store 时，这些配置仍不能保证每次热点迁移后都满足 host 隔离，具体限制如下。
 
 `move-hot-read-leader` 和 `move-hot-write-leader` 都会迁移 Leader 所在的副本。是否开启 Placement Rules 会影响迁移后的隔离结果：
 
