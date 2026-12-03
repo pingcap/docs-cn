@@ -113,6 +113,7 @@ PD 同样将根据系统的 `max-replicas`、`location-labels` 及 `isolation-le
 >
 > - 开启 Placement Rules 且存在多条 rule 的情况下，原先的 `max-replicas`、`location-labels` 及 `isolation-level` 配置项将不再生效。如果需要调整副本策略，应当使用 Placement Rules 相关接口。
 > - 开启 Placement Rules 且只存在一条默认的 rule 的情况下，当改变 `max-replicas`、`location-labels` 或 `isolation-level` 配置项时，系统会自动更新这条默认的 rule。
+> - 如果你希望在开启 Placement Rules 的情况下强制保证 host 级别的副本隔离，需要先为每个 TiKV Store 配置 `host` 标签。随后，要么只保留默认 rule，并将 `replication.location-labels` 配置为包含 `host`，同时将 `replication.isolation-level` 设置为 `host`；要么在每条相关 Placement Rule 中显式设置 `location_labels` 和 `isolation_level`。集群级别的 replication 配置不会覆盖自定义 rule。
 
 ### 关闭 Placement Rules 特性
 
@@ -127,6 +128,8 @@ pd-ctl config placement-rules disable
 > **注意：**
 >
 > 关闭 Placement Rules 后，PD 将使用原先的 `max-replicas`、`location-labels` 及 `isolation-level` 配置。在 Placement Rules 开启期间对 Rule 的修改不会导致这三项配置的同步更新。此外，设置好的所有 Rule 都会保留在系统中，会在下次开启 Placement Rules 时被使用。
+>
+> 如果你希望在关闭 Placement Rules 后强制保证 host 级别的副本隔离，需要先为每个 TiKV Store 配置 `host` 标签，并将 `replication.location-labels` 配置为包含 `host`，同时将 `replication.isolation-level` 设置为 `host`。如果希望 PD 自动修复已不满足隔离要求的副本布局，请保持 `schedule.enable-location-replacement` 为开启状态。
 
 ### 使用 pd-ctl 设置规则
 

@@ -85,6 +85,14 @@ Region 负载均衡调度主要依赖 `balance-leader` 和 `balance-region` 两�
 
 对于写热点，热点调度会同时尝试打散热点 Region 的 Peer 和 Leader；对于读热点，由于只有 Leader 承载读压力，热点调度会尝试将热点 Region 的 Leader 打散。
 
+> **注意：**
+>
+> - 对于写热点，热点 Peer 迁移路径会遵循副本放置约束。关闭 Placement Rules 时，这条 Peer 替换路径会根据 `location-labels` 进行校验；开启 Placement Rules 时，这条路径会遵循匹配到的 Placement Rule。
+> - `move-hot-read-leader` 和 `move-hot-write-leader` 都属于以 Leader 为中心的调度路径。关闭 Placement Rules 时，`move-hot-read-leader` 在选择目标 Store 时不会校验 `location-labels` 或 `isolation-level`。开启 Placement Rules 时，这两条 Leader 路径仅会在目标 Store 还没有对应 Peer 时校验匹配到的 Placement Rule；如果只是把 Leader 转移给现有的 voter Peer，则不会借此提升或修复副本隔离度。
+> - 如果你希望热点调度后仍满足 host 级别的副本隔离，需要先为每个 TiKV Store 配置 `host` 标签，然后按以下方式配置：
+>     - 关闭 Placement Rules 时，在 `replication.location-labels` 中包含 `host`，并将 `replication.isolation-level` 设置为 `host`；如果希望 PD 自动修复已不满足隔离要求的副本布局，请保持 `schedule.enable-location-replacement` 为开启状态。
+>     - 开启 Placement Rules 时，要么只保留默认 rule，并通过 `replication.location-labels` 和 `replication.isolation-level` 让 PD 生成 `location_labels` 包含 `host` 且 `isolation_level` 为 `host` 的默认 rule；要么在每条相关 Placement Rule 中显式设置 `location_labels` 和 `isolation_level`。不要指望仅靠热点 Leader 转移来修复已经不满足隔离要求的副本布局。
+
 ### 集群拓扑感知
 
 让 PD 感知不同节点分布的拓扑是为了通过调度使不同 Region 的各个副本尽可能分散，保证高可用和容灾。PD 会在后台不断扫描所有 Region，当发现 Region 的分布不是当前的最优化状态时，会生成调度以替换 Peer，将 Region 调整至最佳状态。
