@@ -85,13 +85,26 @@ Region 负载均衡调度主要依赖 `balance-leader` 和 `balance-region` 两�
 
 对于写热点，热点调度会同时尝试打散热点 Region 的 Peer 和 Leader；对于读热点，由于只有 Leader 承载读压力，热点调度会尝试将热点 Region 的 Leader 打散。
 
-> **注意：**
->
-> - 对于写热点，热点 Peer 迁移路径会遵循副本放置约束。关闭 Placement Rules 时，这条 Peer 替换路径会根据 `location-labels` 进行校验；开启 Placement Rules 时，这条路径会遵循匹配到的 Placement Rule。
-> - `move-hot-read-leader` 和 `move-hot-write-leader` 都属于以 Leader 为中心的调度路径。关闭 Placement Rules 时，`move-hot-read-leader` 在选择目标 Store 时不会校验 `location-labels` 或 `isolation-level`。开启 Placement Rules 时，这两条 Leader 路径仅会在目标 Store 还没有对应 Peer 时校验匹配到的 Placement Rule；如果只是把 Leader 转移给现有的 voter Peer，则不会借此提升或修复副本隔离度。
-> - 如果你希望热点调度后仍满足 host 级别的副本隔离，需要先为每个 TiKV Store 配置 `host` 标签，然后按以下方式配置：
->     - 关闭 Placement Rules 时，在 `replication.location-labels` 中包含 `host`，并将 `replication.isolation-level` 设置为 `host`；如果希望 PD 自动修复已不满足隔离要求的副本布局，请保持 `schedule.enable-location-replacement` 为开启状态。
->     - 开启 Placement Rules 时，要么只保留默认 rule，并通过 `replication.location-labels` 和 `replication.isolation-level` 让 PD 生成 `location_labels` 包含 `host` 且 `isolation_level` 为 `host` 的默认 rule；要么在每条相关 Placement Rule 中显式设置 `location_labels` 和 `isolation_level`。不要指望仅靠热点 Leader 转移来修复已经不满足隔离要求的副本布局。
+#### 热点调度与副本隔离
+
+在同一台物理主机部署多个 TiKV Store 时，即使配置了 host 隔离，热点迁移仍可能使同一 Region 的多个副本位于同一主机。配置方法见[配置 host 级别的副本隔离](/configure-placement-rules.md#配置-host-级别的副本隔离)，使用时还需注意以下限制。
+
+`move-hot-read-leader` 和 `move-hot-write-leader` 都会迁移 Leader 所在的副本。是否开启 Placement Rules 会影响迁移后的隔离结果：
+
+- 关闭 Placement Rules：`move-hot-read-leader` 不检查 `location-labels` 或 `isolation-level`。`move-hot-write-leader` 会根据 `location-labels` 选择目标，但不直接检查 `isolation-level`。因此，仅设置 `isolation-level = "host"` 不能保证迁移后的 host 隔离。
+- 开启 Placement Rules：两种迁移都会考虑匹配规则的标签约束和副本分布。但配置多个拓扑层级时，PD 可能为了改善 zone 分布而将两个副本放到同一 host，不能仅靠 `isolation_level = "host"` 保证迁移后的 host 隔离。
+
+仅将 Leader 转移给已有投票副本的操作不改变副本位置，也不会修复已有的隔离问题。关闭 Placement Rules 时，开启 `schedule.enable-location-replacement` 可让 PD 尝试改善副本布局，但不能阻止读热点迁移产生同机副本。
+
+#### 仅按 host 隔离时的配置
+
+如果只需要 host 隔离，不要求副本在 zone、rack 层级分散，可以按以下步骤配置，让读写热点迁移后投票副本仍位于不同主机：
+
+1. 为每个 Store 配置准确的 `host` 标签，并确认可用主机数不少于投票副本数，现有投票副本已分布在不同主机上。
+2. 开启 Placement Rules，让同一 Region 的所有投票副本由同一条 `voter` 规则管理。
+3. 将该规则的 `location_labels` 设置为 `["host"]`，将 `isolation_level` 设置为 `"host"`。如果只使用默认规则，对应的集群配置为 `replication.location-labels = ["host"]` 和 `replication.isolation-level = "host"`。
+
+此配置不再优先将副本分散到不同 zone 或 rack。已有跨可用区、跨机架容灾要求或多规则布局的集群，使用前需要评估对现有副本策略的影响。
 
 ### 集群拓扑感知
 

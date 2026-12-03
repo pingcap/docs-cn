@@ -113,7 +113,6 @@ PD 同样将根据系统的 `max-replicas`、`location-labels` 及 `isolation-le
 >
 > - 开启 Placement Rules 且存在多条 rule 的情况下，原先的 `max-replicas`、`location-labels` 及 `isolation-level` 配置项将不再生效。如果需要调整副本策略，应当使用 Placement Rules 相关接口。
 > - 开启 Placement Rules 且只存在一条默认的 rule 的情况下，当改变 `max-replicas`、`location-labels` 或 `isolation-level` 配置项时，系统会自动更新这条默认的 rule。
-> - 如果你希望在开启 Placement Rules 的情况下强制保证 host 级别的副本隔离，需要先为每个 TiKV Store 配置 `host` 标签。随后，要么只保留默认 rule，并将 `replication.location-labels` 配置为包含 `host`，同时将 `replication.isolation-level` 设置为 `host`；要么在每条相关 Placement Rule 中显式设置 `location_labels` 和 `isolation_level`。集群级别的 replication 配置不会覆盖自定义 rule。
 
 ### 关闭 Placement Rules 特性
 
@@ -128,8 +127,24 @@ pd-ctl config placement-rules disable
 > **注意：**
 >
 > 关闭 Placement Rules 后，PD 将使用原先的 `max-replicas`、`location-labels` 及 `isolation-level` 配置。在 Placement Rules 开启期间对 Rule 的修改不会导致这三项配置的同步更新。此外，设置好的所有 Rule 都会保留在系统中，会在下次开启 Placement Rules 时被使用。
+
+### 配置 host 级别的副本隔离
+
+host 隔离用于将同一 Region 的副本放在不同物理主机上。首先，为每个 TiKV Store 配置与实际部署一致的拓扑标签：同一台物理主机上的所有 Store 必须使用相同的 `host` 值，不同主机使用不同的值。使用 zone、rack 等上层标签时，这些标签也必须准确反映物理位置。
+
+然后，根据 Placement Rules 的使用情况配置：
+
+| 使用情况 | 配置方法 |
+| --- | --- |
+| 关闭 Placement Rules | 在 `replication.location-labels` 中包含 `host`，并设置 `replication.isolation-level = "host"` |
+| 开启 Placement Rules，只保留默认规则 | 在 `replication.location-labels` 中包含 `host`，并设置 `replication.isolation-level = "host"`，PD 会自动更新默认规则 |
+| 开启 Placement Rules，使用自定义规则 | 在每条相关规则的 `location_labels` 中包含 `host`，并设置 `isolation_level = "host"`；replication 配置不会覆盖自定义规则 |
+
+每条规则的隔离设置只针对该规则匹配的副本，不自动保证跨规则隔离。如果同一 Region 的投票副本由多条规则管理，可通过 `label_constraints` 将各规则限制在互不重叠的主机集合中，以保证跨规则的 host 隔离。
+
+> **注意：**
 >
-> 如果你希望在关闭 Placement Rules 后强制保证 host 级别的副本隔离，需要先为每个 TiKV Store 配置 `host` 标签，并将 `replication.location-labels` 配置为包含 `host`，同时将 `replication.isolation-level` 设置为 `host`。如果希望 PD 自动修复已不满足隔离要求的副本布局，请保持 `schedule.enable-location-replacement` 为开启状态。
+> 即使完成这些配置，热点迁移仍可能将同一 Region 的多个副本放到同一主机。具体限制及适用配置见[热点调度与副本隔离](/best-practices/pd-scheduling-best-practices.md#热点调度与副本隔离)。
 
 ### 使用 pd-ctl 设置规则
 
