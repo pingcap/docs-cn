@@ -1,7 +1,7 @@
 ---
 title: TiDB 支持的 AI 集成
 summary: TiDB 支持的 AI 集成概览，包括 Auto Embedding 提供商、AI 框架、对象关系映射库、云服务和 MCP server。
-aliases: ['/zh/tidb/stable/vector-search-integration-overview/','/zh/tidb/dev/vector-search-integration-overview/','/zh/tidbcloud/vector-search-integration-overview/']
+aliases: ['/zh/tidb/stable/vector-search-integration-overview/','/zh/tidb/dev/vector-search-integration-overview/','/zh/tidbcloud/vector-search-integration-overview/','/zh/tidb/stable/vector-search-integrate-with-langchain/','/zh/tidb/dev/vector-search-integrate-with-langchain/','/zh/tidbcloud/vector-search-integrate-with-langchain/','/zh/ai/vector-search-integrate-with-langchain/']
 ---
 
 # TiDB 支持的 AI 集成

@@ -3,7 +3,7 @@ title: TiDB Cloud CLI 区域、安全性与限制
 summary: 参考支持的区域、认证边界、安全最佳实践以及当前 TiDB Cloud CLI 限制。
 ---
 
-# TiDB Cloud CLI 区域、安全性与限制 <!--Corresponding EN commit: 3c4b2ba9808bc99ad09a2c8355fe16365bfa72b9-->
+# TiDB Cloud CLI 区域、安全性与限制
 
 本文档介绍 TiDB Cloud CLI 当前的区域、认证、平台和预览边界。有关文件系统区域和限制，请参见 [TiDB Cloud Filesystem 区域和限制](https://docs.pingcap.com/tidbcloud-filesystem/filesystem-regions-and-limitations/)。
 
