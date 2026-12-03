@@ -92,7 +92,7 @@ Region 负载均衡调度主要依赖 `balance-leader` 和 `balance-region` 两�
 `move-hot-read-leader` 和 `move-hot-write-leader` 都会迁移 Leader 所在的副本。是否开启 Placement Rules 会影响迁移后的隔离结果：
 
 - 关闭 Placement Rules：`move-hot-read-leader` 不检查 `location-labels` 或 `isolation-level`。`move-hot-write-leader` 会根据 `location-labels` 选择目标，但不直接检查 `isolation-level`。因此，仅设置 `isolation-level = "host"` 不能保证迁移后的 host 隔离。
-- 开启 Placement Rules：两种迁移都会考虑匹配规则的标签约束和副本分布。但配置多个拓扑层级时，PD 可能为了改善 zone 分布而将两个副本放到同一 host，不能仅靠 `isolation_level = "host"` 保证迁移后的 host 隔离。
+- 开启 Placement Rules：两种迁移都会检查匹配规则的标签约束。但配置多个拓扑层级时，PD 仍可能为了将副本分散到不同 zone，而将其中两个副本放到同一 host。因此，不能仅靠规则中的 `isolation_level = "host"` 保证迁移后的 host 隔离。
 
 仅将 Leader 转移给已有投票副本的操作不改变副本位置，也不会修复已有的隔离问题。关闭 Placement Rules 时，开启 `schedule.enable-location-replacement` 可让 PD 尝试改善副本布局，但不能阻止读热点迁移产生同机副本。
 
