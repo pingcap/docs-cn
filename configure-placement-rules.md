@@ -130,15 +130,16 @@ pd-ctl config placement-rules disable
 
 ### 配置 host 级别的副本隔离
 
-host 隔离用于将同一 Region 的副本放在不同物理主机上。首先，为每个 TiKV Store 配置与实际部署一致的拓扑标签：同一台物理主机上的所有 Store 必须使用相同的 `host` 值，不同主机使用不同的值。使用 zone、rack 等上层标签时，这些标签也必须准确反映物理位置。
+host 隔离用于将同一 Region 的副本放在不同物理主机上。配置步骤如下：
 
-然后，根据 Placement Rules 的使用情况配置：
+1. 为每个 TiKV Store 配置与实际部署一致的拓扑标签。同一台物理主机上的所有 Store 必须使用相同的 `host` 值，不同主机使用不同的值。使用 zone、rack 等上层标签时，这些标签也必须准确反映物理位置。
+2. 根据 Placement Rules 的使用情况配置副本放置策略：
 
-| 使用情况 | 配置方法 |
-| --- | --- |
-| 关闭 Placement Rules | 在 `replication.location-labels` 中包含 `host`，并设置 `replication.isolation-level = "host"` |
-| 开启 Placement Rules，只保留默认规则 | 在 `replication.location-labels` 中包含 `host`，并设置 `replication.isolation-level = "host"`，PD 会自动更新默认规则 |
-| 开启 Placement Rules，使用自定义规则 | 在每条相关规则的 `location_labels` 中包含 `host`，并设置 `isolation_level = "host"`；replication 配置不会覆盖自定义规则 |
+    | 使用情况 | 配置方法 |
+    | --- | --- |
+    | 关闭 Placement Rules | 在 `replication.location-labels` 中包含 `host`，并设置 `replication.isolation-level = "host"` |
+    | 开启 Placement Rules，只保留默认规则 | 在 `replication.location-labels` 中包含 `host`，并设置 `replication.isolation-level = "host"`，PD 会自动更新默认规则 |
+    | 开启 Placement Rules，使用自定义规则 | 在每条相关规则的 `location_labels` 中包含 `host`，并设置 `isolation_level = "host"`；replication 配置不会覆盖自定义规则 |
 
 每条规则的隔离设置只针对该规则匹配的副本，不自动保证跨规则隔离。如果同一 Region 的投票副本由多条规则管理，可通过 `label_constraints` 将各规则限制在互不重叠的主机集合中，以保证跨规则的 host 隔离。
 
