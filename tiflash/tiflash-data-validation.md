@@ -46,7 +46,7 @@ TiFlash 支持自动和手动进行数据校验：
 
 > **警告：**
 >
-> 当设置 `storage.format_version` 为 `3` 或更高时，新生成的 DTFile 将使用 V3 校验机制，无法被 v5.4.0 以前的 TiFlash 直接正常读取。从 v5.4.0 开始，TiFlash 可以读取和校验采用 V2 或 V3 校验机制的 DTFile，并根据 DTFile 自身的格式使用相应的校验机制，但不会自动转换已有 DTFile 的文件格式。如需升级或降级 DTFile 的文件格式，需要使用 DTTool 手动迁移，参见 [DTTool migrate](/tiflash/tiflash-command-line-flags.md#dttool-migrate)。
+> 当设置 `storage.format_version` 为 `3` 或更高时，新生成的 DTFile 将使用 V3 校验机制，无法被 v5.4.0 以前的 TiFlash 直接正常读取。从 v5.4.0 开始，TiFlash 支持 V3 校验机制，但 DTFile 的读取兼容性还取决于实际文件格式。将 TiFlash 回退到较旧版本前，请先查阅 [TiFlash 升级帮助](/tiflash-upgrade-guide.md)中的回退限制，并确认目标版本支持已有 DTFile 的实际文件格式。各存储格式的版本说明参见 [`storage.format_version`](/tiflash/tiflash-configuration.md#format_version)。TiFlash 不会自动转换已有 DTFile 的文件格式。DTTool 的用法参见 [DTTool migrate](/tiflash/tiflash-command-line-flags.md#dttool-migrate)。
 
 ### 校验工具
 
