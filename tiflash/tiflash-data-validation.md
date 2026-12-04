@@ -42,7 +42,7 @@ TiFlash 支持自动和手动进行数据校验：
     - 如需查看当前 TiFlash 版本中 `storage.format_version` 的默认值和可选值，参见 [TiFlash 配置文件](/tiflash/tiflash-configuration.md#format_version)。默认配置经过大量测试，不推荐修改。
 - 手动数据校验：
 
-    使用 `dttool inspect` 检查 DTFile 的完整性。详请参见 [DTTool 文档](/tiflash/tiflash-command-line-flags.md#dttool-inspect)。
+    使用 `dttool inspect` 的 `--check` 选项检查单个 DTFile 的完整性。详见 [DTTool 文档](/tiflash/tiflash-command-line-flags.md#dttool-inspect)。
 
 > **警告：**
 >
