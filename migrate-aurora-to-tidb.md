@@ -19,15 +19,65 @@ aliases: ['/zh/tidb/dev/migrate-from-aurora-using-lightning/','/docs-cn/dev/migr
 
 ## 导入全量数据到 TiDB
 
-### 第 1 步：导出和导入 schema 文件
+### 第 1 步：配置源数据库以支持增量同步
 
-如果你已经提前手动在目标库创建好了相应的表，则可以跳过本节内容。
+如需使用 DM 同步增量数据到 TiDB，请在创建快照前完成以下配置。如果仅需迁移全量数据，直接从[第 2 步：准备迁移快照](#第-2-步准备迁移快照) 开始执行。
 
-#### 1.1 导出 schema 文件
+1. 为 Aurora 集群配置 binlog。
 
-因为 Amazon Aurora 生成的快照文件并不包含建表语句文件，所以你需要使用 Dumpling 自行导出 schema 并使用 TiDB Lightning 在下游创建 schema。
+    为 Aurora 集群启用 binary logging，并设置 `binlog_format=ROW` 和 `binlog_row_image=FULL`。对于 Aurora MySQL 3，还需要设置 `binlog_transaction_compression=OFF`。详情参见[为 Aurora MySQL 设置二进制日志复制](https://docs.aws.amazon.com/zh_cn/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Replication.MySQL.SettingUp.html)和 [TiDB Data Migration 任务前置检查](/dm/dm-precheck.md)。
 
-运行以下命令时，建议使用 `--filter` 参数仅导出所需表的 schema。命令中所用参数描述，请参考 [Dumpling 主要选项表](/dumpling-overview.md#dumpling-主要选项表)。
+    使用自定义集群参数组 (DB cluster parameter group)，并按需重启写入实例 (writer instance) 使配置生效。详情参见[配置 Aurora MySQL 二进制日志记录](https://docs.aws.amazon.com/zh_cn/AmazonRDS/latest/AuroraUserGuide/USER_LogAccess.MySQL.BinaryFormat.html)。
+
+    > **警告：**
+    >
+    > 将 `binlog_format` 从 `OFF` 改为 `ROW` 后，需要重启写入实例。重启会导致该实例短暂不可用，请在业务低峰期或维护窗口内执行。
+
+2. 设置 binlog 保留时间，覆盖从创建快照到 DM 追平上游的整个过程，包括快照导出和 TiDB Lightning 导入，并预留额外时间。以下示例设置为 144 小时（6 天），并显示配置结果；请根据迁移耗时和 Aurora 版本支持的上限调整：
+
+    ```sql
+    CALL mysql.rds_set_configuration('binlog retention hours', 144);
+    CALL mysql.rds_show_configuration;
+    ```
+
+3. 如果源集群启用了 enhanced binlog（`aurora_enhanced_binlog=1`）并使用早于 3.14.0 的 Aurora MySQL 3 版本，请先升级到 3.14.0 或更高版本，再创建迁移快照。这些早期版本在存在回滚事务时，可能返回错误的快照 binlog 位点。仅迁移全量数据时无需为此升级。详情参见 [Aurora MySQL 3.14.0 发布说明](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraMySQLReleaseNotes/AuroraMySQL.Updates.3140.html)。
+
+4. 如果计划在 DM 中设置 `enable-gtid: true`，请在创建快照前[启用原始源集群的 GTID 模式](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/mysql-replication-gtid.configuring-aurora.html)。
+
+### 第 2 步：准备迁移快照
+
+1. [创建 Aurora 集群快照](https://docs.aws.amazon.com/zh_cn/AmazonRDS/latest/AuroraUserGuide/USER_CreateSnapshotCluster.html)。记录所选快照的名称和创建时间，后续 schema 和数据迁移都以该快照为准。
+
+2. 如需使用 DM 同步增量数据到 TiDB，请进行以下操作获取同步起点。如果仅需迁移全量数据，请跳过此步骤。
+
+    1. 确保创建快照时[第 1 步](#第-1-步配置源数据库以支持增量同步)中的 binlog 配置已生效
+    2. 获取同步起点：
+
+        - 将快照恢复到临时 Aurora 集群，使用与源集群相同的参数组。
+        - 在临时集群写入实例的 **Recent Events** 中找到 `Binlog position from crash recovery is <binlog-file-name> <binlog-position>` 消息，记录 binlog 文件名和位置。
+        - 在原始源集群执行 `SHOW BINARY LOGS;`，确认该文件仍然存在。保留从该位置开始的全部 binlog，直到 DM 处理完成。如果文件已被清理，请调整保留时间并重新创建快照。
+
+        详细操作参见[为 Aurora MySQL 设置二进制日志复制](https://docs.aws.amazon.com/zh_cn/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Replication.MySQL.SettingUp.html)。DM 仍连接原始源集群。记录位点并完成所需的 schema 导出后，才能删除临时集群。
+
+        > **注意：**
+        >
+        > 不要用 `SHOW MASTER STATUS` 返回的当前位点代替快照位点，否则可能遗漏或重复同步变更。如果更换快照，请重新记录位点，并确保[第 3 步](#第-3-步导出和导入-schema-文件)准备的 schema 与新快照一致。
+
+### 第 3 步：导出和导入 schema 文件
+
+导入快照数据前，需要先在目标 TiDB 中创建相应的表。表结构必须与[第 2 步](#第-2-步准备迁移快照)所选快照创建时的表结构一致。
+
+- 如果你已手动创建好这些表，可以跳过本节，直接执行[第 4 步](#第-4-步导出和导入-amazon-aurora-快照文件)。
+- 否则，请按照本节中的步骤使用 Dumpling 导出建表语句（schema），再用 TiDB Lightning 在目标 TiDB 中建表。
+
+#### 3.1 导出 schema 文件
+
+根据快照创建后待迁移表的结构是否发生变化，选择导出来源：
+
+- **表结构未变化**：可以直接从原始 Aurora 源集群导出。请确保从快照创建到导出完成期间，不修改待迁移表的结构。
+- **表结构已变化**（例如新增或删除了列）：将所选快照恢复到临时 Aurora 集群，再从临时集群导出，以获取创建快照时的表结构。导出完成前，不要修改临时集群中待迁移表的结构。
+
+使用以下命令导出 schema 文件，其中 `${host}` 为所选源集群的地址。建议使用 `--filter` 参数仅导出所需表的 schema。命令中所用参数描述，请参考 [Dumpling 主要选项表](/dumpling-overview.md#dumpling-主要选项表)。
 
 ```shell
 export AWS_ACCESS_KEY_ID=${access_key}
@@ -39,7 +89,7 @@ tiup dumpling --host ${host} --port 3306 --user root --password ${password} --fi
 
 为了获取 Amazon S3 的访问权限，可以将该 Amazon S3 的 Secret Access Key 和 Access Key 作为环境变量传入 Dumpling 或 TiDB Lightning。另外，Dumpling 或 TiDB Lightning 也可以通过 `~/.aws/credentials` 读取凭证文件。使用凭证文件可以让这台机器上所有的 Dumpling 或 TiDB Lightning 任务无需再次传入相关 Secret Access Key 和 Access Key。
 
-#### 1.2 编写用于导入 schema 文件的 TiDB Lightning 配置文件
+#### 3.2 编写用于导入 schema 文件的 TiDB Lightning 配置文件
 
 新建 `tidb-lightning-schema.toml` 文件，将以下内容复制到文件中并替换对应的内容。
 
@@ -70,7 +120,7 @@ data-source-dir = "s3://my-bucket/schema-backup"
 
 如果需要在 TiDB 开启 TLS，请参考 [TiDB Lightning 配置参数](/tidb-lightning/tidb-lightning-configuration.md)。
 
-#### 1.3 导入 schema 文件
+#### 3.3 导入 schema 文件
 
 使用 TiDB Lightning 导入 schema 到下游的 TiDB。
 
@@ -80,32 +130,15 @@ export AWS_SECRET_ACCESS_KEY=${secret_access_key}
 nohup tiup tidb-lightning -config tidb-lightning-schema.toml > nohup.out 2>&1 &
 ```
 
-### 第 2 步：导出和导入 Amazon Aurora 快照文件
+### 第 4 步：导出和导入 Amazon Aurora 快照文件
 
 本节介绍如何导出和导入 Amazon Aurora 快照文件。
 
-#### 2.1 导出 Amazon Aurora 快照文件到 Amazon S3
+#### 4.1 导出 Amazon Aurora 快照文件到 Amazon S3
 
-1. 获取 Amazon Aurora binlog 的名称及位置以便于后续的增量迁移。在 Amazon Aurora 上，执行 `SHOW MASTER STATUS` 并记录当前 binlog 位置：
+将[第 2 步](#第-2-步准备迁移快照)选定的快照导出到 Amazon S3。详细步骤参见[将 Aurora 集群快照数据导出到 Amazon S3](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-export-snapshot.html)。导出的数据以快照创建时间为准，与导出任务的启动时间无关。
 
-    ```sql
-    SHOW MASTER STATUS;
-    ```
-
-    你将得到类似以下的输出，请记录 binlog 名称和位置，供后续步骤使用：
-
-    ```
-    +----------------------------+----------+--------------+------------------+-------------------+
-    | File                       | Position | Binlog_Do_DB | Binlog_Ignore_DB | Executed_Gtid_Set |
-    +----------------------------+----------+--------------+------------------+-------------------+
-    | mysql-bin-changelog.018128 |    52806 |              |                  |                   |
-    +----------------------------+----------+--------------+------------------+-------------------+
-    1 row in set (0.012 sec)
-    ```
-
-2. 导出 Amazon Aurora 快照文件。具体方式请参考 Amazon Aurora 的官方文档：[Exporting DB snapshot data to Amazon S3](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/USER_ExportSnapshot.html)。请注意，执行 `SHOW MASTER STATUS` 命令和导出 Amazon Aurora 快照文件的时间间隔建议不要超过 5 分钟，否则记录的 binlog 位置过旧可能导致增量同步时产生数据冲突。
-
-#### 2.2 编写用于导入快照文件的 TiDB Lightning 配置文件
+#### 4.2 编写用于导入快照文件的 TiDB Lightning 配置文件
 
 新建 `tidb-lightning-data.toml` 文件，将以下内容复制到文件中并替换对应的内容。
 
@@ -143,7 +176,7 @@ type = '$3'
 
 如果需要在 TiDB 开启 TLS，请参考 [TiDB Lightning 配置参数](/tidb-lightning/tidb-lightning-configuration.md)。
 
-#### 2.3 导入全量数据到 TiDB
+#### 4.3 导入全量数据到 TiDB
 
 1. 使用 TiDB Lightning 导入 Aurora Snapshot 的数据到 TiDB。 
 
@@ -206,7 +239,17 @@ type = '$3'
 
 ### 第 2 步：创建迁移任务
 
-新建 `task1.yaml` 文件，写入以下内容：
+新建 `task1.yaml` 文件。请将 `meta.binlog-name` 和 `meta.binlog-pos` 设置为你在[第 2 步：准备迁移快照](#第-2-步准备迁移快照)中记录的、与快照对齐的值，并将 DM 配置为从原始源端 Aurora 集群读取数据。
+
+如果你设置了 `enable-gtid: true`，还需要将 `meta.binlog-gtid` 设置为与所记录快照位点对应的 GTID 集。Aurora 不提供对 binlog 文件的直接访问，请使用具有 `REPLICATION SLAVE` 权限的账号，通过 [`mysqlbinlog`](https://dev.mysql.com/doc/refman/8.0/en/mysqlbinlog.html) 远程读取原始源端 writer instance 的 binlog。将以下命令中的 `${binlog_file}` 和 `${binlog_position}` 替换为记录的快照位点，从该 binlog 文件开头读取到快照位点：
+
+```shell
+mysqlbinlog --read-from-remote-server --host=${host} --port=3306 --user=${user_name} --password --stop-position=${binlog_position} ${binlog_file}
+```
+
+将输出中的 `Previous-GTIDs` 集与快照位点之前已提交事务的 GTID 合并。例如，`Previous-GTIDs` 为 `09bec856-ba95-11ea-850a-58f2b4af5188:1-100`，该文件中快照位点之前已提交事务的 GTID 为同一 UUID 下的 `101` 和 `102`，则将 `meta.binlog-gtid` 设置为 `09bec856-ba95-11ea-850a-58f2b4af5188:1-102`。如果涉及多个 UUID，请分别合并各 UUID 下的事务区间，并用逗号分隔。不要直接使用源端当前的 `gtid_executed` 值，因为它可能包含快照创建之后的事务。配置要求请参见 [DM 任务完整配置文件介绍](/dm/task-configuration-file-full.md)。
+
+迁移任务配置如下：
 
 {{< copyable "" >}}
 
@@ -238,15 +281,15 @@ mysql-instances:
     block-allow-list: "listA"           # 引入上面黑白名单配置。
 #    syncer-config-name: "global"        # syncer 配置的名称
     meta:                               # `task-mode` 为 `incremental` 且下游数据库的 `checkpoint` 不存在时 binlog 迁移开始的位置; 如果 checkpoint 存在，则以 `checkpoint` 为准。如果 `meta` 项和下游数据库的 `checkpoint` 都不存在，则从上游当前最新的 binlog 位置开始迁移。
-      binlog-name: "mysql-bin.000004"   # “Step 1. 导出 Amazon Aurora 快照文件到 Amazon S3” 中记录的日志位置，当上游存在主从切换时，必须使用 gtid。
-      binlog-pos: 109227
+      binlog-name: "mysql-bin-changelog.018128" # 仅为示例值。请替换为所选快照对应的 binlog 文件名；当上游存在主从切换时，必须使用 GTID。
+      binlog-pos: 52806 # 仅为示例值。请替换为所选快照对应的 binlog 位置。
       # binlog-gtid: "09bec856-ba95-11ea-850a-58f2b4af5188:1-9"
 
-# 【可选配置】 如果增量数据迁移需要重复迁移已经在全量数据迁移中完成迁移的数据，则需要开启 safe mode 避免增量数据迁移报错。
+# 【可选配置】 如果增量数据同步需要重复同步已经在全量数据迁移中完成迁移的数据，则需要开启 safe mode，避免增量数据同步报错。
    ##  该场景多见于以下情况：全量迁移的数据不属于数据源的一个一致性快照，随后从一个早于全量迁移数据之前的位置开始同步增量数据。
    # syncers:            # sync 处理单元的运行配置参数。
    #  global:           # 配置名称。
-   #    safe-mode: true # 设置为 true，会将来自数据源的 INSERT 改写为 REPLACE，将 UPDATE 改写为 DELETE 与 REPLACE，从而保证在表结构中存在主键或唯一索引的条件下迁移数据时可以重复导入 DML。在启动或恢复增量复制任务的前 1 分钟内 TiDB DM 会自动启动 safe mode。
+   #    safe-mode: true # 设置为 true，会将来自数据源的 INSERT 改写为 REPLACE，将 UPDATE 改写为 DELETE 与 REPLACE，从而保证在表结构中存在主键或唯一索引的条件下迁移数据时可以重复导入 DML。在启动或恢复增量同步任务的前 1 分钟内 TiDB DM 会自动启动 safe mode。
 ```
 
 以上内容为执行迁移的最小任务配置。关于任务的更多配置项，可以参考 [DM 任务完整配置文件介绍](/dm/task-configuration-file-full.md)
@@ -271,6 +314,14 @@ tiup dmctl --master-addr ${advertise-addr} start-task task1.yaml
 |-|-|
 |`--master-addr`|dmctl 要连接的集群的任意 DM-master 节点的 `{advertise-addr}`，例如：172.16.10.71:8261|
 |`start-task`|命令用于创建数据迁移任务|
+
+如果你要基于新快照重新开始迁移，请先停止旧任务，并确保目标端数据已按新快照重新完成全量导入。旧任务的 checkpoint 会保留，且优先于配置文件中的 `meta` 位点。请使用新的任务名，或在复用旧任务名时执行以下命令，清除该任务原有的 checkpoint 和元数据，使新配置的快照位点生效：
+
+```shell
+tiup dmctl --master-addr ${advertise-addr} start-task --remove-meta task1.yaml
+```
+
+详情参见[停止数据迁移任务](/dm/dm-stop-task.md)和[创建数据迁移任务](/dm/dm-create-task.md)。
 
 如果任务启动失败，可根据返回结果的提示进行配置变更后，再次执行上述命令，重新启动任务。遇到问题请参考[故障及处理方法](/dm/dm-error-handling.md)以及[常见问题](/dm/dm-faq.md)。
 
