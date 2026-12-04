@@ -74,7 +74,9 @@ TiCDC 新架构通过将整体架构拆分成有状态和无状态的两部分�
 
 - [`scheduler.region-threshold`](/ticdc/ticdc-changefeed-config.md#region-threshold)：默认值为 `10000`。当表的 Region 数量超过该阈值时，TiCDC 会对该表执行拆分。对于 Region 数量较少但表整体写入流量较高的场景，可以适当降低该值。该参数必须大于或等于 `scheduler.region-count-per-span`，否则可能导致任务频繁调度，并增加同步延迟。
 - [`scheduler.region-count-per-span`](/ticdc/ticdc-changefeed-config.md#region-count-per-span-从-v854-版本开始引入)：默认值为 `100`。在 Changefeed 初始化阶段，满足拆分条件的表会按照该参数进行拆分。拆分后，每个子表最多包含 `region-count-per-span` 个 Region。
-- [`scheduler.write-key-threshold`](/ticdc/ticdc-changefeed-config.md#write-key-threshold)：默认值为 `0`（表示关闭）。在新架构中，该值是 Sink 已完成 flush 的 DML 事件估算大小，按统计区间折算为每秒字节数。当 `scheduler.enable-table-across-nodes = true` 时，如果设置了大于 `0` 且小于 `10485760`（10 MiB）的值，TiCDC 会自动将其调整为 `10485760`。建议保持默认值 `0`。
+- [`scheduler.write-key-threshold`](/ticdc/ticdc-changefeed-config.md#write-key-threshold)：用于设置按表的写入流量拆分表同步任务的阈值，默认值为 `0`（表示不根据写入流量拆分表同步任务）。表的写入流量根据 Sink 已完成写入的 DML 事件的估算大小计算，单位为字节/秒。建议保持默认值 `0`。
+    - 当 `scheduler.enable-table-across-nodes = true` 时，如果将 `scheduler.write-key-threshold` 设置为大于 `0` 且小于 `10485760` 的值，TiCDC 会自动将其调整为 `10485760`，即使用 10 MiB/s 作为写入流量阈值。
+    - 当 `scheduler.enable-table-across-nodes = true` 时，如果将 `scheduler.write-key-threshold` 设置为大于或等于 `10485760` 的值，TiCDC 使用配置值作为写入流量阈值。
 
 ## 兼容性说明
 
