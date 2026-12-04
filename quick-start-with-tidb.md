@@ -305,7 +305,7 @@ TiDB 是一个分布式系统。最基础的 TiDB 测试集群通常由 2 个 Ti
 
 - 部署需要使用部署主机的 root 用户及密码
 - 部署主机[关闭防火墙](/check-before-deployment.md#检测目标部署机器的防火墙)或者开放 TiDB 集群的节点间所需端口
-- 目前 TiUP Cluster 支持在 x86_64（AMD64）和 ARM 架构上部署 TiDB 集群。支持的操作系统与 CPU 架构组合，请参见[操作系统及平台要求](/hardware-and-software-requirements.md#操作系统及平台要求)。
+- 目前 TiUP Cluster 支持在 x86_64（AMD64）和 ARM 64 架构上部署 TiDB 集群。支持的操作系统与 CPU 架构组合，请参见[操作系统及平台要求](/hardware-and-software-requirements.md#操作系统及平台要求)。
 
 ### 实施部署
 
@@ -509,7 +509,7 @@ TiDB 是一个分布式系统。最基础的 TiDB 测试集群通常由 2 个 Ti
         tiup cluster stop <cluster-name>
         ```
 
-    2. 集群停止后，销毁集群：
+    2. 集群停止后，销毁集群。此命令会删除集群中各服务的日志目录、部署目录和数据目录。如需保留集群数据，请跳过此步骤。
 
         ```shell
         tiup cluster destroy <cluster-name>
