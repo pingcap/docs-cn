@@ -172,8 +172,10 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 
 #### `write-key-threshold`
 
-- 默认值：`0`，表示默认关闭按流量分配的模式。
-- 在 [TiCDC 新架构](/ticdc/ticdc-architecture.md)中，该值的单位是 Sink DML event 的每秒字节数。当 `scheduler.enable-table-across-nodes = true` 时，如果设置了大于 `0` 且小于 `10485760`（10 MiB）的值，TiCDC 会自动将其调整为 `10485760`。
+- 默认值：`0`，表示默认不根据写入流量拆分表同步任务。
+- 在 [TiCDC 新架构](/ticdc/ticdc-architecture.md)中，该参数用于设置按表的写入流量拆分表同步任务的阈值。表的写入流量根据 Sink 已完成写入的 DML 事件的估算大小计算，单位为字节/秒。建议保持默认值 `0`。
+    - 当 `scheduler.enable-table-across-nodes = true` 时，如果将 `scheduler.write-key-threshold` 设置为大于 `0` 且小于 `10485760` 的值，TiCDC 会自动将其调整为 `10485760`，即使用 10 MiB/s 作为写入流量阈值。
+    - 当 `scheduler.enable-table-across-nodes = true` 时，如果将 `scheduler.write-key-threshold` 设置为大于或等于 `10485760` 的值，TiCDC 使用配置值作为写入流量阈值。
 - 在 [TiCDC 老架构](/ticdc/ticdc-classic-architecture.md)中，该值表示老架构拆表时使用的上游 PD Region `written_keys` 统计阈值。
 
 ### sink
