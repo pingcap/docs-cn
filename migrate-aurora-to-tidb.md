@@ -24,7 +24,7 @@ aliases: ['/zh/tidb/dev/migrate-from-aurora-using-lightning/','/docs-cn/dev/migr
 
 如果你已经提前手动在目标库创建好了相应的表，则可以跳过本节内容。
 
-在导出 schema 之前，请先创建或选定你将在[第 2.1 步](#21-导出-amazon-aurora-快照文件到-amazon-s3)中使用的快照；如果你计划使用 DM，请先完成该节中的 binlog 配置。schema 必须与该快照一致。如果快照创建后源端的 schema 发生了变化，请按第 2.1 步所述将该快照恢复到临时集群，再将该集群作为下文中的 Dumpling 数据源（`${host}`）。在 schema 导出完成前，请保持恢复出的 schema 不变。如果你在 TiDB 中手动创建表，也要确保表定义与所选快照一致。
+在导出 schema 之前，请先创建或选定你将在[第 2.1 步](#21-导出-amazon-aurora-快照文件到-amazon-s3)中使用的快照；如果你计划使用 DM，请先完成该节中的 binlog 配置。schema 必须与该快照一致。如果直接从原始源端导出 schema，请确保从快照创建到 schema 导出完成期间，待迁移表的 schema 保持不变。如果快照创建后源端的 schema 发生了变化，请按第 2.1 步所述将该快照恢复到临时集群，再将该集群作为下文中的 Dumpling 数据源（`${host}`）。在 schema 导出完成前，请保持恢复出的 schema 不变。如果你在 TiDB 中手动创建表，也要确保表定义与所选快照一致。
 
 #### 1.1 导出 schema 文件
 
@@ -91,6 +91,10 @@ nohup tiup tidb-lightning -config tidb-lightning-schema.toml > nohup.out 2>&1 &
 
 1. 如果你只需要全量数据迁移，可以跳过此步骤。如果你需要使用 DM 进行增量同步，请在创建快照前完成[前提条件](#前提条件)中的 binlog 配置。请使用自定义 DB cluster parameter group，并按需重启 writer instance 以使配置生效。详情参见[配置 Aurora MySQL 二进制日志记录](https://docs.aws.amazon.com/zh_cn/AmazonRDS/latest/AuroraUserGuide/USER_LogAccess.MySQL.BinaryFormat.html)。
 
+    > **警告：**
+    >
+    > 将 `binlog_format` 从 `OFF` 修改为 `ROW` 后，需要重启 writer instance 才能使配置生效。重启期间源端实例会短暂不可用，可能影响业务。请在业务低峰期或维护窗口内执行该操作。
+
     如果你计划在 DM 中设置 `enable-gtid: true`，还需要在创建快照前在原始源端启用 GTID 模式。设置方法请参见 [Enabling GTID-based replication for an Aurora MySQL cluster](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/mysql-replication-gtid.configuring-aurora.html)。
 
     请设置一个 binlog 保留时间，覆盖从创建快照到 DM 追平上游的整个期间，包括快照导出、TiDB Lightning 导入以及用于应对延迟的额外裕量。以下示例将保留时间设置为 144 小时（6 天），并显示配置结果以供验证。请根据迁移耗时以及你的 Aurora 版本支持的上限调整该值：
@@ -104,7 +108,7 @@ nohup tiup tidb-lightning -config tidb-lightning-schema.toml > nohup.out 2>&1 &
 
     对于增量同步，创建快照时必须已经启用了所需的 binlog 配置。在原始源端上，使用 `SHOW BINARY LOGS;` 确认所需的 binlog 文件仍然可用，并从该位置开始保留全部 binlog，直到 DM 处理完成。如果现有快照不满足这些条件，请在完成本节步骤 1 中的 binlog 配置后重新创建快照。每当你选择不同的快照时，都要确认[第 1 步](#第-1-步导出和导入-schema-文件)中准备的 schema 与该快照一致。如果不一致，请从新快照恢复出的临时集群重新导出 schema，并在导入快照数据前更新目标表定义。不要使用 `SHOW MASTER STATUS` 返回的当前位点代替快照位点，否则可能导致部分变更被重复回放或被跳过。
 
-    如果源集群启用了 enhanced binlog（`aurora_enhanced_binlog=1`），且运行的是早于 3.14.0 的 Aurora MySQL 3 版本，那么在存在回滚事务时，快照恢复得到的 binlog 坐标可能不正确。在使用此流程前，请先将源集群升级到 3.14.0 或更高版本，并重新创建快照。详情参见 [Aurora MySQL 3.14.0 release notes](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraMySQLReleaseNotes/AuroraMySQL.Updates.3140.html)。
+    如果你计划使用 DM 进行增量同步，且源集群启用了 enhanced binlog（`aurora_enhanced_binlog=1`）并运行早于 3.14.0 的 Aurora MySQL 3 版本，那么在存在回滚事务时，快照恢复得到的 binlog 坐标可能不正确。请先将源集群升级到 3.14.0 或更高版本，并重新创建快照。仅进行全量数据迁移时，无需为此升级源集群或重新创建快照。详情参见 [Aurora MySQL 3.14.0 release notes](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraMySQLReleaseNotes/AuroraMySQL.Updates.3140.html)。
 
 3. 将步骤 2 中选定的快照导出到 Amazon S3。详细步骤请参见 [Exporting DB cluster snapshot data to Amazon S3](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-export-snapshot.html)。无论导出任务何时启动，导出的数据都以该快照对应的时间点为准。
 
@@ -211,7 +215,13 @@ type = '$3'
 
 新建 `task1.yaml` 文件。请将 `meta.binlog-name` 和 `meta.binlog-pos` 设置为你在[第 2.1 步](#21-导出-amazon-aurora-快照文件到-amazon-s3)中记录的、与快照对齐的值，并将 DM 配置为从原始源端 Aurora 集群读取数据。
 
-如果你设置了 `enable-gtid: true`，还需要将 `meta.binlog-gtid` 设置为与所记录快照位点对应的 GTID 集。要获取该 GTID 集，请使用 [`mysqlbinlog`](https://dev.mysql.com/doc/refman/8.0/en/mysqlbinlog.html) 从记录到的源 binlog 文件开头开始读取，并指定 `--stop-position=<binlog-position>`。然后，将该文件中的 `Previous_gtids` 集与该位置之前已提交事务的 GTID 合并。不要直接使用源端当前的 `gtid_executed` 值，因为它可能包含快照创建之后的事务。配置要求请参见 [DM 任务完整配置文件介绍](/dm/task-configuration-file-full.md)。
+如果你设置了 `enable-gtid: true`，还需要将 `meta.binlog-gtid` 设置为与所记录快照位点对应的 GTID 集。Aurora 不提供对 binlog 文件的直接访问，请使用具有 `REPLICATION SLAVE` 权限的账号，通过 [`mysqlbinlog`](https://dev.mysql.com/doc/refman/8.0/en/mysqlbinlog.html) 远程读取原始源端 writer instance 的 binlog。将以下命令中的 `${binlog_file}` 和 `${binlog_position}` 替换为记录的快照位点，从该 binlog 文件开头读取到快照位点：
+
+```shell
+mysqlbinlog --read-from-remote-server --host=${host} --port=3306 --user=${user_name} --password --stop-position=${binlog_position} ${binlog_file}
+```
+
+将输出中的 `Previous-GTIDs` 集与快照位点之前已提交事务的 GTID 合并。例如，`Previous-GTIDs` 为 `09bec856-ba95-11ea-850a-58f2b4af5188:1-100`，该文件中快照位点之前已提交事务的 GTID 为同一 UUID 下的 `101` 和 `102`，则将 `meta.binlog-gtid` 设置为 `09bec856-ba95-11ea-850a-58f2b4af5188:1-102`。如果涉及多个 UUID，请分别合并各 UUID 下的事务区间，并用逗号分隔。不要直接使用源端当前的 `gtid_executed` 值，因为它可能包含快照创建之后的事务。配置要求请参见 [DM 任务完整配置文件介绍](/dm/task-configuration-file-full.md)。
 
 迁移任务配置如下：
 
@@ -278,6 +288,14 @@ tiup dmctl --master-addr ${advertise-addr} start-task task1.yaml
 |-|-|
 |`--master-addr`|dmctl 要连接的集群的任意 DM-master 节点的 `{advertise-addr}`，例如：172.16.10.71:8261|
 |`start-task`|命令用于创建数据迁移任务|
+
+如果你要基于新快照重新开始迁移，请先停止旧任务，并确保目标端数据已按新快照重新完成全量导入。旧任务的 checkpoint 会保留，且优先于配置文件中的 `meta` 位点。请使用新的任务名，或在复用旧任务名时执行以下命令，清除该任务原有的 checkpoint 和元数据，使新配置的快照位点生效：
+
+```shell
+tiup dmctl --master-addr ${advertise-addr} start-task --remove-meta task1.yaml
+```
+
+详情参见[停止数据迁移任务](/dm/dm-stop-task.md)和[创建数据迁移任务](/dm/dm-create-task.md)。
 
 如果任务启动失败，可根据返回结果的提示进行配置变更后，再次执行上述命令，重新启动任务。遇到问题请参考[故障及处理方法](/dm/dm-error-handling.md)以及[常见问题](/dm/dm-faq.md)。
 
