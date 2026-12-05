@@ -63,6 +63,20 @@ summary: TiDB 集群中各组件的报警规则详解。
 
     参考 [`TiDB_schema_error`](#tidb_schema_error) 的处理方法。
 
+#### `TiDB_monitor_keep_alive`
+
+* 报警规则：
+
+    `increase(tidb_monitor_keep_alive_total{job="tidb"}[10m]) < 100`
+
+* 规则描述：
+
+    TiDB 实例的 `monitor_keep_alive` 指标未按预期更新。如果 10 分钟内的更新次数少于 100，则报警。
+
+* 处理方法：
+
+    检查 TiDB 实例是否正常运行，以及监控数据是否正常上报。
+
 ### 严重级别报警项
 
 #### `TiDB_server_panic_total`
@@ -126,7 +140,7 @@ summary: TiDB 集群中各组件的报警规则详解。
 
     重启 TiDB 以恢复服务。
 
-#### `TiDB_tikvclient_backoff_seconds_count`
+#### `tidb_tikvclient_backoff_seconds_count`
 
 * 报警规则：
 
@@ -168,13 +182,69 @@ summary: TiDB 集群中各组件的报警规则详解。
 
     通过 `admin show ddl` 语句检查是否有耗时的 add index 操作正在执行。
 
+#### `TiDB_auto_analyze_failed`
+
+* 报警规则：
+
+    `increase(tidb_statistics_auto_analyze_total{type="failed"}[10m]) > 0`
+
+* 规则描述：
+
+    TiDB 自动分析统计信息失败。如果 10 分钟内至少失败 1 次，则报警。
+
+* 处理方法：
+
+    检查 TiDB 日志以及相关的 `ANALYZE` 作业，定位失败原因。
+
+#### `TiDB_node_restart`
+
+* 报警规则：
+
+    `changes(process_start_time_seconds{job="tidb"}[5m]) > 0`
+
+* 规则描述：
+
+    TiDB 进程在最近 5 分钟内发生了重启。
+
+* 处理方法：
+
+    检查 TiDB 日志和系统事件，定位进程重启原因。
+
+#### `TiDB_cpu_quota`
+
+* 报警规则：
+
+    `irate(process_cpu_seconds_total{job="tidb"}[30s]) / tidb_server_maxprocs > 0.8`
+
+* 规则描述：
+
+    TiDB CPU 使用率超过配置 CPU quota 的 80%。
+
+* 处理方法：
+
+    检查 TiDB 实例是否负载过高，或配置的 CPU quota 是否过低。
+
+#### `TiDB_memory_quota`
+
+* 报警规则：
+
+    `process_resident_memory_bytes{job="tidb"} / tidb_server_memory_quota_bytes > 0.8`
+
+* 规则描述：
+
+    TiDB 内存使用量超过配置内存 quota 的 80%。
+
+* 处理方法：
+
+    检查 TiDB 实例是否负载过高，或配置的内存 quota 是否过低。
+
 ## PD 报警规则
 
 本节介绍了 PD 组件的报警项。
 
 ### 紧急级别报警项
 
-#### `PD_cluster_down_store_nums`
+#### `PD_cluster_down_tikv_nums`
 
 * 报警规则：
 
@@ -222,9 +292,26 @@ summary: TiDB 集群中各组件的报警规则详解。
     * 查看是否有 TiKV 宕机或在做下线操作，尝试定位问题产生的原因。
     * 观察 region health 面板，查看 `miss-peer-region-count` 是否在不断减少。
 
+#### `PD_cluster_slow_tikv_nums`
+
+* 报警规则：
+
+    `(sum(pd_cluster_status{type="store_slow_count"}) by (instance) > 0) and (sum(etcd_server_is_leader) by (instance) > 0)`
+
+* 规则描述：
+
+    某一个 TiKV 被检测为慢节点。慢节点的检测由 TiKV `raftstore.inspect-interval` 参数控制，参见 [TiKV 配置文件描述](/tikv-configuration-file.md#inspect-interval)。
+
+* 处理方法：
+
+    * 观察 [**TiKV-Details** > **PD** 面板](/grafana-tikv-dashboard.md#pd)，查看 Store Slow Score 监控指标，找出指标数值超过 80 的节点，该节点即为被检测到的慢节点。
+    * 观察 [**TiKV-Details** > **Raft IO** 面板](/grafana-tikv-dashboard.md#raft-io)，查看延迟是否升高。如果延迟很高，表明磁盘可能存在瓶颈。
+    * 调大 TiKV [`raftstore.inspect-interval`](/tikv-configuration-file.md#inspect-interval) 参数，提高延迟检测的超时上限。
+    * 如果需要进一步分析报警的 TiKV 节点的性能问题，找到优化方法，可以参考[性能分析和优化方法](/performance-tuning-methods.md#storage-async-write-durationstore-duration-和-apply-duration)。
+
 ### 警告级别报警项
 
-#### `PD_cluster_lost_connect_store_nums`
+#### `PD_cluster_lost_connect_tikv_nums`
 
 * 报警规则：
 
@@ -249,7 +336,7 @@ summary: TiDB 集群中各组件的报警规则详解。
 
 * 规则描述：
 
-    表示存在异常状态的 Store。如果这种状态持续一段时间（取决于配置的 [`max-store-down-time`](/pd-configuration-file.md#max-store-down-time)，默认值为 `30m`），Store 可能会变为 `Offline` 状态并触发 [`PD_cluster_down_store_nums`](#pd_cluster_down_store_nums) 报警。
+    表示存在异常状态的 Store。如果这种状态持续一段时间（取决于配置的 [`max-store-down-time`](/pd-configuration-file.md#max-store-down-time)，默认值为 `30m`），Store 可能会变为 `Offline` 状态并触发 [`PD_cluster_down_tikv_nums`](#pd_cluster_down_tikv_nums) 报警。
 
 * 处理方法：
 
@@ -396,22 +483,47 @@ summary: TiDB 集群中各组件的报警规则详解。
     * 检查 store 是否空间不足。
     * 根据 label 配置（如果有这个配置的话）来检查是否有可以补副本的 store。
 
-#### `PD_cluster_slow_tikv_nums`
+#### `PD_node_restart`
 
 * 报警规则：
 
-    `sum(pd_cluster_status{type="store_slow_count"}) by (instance) > 0) and (sum(etcd_server_is_leader) by (instance) > 0`
+    `changes(process_start_time_seconds{job="pd"}[5m]) > 0`
 
 * 规则描述：
 
-    某一个 TiKV 被检测为慢节点。慢节点的检测由 TiKV `raftstore.inspect-interval` 参数控制，参见 [TiKV 配置文件描述](/tikv-configuration-file.md#inspect-interval)。
+    PD 进程在最近 5 分钟内发生了重启。
 
 * 处理方法：
 
-    * 观察 [**TiKV-Details** > **PD** 面板](/grafana-tikv-dashboard.md#pd)，查看 Store Slow Score 监控指标，找出指标数值超过 80 的节点，该节点即为被检测到的慢节点。
-    * 观察 [**TiKV-Details** > **Raft IO** 面板](/grafana-tikv-dashboard.md#raft-io)，查看延迟是否升高。如果延迟很高，表明磁盘可能存在瓶颈。
-    * 调大 TiKV [`raftstore.inspect-interval`](/tikv-configuration-file.md#inspect-interval) 参数，提高延迟检测的超时上限。
-    * 如果需要进一步分析报警的 TiKV 节点的性能问题，找到优化方法，可以参考[性能分析和优化方法](/performance-tuning-methods.md#storage-async-write-durationstore-duration-和-apply-duration)。
+    检查 PD 日志和系统事件，定位进程重启原因。
+
+#### `PD_cpu_quota`
+
+* 报警规则：
+
+    `irate(process_cpu_seconds_total{job="pd"}[30s]) / pd_service_maxprocs > 0.8`
+
+* 规则描述：
+
+    PD CPU 使用率超过配置 CPU quota 的 80%。
+
+* 处理方法：
+
+    检查 PD 实例是否负载过高，或配置的 CPU quota 是否过低。
+
+#### `PD_memory_quota`
+
+* 报警规则：
+
+    `process_resident_memory_bytes{job="pd"} / pd_service_memory_quota_bytes > 0.8`
+
+* 规则描述：
+
+    PD 内存使用量超过配置内存 quota 的 80%。
+
+* 处理方法：
+
+    检查 PD 实例是否负载过高，或配置的内存 quota 是否过低。
 
 ## TiKV 报警规则
 
@@ -450,6 +562,20 @@ summary: TiDB 集群中各组件的报警规则详解。
     3. 如果发现这段时间一直在 resolve locks（最后一条日志是 `start resolve locks`）或者 delete ranges（最后一条日志是 `start delete {number} ranges`），说明 GC 进程是正常的。否则请从 {{{ .company }}} 官方或 TiDB 社区[获取支持](/support.md)。
 
 ### 严重级别报警项
+
+#### `TiKV_critical_error`
+
+* 报警规则：
+
+    `sum(rate(tikv_critical_error_total[1m])) BY (type, instance) > 0`
+
+* 规则描述：
+
+    TiKV 遇到严重错误。当 1 分钟内严重错误数量大于 0 时触发报警。
+
+* 处理方法：
+
+    检查 TiKV 日志，定位严重错误原因。
 
 #### `TiKV_server_report_failure_msg_total`
 
@@ -543,7 +669,7 @@ summary: TiDB 集群中各组件的报警规则详解。
 
 * 报警规则：
 
-    `histogram_quantile(0.9999, sum(rate(tikv_coprocessor_request_wait_seconds_bucket[1m])) by (le, instance, req)) > 10`
+    `histogram_quantile(0.9999, sum(rate(tikv_coprocessor_request_wait_seconds_bucket{type="all"}[1m])) by (le, instance, req)) > 10`
 
 * 规则描述：
 
@@ -559,7 +685,7 @@ summary: TiDB 集群中各组件的报警规则详解。
 
 * 报警规则：
 
-    `sum(rate(tikv_thread_cpu_seconds_total{name=~"raftstore_.*"}[1m])) by (instance) > 1.6`
+    `sum(rate(tikv_thread_cpu_seconds_total{name=~"(raftstore|rs)_.*"}[1m])) by (instance) > 1.6`
 
 * 规则描述：
 
@@ -617,6 +743,20 @@ summary: TiDB 集群中各组件的报警规则详解。
 
     Apply Raft log 线程压力太大，已经接近或超过 apply 线程的处理上限。通常是因为短期内写入的数据量太多造成的。
 
+#### `TiDB_tikvclient_gc_action_fail`
+
+* 报警规则：
+
+    `sum(increase(tidb_tikvclient_gc_action_result{type="fail"}[1m])) > 10`
+
+* 规则描述：
+
+    1 分钟内 TiDB GC 动作失败次数超过 10 次。
+
+* 处理方法：
+
+    检查 TiDB 日志和 GC 状态，定位失败原因。
+
 ### 警告级别报警项
 
 #### `TiKV_leader_drops`
@@ -663,7 +803,7 @@ summary: TiDB 集群中各组件的报警规则详解。
 
 * 报警规则：
 
-    `abs(delta( tikv_scheduler_context_total[5m])) > 1000`
+    `abs(delta( tikv_scheduler_contex_total[5m])) > 1000`
 
 * 规则描述：
 
@@ -687,20 +827,6 @@ summary: TiDB 集群中各组件的报警规则详解。
 
     参考 [`TiKV_scheduler_latch_wait_duration_seconds`](#tikv_scheduler_latch_wait_duration_seconds) 的处理方法。
 
-#### `TiKV_coprocessor_outdated_request_wait_seconds`
-
-* 报警规则：
-
-    `delta(tikv_coprocessor_outdated_request_wait_seconds_count[10m]) > 0`
-
-* 规则描述：
-
-    Coprocessor 已经过期的请求等待的时间。这个值高，表示 Coprocessor 压力已经非常大了。
-
-* 处理方法：
-
-    参考 [`TiKV_coprocessor_request_wait_seconds`](#tikv_coprocessor_request_wait_seconds) 的处理方法。
-
 #### `TiKV_coprocessor_pending_request`
 
 * 报警规则：
@@ -715,11 +841,11 @@ summary: TiDB 集群中各组件的报警规则详解。
 
     参考 [`TiKV_coprocessor_request_wait_seconds`](#tikv_coprocessor_request_wait_seconds) 的处理方法。
 
-#### `TiKV_batch_request_snapshot_nums`
+#### `TiKV_coprocessor_cpu_util`
 
 * 报警规则：
 
-    `sum(rate(tikv_thread_cpu_seconds_total{name=~"cop_.*"}[1m])) by (instance) / (count(tikv_thread_cpu_seconds_total{name=~"cop_.*"}) * 0.9) / count(count(tikv_thread_cpu_seconds_total) by (instance)) > 0`
+    `sum(rate(tikv_thread_cpu_seconds_total{name=~"cop_.*"}[1m])) by (instance) / (count(tikv_thread_cpu_seconds_total{name=~"cop_.*"}) by (instance) * 0.9) >= 1`
 
 * 规则描述：
 
@@ -766,6 +892,48 @@ summary: TiDB 集群中各组件的报警规则详解。
 * 处理方法：
 
     Region 分裂的速度不及写入的速度。为缓解这种情况，建议更新到支持 batch-split 的版本 (>= 2.1.0-rc1)。如暂时无法更新，可以使用 `pd-ctl operator add split-region <region_id> --policy=approximate` 手动分裂 Region。
+
+#### `TiKV_node_restart`
+
+* 报警规则：
+
+    `changes(process_start_time_seconds{job="tikv"}[5m]) > 0`
+
+* 规则描述：
+
+    TiKV 进程在最近 5 分钟内发生了重启。
+
+* 处理方法：
+
+    检查 TiKV 日志和系统事件，定位进程重启原因。
+
+#### `TiKV_cpu_quota`
+
+* 报警规则：
+
+    `irate(process_cpu_seconds_total{job="tikv"}[30s]) / tikv_server_cpu_cores_quota > 0.8`
+
+* 规则描述：
+
+    TiKV CPU 使用率超过配置 CPU quota 的 80%。
+
+* 处理方法：
+
+    检查 TiKV 实例是否负载过高，或配置的 CPU quota 是否过低。
+
+#### `TiKV_memory_quota`
+
+* 报警规则：
+
+    `process_resident_memory_bytes{job="tikv"} / tikv_server_memory_quota_bytes > 0.8`
+
+* 规则描述：
+
+    TiKV 内存使用量超过配置内存 quota 的 80%。
+
+* 处理方法：
+
+    检查 TiKV 实例是否负载过高，或配置的内存 quota 是否过低。
 
 ## TiFlash 报警规则
 
@@ -907,7 +1075,7 @@ summary: TiDB 集群中各组件的报警规则详解。
 
 * 报警规则：
 
-    `((rate(node_disk_write_time_seconds_total{device=~".+"}[5m]) / rate(node_disk_writes_completed_total{device=~".+"}[5m])) or (irate(node_disk_write_time_seconds_total{device=~".+"}[5m]) / irate(node_disk_writes_completed_total{device=~".+"}[5m])))> 16`
+    `((rate(node_disk_write_time_seconds_total{device=~".+"}[5m]) / rate(node_disk_writes_completed_total{device=~".+"}[5m])) or (irate(node_disk_write_time_seconds_total{device=~".+"}[5m]) / irate(node_disk_writes_completed_total{device=~".+"}[5m]))) * 1000 > 16`
 
 * 规则描述：
 
