@@ -2,7 +2,18 @@
 # The members of 'sig-community-*' are synced from memberships defined in repository: https://github.com/pingcap/community.
 filters:
   .*:
-    approvers:
-      - sig-community-approvers
     reviewers:
       - sig-community-reviewers
+  # Prow combines matching approvers. Keep these paths disjoint from the
+  # restricted root files. Sensitive subdirectories set no_parent_owners.
+  '(^[^/]+\.md$|/)':
+    approvers:
+      - sig-community-approvers
+  '^(LICENSE|variables(-pingkai)?\.json|\.(gitignore|lycheeignore|markdownlint\.yaml|zhlint\.yaml))$':
+    approvers:
+      - sig-community-approvers
+  '^(OWNERS(_ALIASES)?|package(-lock)?\.json|doc-review-prompt\.txt|latest_translation_commit\.json|\.coderabbit\.yaml)$':
+    approvers:
+      - lilin90
+      - qiancai
+      - shhdgit

@@ -3,16 +3,34 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
 import unittest
+from urllib.parse import urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class InstallScriptTest(unittest.TestCase):
+    def test_all_npm_packages_use_reviewed_registries_and_integrity(self):
+        lock = json.loads((ROOT / "package-lock.json").read_text())
+        packages = {name: data for name, data in lock["packages"].items() if name}
+        self.assertTrue(packages)
+        # Keep the existing mirror and the legacy wrappy digest explicit.
+        registries = {"registry.npmjs.org", "registry.npmmirror.com"}
+        for name, package in packages.items():
+            with self.subTest(package=name):
+                url = urlsplit(package["resolved"])
+                self.assertEqual(url.scheme, "https")
+                self.assertIn(url.netloc, registries)
+                pattern = r"sha512-[A-Za-z0-9+/]{86}=="
+                if name == "node_modules/wrappy" and package["version"] == "1.0.2":
+                    pattern = r"(?:sha512-[A-Za-z0-9+/]{86}==|sha1-[A-Za-z0-9+/]{27}=)"
+                self.assertIsNotNone(re.fullmatch(pattern, package["integrity"]))
+
     def test_obsolete_bootstrap_scripts_are_removed(self):
         self.assertFalse((ROOT / "scripts/build.sh").exists())
         self.assertFalse((ROOT / "scripts/check_requirement.sh").exists())

@@ -1,6 +1,15 @@
-# Require trusted automation maintainers to review changes that can alter
-# approval policy, execute privileged workflows, or consume repository secrets.
+# Request review from trusted automation maintainers for changes to approval
+# policy, workflows, and their inputs. Tide is required on master, so keep
+# Prow OWNERS aligned. GitHub code-owner approval is not required on master.
 /.github/ @lilin90 @qiancai @shhdgit
 /scripts/ @lilin90 @qiancai @shhdgit
 /OWNERS @lilin90 @qiancai @shhdgit
 /OWNERS_ALIASES @lilin90 @qiancai @shhdgit
+/package.json @lilin90 @qiancai @shhdgit
+/package-lock.json @lilin90 @qiancai @shhdgit
+/resources/OWNERS @lilin90 @qiancai @shhdgit
+/resources/cdnfresh.txt @lilin90 @qiancai @shhdgit
+/doc-review-prompt.txt @lilin90 @qiancai @shhdgit
+/.coderabbit.yaml @lilin90 @qiancai @shhdgit
+/.agents/ @lilin90 @qiancai @shhdgit
+/latest_translation_commit.json @lilin90 @qiancai @shhdgit

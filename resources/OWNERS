@@ -1,0 +1,14 @@
+options:
+  no_parent_owners: true
+filters:
+  .*:
+    reviewers:
+      - sig-community-reviewers
+  '(^[^/]+\.(md|pdf)$|/)':
+    approvers:
+      - sig-community-approvers
+  '^(OWNERS|cdnfresh\.txt)$':
+    approvers:
+      - lilin90
+      - qiancai
+      - shhdgit

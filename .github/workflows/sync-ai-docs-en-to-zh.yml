@@ -179,8 +179,8 @@ jobs:
           cursor_source_branch="${cursor_values[1]:-}"
           base_ref="${cursor_values[2]:-}"
 
-          if [ -z "${base_ref}" ]; then
-            echo "latest_translation_commit.json does not contain a source sha" >&2
+          if [[ ! "${base_ref}" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "latest_translation_commit.json must contain a full source commit SHA" >&2
             exit 1
           fi
 
