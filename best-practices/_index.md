@@ -1,7 +1,7 @@
 ---
 title: TiDB 最佳实践
 summary: 了解部署、配置和使用 TiDB 的最佳实践。
-aliases: ['/best-practices/readonly-nodes/','/tidb/stable/readonly-nodes/','/tidb/dev/readonly-nodes/']
+aliases: ['/zh/best-practices/readonly-nodes/','/zh/tidb/stable/readonly-nodes/','/zh/tidb/dev/readonly-nodes/']
 ---
 
 # TiDB 最佳实践
