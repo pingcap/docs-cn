@@ -25,6 +25,69 @@ WORKFLOW_NAMES = sorted(
 
 
 class WorkflowDependencyTest(unittest.TestCase):
+    def test_automation_inputs_require_automation_owners(self):
+        def approvers(path):
+            result = set()
+            for directory in Path(path).parents:
+                owners = ROOT / directory / "OWNERS"
+                if not owners.exists():
+                    continue
+                policy = yaml.safe_load(owners.read_text())
+                result.update(policy.get("approvers", []))
+                relative = Path(path).relative_to(directory).as_posix()
+                for pattern, config in policy.get("filters", {}).items():
+                    if re.search(pattern, relative):
+                        result.update(config.get("approvers", []))
+                if policy.get("options", {}).get("no_parent_owners"):
+                    break
+            return result
+
+        codeowners = {
+            parts[0]: set(parts[1:])
+            for line in (ROOT / ".github/CODEOWNERS").read_text().splitlines()
+            if (parts := line.split()) and not parts[0].startswith("#")
+        }
+        maintainers = approvers(".github/CODEOWNERS")
+        self.assertTrue(maintainers)
+        self.assertNotIn("sig-community-approvers", maintainers)
+        for path in (
+            "OWNERS", "OWNERS_ALIASES", ".coderabbit.yaml", "doc-review-prompt.txt",
+            "latest_translation_commit.json", "package.json", "package-lock.json",
+            "resources/cdnfresh.txt", "resources/OWNERS", ".agents/OWNERS",
+            ".agents/shared/repo-conventions.md",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(approvers(path), maintainers)
+                pattern = "/.agents/" if path.startswith(".agents/") else "/" + path
+                self.assertEqual(codeowners[pattern], {"@" + login for login in maintainers})
+        for path in ("README.md", "resources/tidb-terms.md", "resources/doc-templates/example.md"):
+            self.assertEqual(approvers(path), {"sig-community-approvers"}, path)
+
+    def test_pdf_purge_validates_urls_before_using_cloud_credentials(self):
+        steps = self.workflows["flush.yaml"]["jobs"]["flush-pdf"]["steps"]
+        validator = next(step for step in steps if step["name"] == "Validate PDF purge URLs")
+        purge = next(step for step in steps if step["name"] == "Refresh URLs")
+        self.assertLess(steps.index(validator), steps.index(purge))
+        self.assertNotIn("env", validator)
+        self.assertIn('--Urls "$(cat cdnfresh.json)"', purge["run"])
+
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = Path(directory) / "resources"
+            fixture.mkdir()
+            cases = (
+                ((ROOT / "resources/cdnfresh.txt").read_text(), True),
+                ("https://example.com/pdf/manual.pdf\n", False),
+                ("https://docs-download.pingcap.com/pdf/manual.pdf;other\n", False),
+            )
+            for urls, allowed in cases:
+                with self.subTest(allowed=allowed, urls=urls if not allowed else "repository list"):
+                    (fixture / "cdnfresh.txt").write_text(urls)
+                    result = subprocess.run(
+                        ["bash", "-e", "-c", validator["run"]], cwd=directory,
+                        capture_output=True, text=True, timeout=5,
+                    )
+                    self.assertEqual(result.returncode == 0, allowed, result.stderr)
+
     @classmethod
     def setUpClass(cls):
         cls.workflows = {

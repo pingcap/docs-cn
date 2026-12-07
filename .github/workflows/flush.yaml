@@ -36,12 +36,19 @@ jobs:
       - name: Print PDF list
         run: cat resources/cdnfresh.txt
 
+      - name: Validate PDF purge URLs
+        run: |
+          jq -nRe '
+            [inputs | select(length > 0)]
+            | if length > 0 and all(.[]; test("\\Ahttps://docs-download\\.pingcap\\.com/pdf/[A-Za-z0-9][A-Za-z0-9._-]*\\.pdf\\z"))
+              then . else error("Invalid PDF purge URL list") end
+          ' < resources/cdnfresh.txt > cdnfresh.json
+
       - name: Refresh URLs
         env:
           TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
           TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
         run: |
-          jq -nR '[inputs | select(length>0)]' < resources/cdnfresh.txt | tee cdnfresh.json
           tccli cdn PurgeUrlsCache --Urls "$(cat cdnfresh.json)" | tee result.json
           task_id="$(cat result.json | jq .TaskId)"
           if [ -z "${task_id}" ]; then
