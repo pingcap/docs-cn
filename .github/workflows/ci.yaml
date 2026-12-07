@@ -8,6 +8,8 @@ concurrency:
 
 jobs:
   duplicated-file-names:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - name: Check out
@@ -15,7 +17,10 @@ jobs:
       - name: Verify duplicated file names
         run: ./scripts/verify-duplicated-file-name.sh
       - name: Verify safer defaults
-        run: python3 scripts/test-safer-defaults.py
+        run: |
+          python3 -m venv "$RUNNER_TEMP/safer-defaults"
+          "$RUNNER_TEMP/safer-defaults/bin/python" -m pip install --no-deps --only-binary=:all: PyYAML==6.0.3
+          "$RUNNER_TEMP/safer-defaults/bin/python" scripts/test-safer-defaults.py
 
   internal-links-files:
     runs-on: ubuntu-latest
