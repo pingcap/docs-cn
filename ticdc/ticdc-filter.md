@@ -127,7 +127,7 @@ ignore-update-only-columns = ["version", "updated_at"] # 当 update DML 仅变�
 
     使用该配置时，请注意以下事项：
 
-    - 即使发生值变更的主键列或唯一键列已包含在列表中，TiCDC 也不会过滤该 UPDATE 事件。
+    - 如果发生值变更的列包含主键列或唯一键列，则无论该列是否在列表中，TiCDC 都不会过滤该 UPDATE 事件。
     - 列名的大小写匹配规则由 Changefeed 配置项 `case-sensitive` 控制。
     - 如果列表中的列在匹配的表中不存在，TiCDC 会输出警告日志并忽略该列。列表中其他有效列仍会参与过滤判断。
     - 对于非 Kafka 下游，TiCDC 接受该配置，但不会根据该配置过滤事件。
