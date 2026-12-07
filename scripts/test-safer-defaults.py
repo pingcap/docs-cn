@@ -3,8 +3,25 @@
 from pathlib import Path
 import re
 
+import yaml
+
 
 ROOT = Path(__file__).resolve().parents[1]
+
+owners = yaml.safe_load((ROOT / "OWNERS").read_text())
+automation_approvers = {"lilin90", "qiancai", "shhdgit"}
+for path in ("OWNERS", "OWNERS_ALIASES", "latest_translation_commit.json"):
+    matches = [
+        set(policy["approvers"])
+        for pattern, policy in owners["filters"].items()
+        if "approvers" in policy and re.search(pattern, path)
+    ]
+    assert matches == [automation_approvers], (path, matches)
+    assert not owners.get("approvers"), owners.get("approvers")
+
+aliases = yaml.safe_load((ROOT / "OWNERS_ALIASES").read_text())["aliases"]
+shadowed = automation_approvers.intersection(alias.casefold() for alias in aliases)
+assert not shadowed, shadowed
 
 
 ci_workflow = (ROOT / ".github/workflows/ci.yaml").read_text()

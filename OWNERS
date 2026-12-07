@@ -22,7 +22,7 @@ filters:
       - weekface
       - Yisaer
       - zimulala
-  '^(OWNERS|latest_translation_commit\.json)$':
+  '^(OWNERS(_ALIASES)?|latest_translation_commit\.json)$':
     approvers:
       - lilin90
       - qiancai
@@ -64,7 +64,7 @@ filters:
       - WangXiangUSTC
       - yikeke
       - YiniXu9506
-  '^O([^W].*|W([^N].*|N([^E].*|E([^R].*|R([^S].*|S.+)?)?)?)?)?$':
+  '^O([^W].*|W([^N].*|N([^E].*|E([^R].*|R([^S].*|S([^_].*|_([^A].*|A([^L].*|L([^I].*|I([^A].*|A([^S].*|S([^E].*|E([^S].*|S.+)?)?)?)?)?)?)?))?)?)?)?)?$':
     approvers: *release-approvers
   '^l([^a].*|a([^t].*|t([^e].*|e([^s].*|s([^t].*|t([^_].*|_([^t].*|t([^r].*|r([^a].*|a([^n].*|n([^s].*|s([^l].*|l([^a].*|a([^t].*|t([^i].*|i([^o].*|o([^n].*|n([^_].*|_([^c].*|c([^o].*|o([^m].*|m([^m].*|m([^i].*|i([^t].*|t([^.].*|\.([^j].*|j([^s].*|s([^o].*|o([^n].*|n.+)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?$':
     approvers: *release-approvers
