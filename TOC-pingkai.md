@@ -440,7 +440,6 @@
   - [高并发写入场景最佳实践](/best-practices/high-concurrency-best-practices.md)
   - [海量 Region 集群调优最佳实践](/best-practices/massive-regions-best-practices.md)
   - [PD 调度策略最佳实践](/best-practices/pd-scheduling-best-practices.md)
-  - [只读存储节点最佳实践](/best-practices/readonly-nodes.md)
   - [HAProxy 最佳实践](/best-practices/haproxy-best-practices.md)
   - [Grafana 监控最佳实践](/best-practices/grafana-monitor-best-practices.md)
   - [三节点混合部署最佳实践](/best-practices/three-nodes-hybrid-deployment.md)

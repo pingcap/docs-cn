@@ -3430,7 +3430,6 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [Follower Read](/develop/dev-guide-use-follower-read.md)
 - [Optimizer Hints](/optimizer-hints.md)
 - [SHOW [GLOBAL|SESSION] VARIABLES](/sql-statements/sql-statement-show-variables.md)
-- [只读存储节点最佳实践](/best-practices/readonly-nodes.md)
 - [在三数据中心下就近读取数据](/best-practices/three-dc-local-read.md)
 - [在公有云上部署 TiDB 的最佳实践](/best-practices/best-practices-on-public-cloud.md)
 - [系统变量](/system-variables.md#tidb_replica_read-从-v40-版本开始引入)
