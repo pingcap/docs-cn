@@ -83,10 +83,10 @@ summary: 了解如何使用 TiUP no-sudo 模式部署运维 TiDB 线上集群。
         ```shell
         uid=$(id -u tidb)
         pid=$(systemctl show "user@${uid}.service" --property MainPID --value)
-        grep "Max open files" "/proc/${pid}/limits"
+        grep -E "Max (open files|stack size|core file size)" "/proc/${pid}/limits"
         ```
 
-        如果实际值仍低于预期，请为 `user@<UID>.service` 配置 system-level drop-in，然后重启 user manager：
+        如果这些值中任一项仍低于预期，请使用 `root` 用户为 `user@<UID>.service` 配置 system-level drop-in，然后重启 user manager：
 
         ```shell
         uid=$(id -u tidb)
@@ -94,7 +94,7 @@ summary: 了解如何使用 TiUP no-sudo 模式部署运维 TiDB 线上集群。
         cat > "/etc/systemd/system/user@${uid}.service.d/override.conf" <<'EOF'
         [Service]
         LimitNOFILE=1000000
-        LimitSTACK=32768
+        LimitSTACK=32M
         LimitCORE=infinity
         EOF
         systemctl daemon-reload
