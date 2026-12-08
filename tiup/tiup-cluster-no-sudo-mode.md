@@ -88,7 +88,7 @@ summary: 了解如何使用 TiUP no-sudo 模式部署运维 TiDB 线上集群。
 
         对于本文示例中的配置，`Max open files` 的 soft/hard 两列都应至少为 `1000000`，`Max stack size` 至少应为 `33554432` 字节，`Max core file size` 应为 `unlimited`。
 
-        该步骤检查的是 user manager 自身的限制。TiUP 管理的服务仍然可能设置自己的 `Limit*` 指令，因此部署后某个服务的实际限制可能低于这里显示的值。如果你需要在部署后进一步确认某个服务的实际限制，请将 `<unit-name>.service` 替换为真实的 unit 名称，并直接检查该服务进程：
+        该步骤检查的是 user manager 自身的限制。TiUP 管理的服务仍然可能设置自己的 `Limit*` 指令，因此部署后某个服务的实际限制可能低于这里显示的值。如果你需要在部署后进一步确认某个服务的实际限制，请将 `<unit-name>.service` 替换为真实的 unit 名称，并直接检查该服务进程。执行以下命令前，请先切换到 `tidb` 用户，并确认 `XDG_RUNTIME_DIR` 已按步骤 2.1 设置：
 
         ```shell
         unit=<unit-name>.service
@@ -96,9 +96,13 @@ summary: 了解如何使用 TiUP no-sudo 模式部署运维 TiDB 线上集群。
         grep -E "Max (open files|stack size|core file size)" "/proc/${pid}/limits"
         ```
 
-        如果这些值中任一项仍低于预期，请使用 `root` 用户为 `user@<UID>.service` 配置 system-level drop-in，然后重启 user manager：
+        如果服务进程的实际限制仍低于预期，请检查生成的 service unit 是否设置了更低的 `Limit*` 指令。对于 TiUP 管理的服务，请在 TiUP 拓扑文件中更新对应的 `resource_control` 配置，然后使用 `tiup cluster reload` 重新生成并应用 service unit。仅修改 `user@<UID>.service` 不能覆盖 service unit 中已经显式设置的更低 `Limit*` 值。
+
+        如果 user manager 的上述限制中任一项仍低于预期，请使用 `root` 用户为 `user@<UID>.service` 配置 system-level drop-in，然后重启 user manager：
 
         > **警告：** 重启 user manager 会停止 `tidb` 用户的所有 `systemd --user` 服务。如果 TiUP 管理的服务已经在运行，请在维护窗口内执行，并在重启后重新启动这些服务。
+
+        如果某一项限制已经高于本文示例值，请保留更高的现有值，不要在 drop-in 中将其降低。以下示例假设这三项限制都需要调整。
 
         ```shell
         uid=$(id -u tidb)
