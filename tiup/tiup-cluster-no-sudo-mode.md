@@ -100,7 +100,9 @@ summary: 了解如何使用 TiUP no-sudo 模式部署运维 TiDB 线上集群。
 
         如果 user manager 的上述限制中任一项仍低于预期，请使用 `root` 用户为 `user@<UID>.service` 配置 system-level drop-in，然后重启 user manager：
 
-        > **警告：** 重启 user manager 会停止 `tidb` 用户的所有 `systemd --user` 服务。如果 TiUP 管理的服务已经在运行，请在维护窗口内执行，并在重启后重新启动这些服务。
+        > **警告：** 
+        >
+        > 重启 user manager 会停止 `tidb` 用户的所有 `systemd --user` 服务。如果 TiUP 管理的服务已经在运行，请在维护窗口内执行，并在重启后重新启动这些服务。
 
         如果某一项限制已经高于本文示例值，请保留更高的现有值，不要在 drop-in 中将其降低。以下示例假设这三项限制都需要调整。
 
