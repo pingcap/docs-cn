@@ -170,7 +170,7 @@ type = '$3'
 
 全量导入完成后，你可以使用 [sync-diff-inspector](/sync-diff-inspector/sync-diff-inspector-overview.md) 来验证 Amazon Aurora 和 TiDB 中的数据是否一致。如果你不使用 DM 复制增量数据，请从快照导出开始到验证完成期间保持 Amazon Aurora 不变。否则，在快照导出之后对 Amazon Aurora 执行的写入会被报告为差异。
 
-如果你还使用 DM 复制增量数据，请停止向 Amazon Aurora 写入，等待增量复制追平后，再执行验证。在长时间运行的增量迁移场景中，由于 Amazon Aurora 和 TiDB 中的数据持续变化，因此很难对所有表执行完整的数据验证。在这种情况下，你可以使用 [DM 中的持续数据校验](/dm/dm-continuous-data-validation.md) 来验证迁移期间发生变化的行。它不会验证全量导入中未发生变化的行。
+如果你还使用 DM 复制增量数据，请停止向 Amazon Aurora 写入，等待增量复制追平后，再执行验证。在长时间运行的增量迁移场景中，由于 Amazon Aurora 和 TiDB 中的数据持续变化，因此很难对所有表执行完整的数据验证。在这种情况下，你可以使用 [DM 增量数据校验](/dm/dm-continuous-data-validation.md) 来验证迁移期间发生变化的行。它不会验证全量导入中未发生变化的行。
 
 ## 持续增量同步数据到 TiDB（可选）
 
