@@ -36,7 +36,7 @@ tiup cluster detach-grafana <cluster-name> [flags]
 
 ## 目录检查
 
-执行移出操作前，TiUP 会基于本地 metadata 中记录的路径检查目录冲突，避免移出 TiUP 管理后的 Grafana 目录在后续缩容、销毁、升级等 TiUP 操作中被删除或覆盖。
+执行移出操作前，TiUP 会基于本地 metadata 中记录的路径检查目录冲突，避免移出 TiUP 管理后的 Grafana 文件和目录在后续 TiUP 集群操作中被删除或覆盖。
 
 - 目标 Grafana 的位置包括其 deploy、data、log 目录，以及 Grafana 配置中以路径形式出现的值，例如数据目录、数据库文件、证书和日志文件的位置。
 - 这些位置不能与同一管理主机上仍受 TiUP 管理的目录重叠（相同、包含或被包含），否则命令会报错退出，metadata 保持不变。检查范围覆盖当前 cluster profile（`TIUP_HOME`）内所有 TiDB 集群登记的相关目录，包括其他受管实例和 Node Exporter、Blackbox Exporter 等监控组件使用的目录。
