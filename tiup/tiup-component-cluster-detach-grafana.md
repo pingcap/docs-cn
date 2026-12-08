@@ -39,7 +39,7 @@ tiup cluster detach-grafana <cluster-name> [flags]
 执行移出操作前，TiUP 会基于本地 metadata 中记录的路径检查目录冲突，避免移出 TiUP 管理后的 Grafana 文件和目录在后续 TiUP 集群操作中被删除或覆盖。
 
 - 目标 Grafana 的位置包括其 deploy、data、log 目录，以及 Grafana 配置中以路径形式出现的值，例如数据目录、数据库文件、证书和日志文件的位置。
-- 这些位置不能与同一管理主机上仍受 TiUP 管理的目录重叠（相同、包含或被包含），否则命令会报错退出，metadata 保持不变。检查范围覆盖当前 cluster profile（`TIUP_HOME`）内所有 TiDB 集群登记的相关目录，包括其他受管实例和 Node Exporter、Blackbox Exporter 等监控组件使用的目录。
+- 这些位置不能与同一管理主机上仍受 TiUP 管理的目录重叠（相同、包含或被包含），否则命令会报错退出，metadata 保持不变。检查范围覆盖当前 cluster profile（`TIUP_HOME`）内所有 TiDB 集群登记的相关目录，例如其他受管实例和 Node Exporter、Blackbox Exporter 等监控组件使用的目录。
 - TiUP 记录的目录无法判定时，例如是相对路径，或含空白、shell 元字符，命令同样会报错拒绝，并提示先用 `tiup cluster edit-config` 修正。正常部署和扩容写入的 metadata 已满足要求。
 - Grafana 的配置项无法判定时，例如数据目录或数据库位置的值含 `%` 或使用了环境变量表达式，命令不会拒绝，而是在确认前逐项给出警告。这些配置项指向的位置没有被检查：如果落在 TiUP 管理的目录内，之后的缩容、销毁或清理会删除或覆盖它。告警无法覆盖所有配置，即使没有告警，也请核实 Grafana 实际使用的文件和目录后再确认。
 - `tiup cluster edit-config` 只修改本地拓扑，不会修改远端配置。请先核对远端实际路径，使登记的配置与实际一致后再重试。本命令不提供 `--force` 绕过选项。
