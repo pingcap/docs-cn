@@ -40,6 +40,8 @@ summary: 了解如何使用 TiUP no-sudo 模式部署运维 TiDB 线上集群。
         EOF
         ```
 
+        这些限制可能会通过 PAM 应用到 `tidb` 用户，但 `systemd --user` 启动的服务最终可用的资源限制还取决于 `user@<UID>.service` 自身拿到的限制。
+
 2. 在每台部署目标机器上，为 `tidb` 用户启动 `systemd user` 模式。该步骤是必须的，请勿跳过。
 
     1. 使用 `tidb` 用户设置 `XDG_RUNTIME_DIR` 环境变量。
@@ -75,6 +77,31 @@ summary: 了解如何使用 TiUP no-sudo 模式部署运维 TiDB 线上集群。
         ```
 
     3. 执行 `systemctl --user`。如果没有报错，说明 `systemd user` 模式已正常启动。
+
+    4. 检查 `user@<UID>.service` 实际拿到的资源限制。
+
+        ```shell
+        uid=$(id -u tidb)
+        pid=$(systemctl show "user@${uid}.service" --property MainPID --value)
+        grep "Max open files" "/proc/${pid}/limits"
+        ```
+
+        如果实际值仍低于预期，请为 `user@<UID>.service` 配置 system-level drop-in，然后重启 user manager：
+
+        ```shell
+        uid=$(id -u tidb)
+        mkdir -p "/etc/systemd/system/user@${uid}.service.d"
+        cat > "/etc/systemd/system/user@${uid}.service.d/override.conf" <<'EOF'
+        [Service]
+        LimitNOFILE=1000000
+        LimitSTACK=32768
+        LimitCORE=infinity
+        EOF
+        systemctl daemon-reload
+        systemctl restart "user@${uid}.service"
+        ```
+
+        重启后，重新执行前面的校验命令，确认实际值是否已经生效。
 
 3. 使用 `root` 用户执行以下命令，为 systemd 用户 `tidb` 启用驻留。
 
@@ -200,7 +227,7 @@ tiup cluster upgrade mycluster v8.2.0
 
 ## 常见问题
 
-### 启动 user@.service 时出现报错 `Trying to run as user instance, but $XDG_RUNTIME_DIR is not set.`
+### 启动 `user@.service` 时出现报错 `Trying to run as user instance, but $XDG_RUNTIME_DIR is not set.`
 
 该错误的原因可能是 `/etc/pam.d/system-auth.ued` 文件中缺少 `pam_systemd.so`。
 
