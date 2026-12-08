@@ -86,12 +86,24 @@ summary: 了解如何使用 TiUP no-sudo 模式部署运维 TiDB 线上集群。
         grep -E "Max (open files|stack size|core file size)" "/proc/${pid}/limits"
         ```
 
+        对于本文示例中的配置，`Max open files` 的 soft/hard 两列都应至少为 `1000000`，`Max stack size` 至少应为 `33554432` 字节，`Max core file size` 应为 `unlimited`。
+
+        该步骤检查的是 user manager 自身的限制。TiUP 管理的服务仍然可能设置自己的 `Limit*` 指令，因此部署后某个服务的实际限制可能低于这里显示的值。如果你需要在部署后进一步确认某个服务的实际限制，请将 `<unit-name>.service` 替换为真实的 unit 名称，并直接检查该服务进程：
+
+        ```shell
+        unit=<unit-name>.service
+        pid=$(systemctl --user show "$unit" --property MainPID --value)
+        grep -E "Max (open files|stack size|core file size)" "/proc/${pid}/limits"
+        ```
+
         如果这些值中任一项仍低于预期，请使用 `root` 用户为 `user@<UID>.service` 配置 system-level drop-in，然后重启 user manager：
+
+        > **警告：** 重启 user manager 会停止 `tidb` 用户的所有 `systemd --user` 服务。如果 TiUP 管理的服务已经在运行，请在维护窗口内执行，并在重启后重新启动这些服务。
 
         ```shell
         uid=$(id -u tidb)
         mkdir -p "/etc/systemd/system/user@${uid}.service.d"
-        cat > "/etc/systemd/system/user@${uid}.service.d/override.conf" <<'EOF'
+        cat > "/etc/systemd/system/user@${uid}.service.d/resource-limits.conf" <<'EOF'
         [Service]
         LimitNOFILE=1000000
         LimitSTACK=32M
@@ -101,7 +113,7 @@ summary: 了解如何使用 TiUP no-sudo 模式部署运维 TiDB 线上集群。
         systemctl restart "user@${uid}.service"
         ```
 
-        重启后，重新执行前面的校验命令，确认实际值是否已经生效。
+        重启后，请重新执行前面的整段校验命令（包括 `systemctl show ... MainPID`），确认实际值是否已经生效。
 
 3. 使用 `root` 用户执行以下命令，为 systemd 用户 `tidb` 启用驻留。
 
