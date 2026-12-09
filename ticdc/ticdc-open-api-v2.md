@@ -353,7 +353,7 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
 
 | 参数名 | 说明 |
 |:---|:---|
-| `txn_order_tables` | `STRING ARRAY` 类型，指定需要保持上游事务提交顺序的表，默认值为 `[]`。仅在 TiCDC 新架构中且下游为 MySQL 兼容数据库时生效。详情参见 [`txn-order-tables`](/ticdc/ticdc-changefeed-config.md#txn-order-tables)。（非必选） |
+| `txn_order_tables` | `STRING ARRAY` 类型，指定需要保持上游事务提交顺序的表，默认值为 `[]`。仅在下游为 MySQL 兼容数据库时生效。详情参见 [`txn-order-tables`](/ticdc/ticdc-changefeed-config.md#txn-order-tables)。（非必选） |
 
 `sink.cloud_storage_config` 参数说明如下：
 
@@ -673,7 +673,7 @@ curl -X DELETE http://127.0.0.1:8300/api/v2/changefeeds/test1
 | `sink_uri`       | `STRING` 类型，同步任务下游的地址。（非必选)             |
 | `replica_config` | sink 的配置参数, 必须是完整的配置。（非必选）              |
 
-以上参数含义与[创建同步任务](#创建同步任务)中的参数相同，此处不再赘述。更新 `replica_config.sink.mysql_config` 时，省略 `txn_order_tables` 会保留已有规则，显式传入空数组 `[]` 会关闭事务顺序保证功能，传入非空数组会替换已有规则。
+以上参数含义与[创建同步任务](#创建同步任务)中的参数相同，此处不再赘述。更新 `replica_config.sink.mysql_config.txn_order_tables` 时，显式传入空数组 `[]` 会关闭事务顺序保证功能，传入非空数组会替换已有规则。在 TiCDC 新架构中，省略该字段会保留已有规则。在 TiCDC 老架构中，如果请求包含 `replica_config`，则需要显式保留已有规则，否则会关闭该功能。
 
 ### 使用样例
 
