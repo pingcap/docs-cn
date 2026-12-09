@@ -312,6 +312,7 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
 | `terminator`                  | `STRING` 类型，换行符，用来分隔两个数据变更事件。默认值为空，表示使用 `"\r\n"` 作为换行符。（非必选）                                       |
 | `transaction_atomicity`       | `STRING` 类型，事务一致性等级。（非必选）                                                                          |
 | `only_output_updated_columns` | `BOOLEAN` 类型，对于 MQ 类型的 Sink 中的 `canal-json` 和 `open-protocol`，表示是否只向下游同步有内容更新的列。默认值为 `false`。（非必选） |
+| `mysql_config`                | MySQL Sink 配置。（非必选） |
 | `cloud_storage_config`        | storage sink 配置。（非必选）                                                                              |
 | `open`                        | Open Protocol 配置。（非必选）                                                                             |
 | `debezium`                    | Debezium Protocol 配置。（非必选）                                                                             |
@@ -347,6 +348,12 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
 | `matcher`   | `STRING ARRAY` 类型，匹配语法和过滤器规则的语法相同。 |
 | `partition` | `STRING` 类型，事件分发的目标 partition。    |
 | `topic`     | `STRING` 类型，事件分发的目标 topic。        |
+
+`sink.mysql_config` 参数说明如下：
+
+| 参数名 | 说明 |
+|:---|:---|
+| `txn_order_tables` | `STRING ARRAY` 类型，指定需要保持上游事务提交顺序的表，默认值为 `[]`。仅在 TiCDC 新架构中且下游为 MySQL 兼容数据库时生效。详情参见 [`txn-order-tables`](/ticdc/ticdc-changefeed-config.md#txn-order-tables)。（非必选） |
 
 `sink.cloud_storage_config` 参数说明如下：
 
@@ -666,7 +673,7 @@ curl -X DELETE http://127.0.0.1:8300/api/v2/changefeeds/test1
 | `sink_uri`       | `STRING` 类型，同步任务下游的地址。（非必选)             |
 | `replica_config` | sink 的配置参数, 必须是完整的配置。（非必选）              |
 
-以上参数含义与[创建同步任务](#创建同步任务)中的参数相同，此处不再赘述。
+以上参数含义与[创建同步任务](#创建同步任务)中的参数相同，此处不再赘述。更新 `replica_config.sink.mysql_config` 时，省略 `txn_order_tables` 会保留已有规则，显式传入空数组 `[]` 会关闭事务顺序保证功能，传入非空数组会替换已有规则。
 
 ### 使用样例
 

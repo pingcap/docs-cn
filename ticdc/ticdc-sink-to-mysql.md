@@ -72,7 +72,7 @@ URI 中可配置的参数如下：
 | `ssl-cert`     | 连接下游 MySQL 实例所需的证书文件路径（可选）。 |
 | `ssl-key`      | 连接下游 MySQL 实例所需的证书密钥文件路径（可选）。 |
 | `time-zone`    | 连接下游 MySQL 和 TiDB 实例时使用的时区名称（即下游连接会话的 `time_zone`），从 v4.0.8 开始生效。（可选。如果不指定该参数，使用 TiCDC 服务进程的时区；如果指定该参数但使用空值，例如：`time-zone=""`，则表示连接时不指定会话时区，使用下游默认时区）。 |
-| `transaction-atomicity`      | 指定事务的原子性级别（可选，默认值为 `none`）。当该值为 `table` 时 TiCDC 保证单表事务的原子性，当该值为 `none` 时 TiCDC 会拆分单表事务。 |
+| `transaction-atomicity`      | 指定事务的原子性级别（可选，默认值为 `none`）。当该值为 `table` 时 TiCDC 保证单表事务的原子性，当该值为 `none` 时 TiCDC 可以拆分单表事务。对于 [`txn-order-tables`](/ticdc/ticdc-changefeed-config.md#txn-order-tables) 匹配的表，即使该值为 `none`，TiCDC 也不会拆分单表事务。 |
 | `batch-dml-enable` | 开启 batch-dml 批量写入特性（可选，默认值为 `true`）。|
 | `read-timeout` | go-sql-driver 参数，[I/O 读取超时](https://pkg.go.dev/github.com/go-sql-driver/mysql#readme-readtimeout)（可选，默认值为 `2m`）。|
 | `write-timeout` | go-sql-driver 参数，[I/O 写入超时](https://pkg.go.dev/github.com/go-sql-driver/mysql#readme-writetimeout)（可选，默认值为 `2m`）。|
@@ -107,6 +107,28 @@ MTIzNDU2Nzg=
 > --sink-uri="mysql://R%26D%20%282%29:MTIzNDU2Nzg%3D@127.0.0.1:3306/?ssl-cert=/data1/R%26D%20%282%29.pem"
 > #                    ^~~ ^~~^~~ ^~~            ^~~                                  ^~~ ^~~^~~ ^~~
 > ```
+
+## 保持指定表的事务提交顺序
+
+默认情况下，MySQL Sink 保证同一行数据的更新顺序，但不保证同一张表中不同事务的提交顺序与上游一致。如果下游业务要求同一张表中的事务按上游提交顺序（即 Commit TS 顺序）写入，可以在 [TiCDC 新架构](/ticdc/ticdc-architecture.md)中使用 Changefeed 配置项 [`sink.mysql-config.txn-order-tables`](/ticdc/ticdc-changefeed-config.md#txn-order-tables)。
+
+例如，在 Changefeed 配置文件 `changefeed.toml` 中添加以下配置：
+
+```toml
+[sink.mysql-config]
+txn-order-tables = ["sales.orders", "sales.ledger_*", "!sales.ledger_tmp"]
+```
+
+该配置对 `sales.orders` 表和 `sales` 库中以 `ledger_` 开头的表生效，但排除 `sales.ledger_tmp` 表。如果同时配置了[表路由](/ticdc/ticdc-table-routing.md)，该参数匹配上游库表名。该配置不会改变 `filter.rules` 指定的同步范围。
+
+创建同步任务时，通过 `--config=changefeed.toml` 指定配置文件。对于已有的同步任务，可以按照[更新同步任务配置](/ticdc/ticdc-manage-changefeed.md#更新同步任务配置)的流程修改该参数。更新配置时，省略 `txn-order-tables` 会保留已有规则，设置为 `[]` 则会关闭该功能。
+
+使用此功能时，需要注意以下事项：
+
+- TiCDC 保证匹配表的单表事务完整性，即使 `transaction-atomicity` 设置为 `none`，也不会拆分单表事务。每个单表事务独立提交，不会与其他事务合并批量提交。
+- 事务顺序保证仅限同一张表，不保证跨表事务的原子性或不同表之间的事务提交顺序。
+- 匹配的表不能是分区表，也不能是已进行表级任务拆分的表。`scheduler.enable-table-across-nodes` 必须为 `false`。如果在同步过程中通过 DDL 使匹配表变成分区表，或使已拆分的表匹配该规则，Changefeed 会报错。
+- 同一匹配表的事务需要顺序提交，这可能降低该表的数据同步吞吐量。建议仅为有事务顺序要求的表开启该功能。
 
 ## 下游数据库用户所需的权限
 
@@ -185,3 +207,6 @@ cdc redo apply --tmp-dir="/tmp/cdc/redo/apply" \
 - `tmp-dir`：指定用于下载 TiCDC 增量数据备份文件的临时目录。
 - `storage`：指定存储 TiCDC 增量数据备份文件的地址，为对象存储 URI 或者 NFS 目录。
 - `sink-uri`：数据恢复的目标地址。scheme 仅支持 `mysql`。
+- `config`：可选。指定 Changefeed 配置文件（TOML 格式），用于读取 `sink` 和 `case-sensitive` 配置。在 TiCDC 新架构中，如果需要在 redo log 回放时保持指定表的事务提交顺序，请通过 `--config=changefeed.toml` 传入包含 `sink.mysql-config.txn-order-tables` 的配置文件。
+
+如果 redo log 使用了表路由，并且记录了上游库表信息，回放时 `txn-order-tables` 按上游库表名匹配。对于未记录上游库表信息的旧版本 redo log，请使用日志中记录的下游库表名配置事务顺序规则，并在回放配置文件中移除表路由规则。如果旧版本 redo log 缺少验证分区表所需的元数据，启用该功能的回放可能报错。
