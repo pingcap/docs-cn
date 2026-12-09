@@ -419,7 +419,7 @@ consistent 中的字段用于配置 Changefeed 的数据一致性。详细信息
 
 ### sink.mysql-config
 
-以下参数仅在 [TiCDC 新架构](/ticdc/ticdc-architecture.md)中且下游为 MySQL 兼容数据库时生效。
+以下参数仅在下游为 MySQL 兼容数据库时生效，TiCDC 新架构和老架构均支持。
 
 #### `txn-order-tables`
 

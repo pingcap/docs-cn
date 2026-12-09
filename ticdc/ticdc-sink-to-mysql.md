@@ -110,7 +110,7 @@ MTIzNDU2Nzg=
 
 ## 保持指定表的事务提交顺序
 
-默认情况下，MySQL Sink 保证同一行数据的更新顺序，但不保证同一张表中不同事务的提交顺序与上游一致。如果下游业务要求同一张表中的事务按上游提交顺序（即 Commit TS 顺序）写入，可以在 [TiCDC 新架构](/ticdc/ticdc-architecture.md)中使用 Changefeed 配置项 [`sink.mysql-config.txn-order-tables`](/ticdc/ticdc-changefeed-config.md#txn-order-tables)。
+默认情况下，MySQL Sink 保证同一行数据的更新顺序，但不保证同一张表中不同事务的提交顺序与上游一致。如果下游业务要求同一张表中的事务按上游提交顺序（即 Commit TS 顺序）写入，可以使用 Changefeed 配置项 [`sink.mysql-config.txn-order-tables`](/ticdc/ticdc-changefeed-config.md#txn-order-tables)。
 
 例如，在 Changefeed 配置文件 `changefeed.toml` 中添加以下配置：
 
@@ -119,7 +119,7 @@ MTIzNDU2Nzg=
 txn-order-tables = ["sales.orders", "sales.ledger_*", "!sales.ledger_tmp"]
 ```
 
-该配置对 `sales.orders` 表和 `sales` 库中以 `ledger_` 开头的表生效，但排除 `sales.ledger_tmp` 表。如果同时配置了[表路由](/ticdc/ticdc-table-routing.md)，该参数匹配上游库表名。该配置不会改变 `filter.rules` 指定的同步范围。
+该配置对 `sales.orders` 表和 `sales` 库中以 `ledger_` 开头的表生效，但排除 `sales.ledger_tmp` 表。在 TiCDC 新架构中，如果同时配置了[表路由](/ticdc/ticdc-table-routing.md)，该参数匹配上游库表名。该配置不会改变 `filter.rules` 指定的同步范围。
 
 创建同步任务时，通过 `--config=changefeed.toml` 指定配置文件。对于已有的同步任务，可以按照[更新同步任务配置](/ticdc/ticdc-manage-changefeed.md#更新同步任务配置)的流程修改该参数。更新配置时，省略 `txn-order-tables` 会保留已有规则，设置为 `[]` 则会关闭该功能。
 
@@ -207,6 +207,6 @@ cdc redo apply --tmp-dir="/tmp/cdc/redo/apply" \
 - `tmp-dir`：指定用于下载 TiCDC 增量数据备份文件的临时目录。
 - `storage`：指定存储 TiCDC 增量数据备份文件的地址，为对象存储 URI 或者 NFS 目录。
 - `sink-uri`：数据恢复的目标地址。scheme 仅支持 `mysql`。
-- `config`：可选。指定 Changefeed 配置文件（TOML 格式），用于读取 `sink` 和 `case-sensitive` 配置。在 TiCDC 新架构中，如果需要在 redo log 回放时保持指定表的事务提交顺序，请通过 `--config=changefeed.toml` 传入包含 `sink.mysql-config.txn-order-tables` 的配置文件。
+- `config`：可选。指定 Changefeed 配置文件（TOML 格式），用于读取 `sink` 和 `case-sensitive` 配置。如果需要在 redo log 回放时保持指定表的事务提交顺序，请通过 `--config=changefeed.toml` 传入包含 `sink.mysql-config.txn-order-tables` 的配置文件。
 
-如果 redo log 使用了表路由，并且记录了上游库表信息，回放时 `txn-order-tables` 按上游库表名匹配。对于未记录上游库表信息的旧版本 redo log，请使用日志中记录的下游库表名配置事务顺序规则，并在回放配置文件中移除表路由规则。如果旧版本 redo log 缺少验证分区表所需的元数据，启用该功能的回放可能报错。
+在 TiCDC 新架构中，如果 redo log 使用了表路由，并且记录了上游库表信息，回放时 `txn-order-tables` 按上游库表名匹配。对于未记录上游库表信息的旧版本 redo log，请使用日志中记录的下游库表名配置事务顺序规则，并在回放配置文件中移除表路由规则。如果旧版本 redo log 缺少验证分区表所需的元数据，启用该功能的回放可能报错。
