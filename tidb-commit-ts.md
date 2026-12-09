@@ -5,7 +5,7 @@ summary: 了解如何读取隐藏列 `_tidb_commit_ts`、在查询中使用该�
 
 # _tidb_commit_ts
 
-`_tidb_commit_ts` 是一个隐藏系统列，用于显示行在本地 TiDB 集群中的提交时间戳。TiDB 从事务的 MVCC 提交记录中获取此时间戳，并将其作为无符号的 `BIGINT` 值返回。使用 `SELECT *` 时不会显示此列，但你可以显式指定列名来引用它。
+`_tidb_commit_ts` 是一个隐藏系统列，用于显示该行在本地 TiDB 集群中的提交时间戳。TiDB 从事务的 MVCC 提交记录中获取此时间戳，并将其作为无符号的 `BIGINT` 值返回。使用 `SELECT *` 时不会显示此列，但你可以显式指定列名来引用它。
 
 你可以使用该列比较行版本、检查行的提交顺序，或根据提交时间戳删除行。已提交的行通常具有大于 0 的时间戳。在 TiDB 内部，对于尚未提交的行版本，该值可能为 `NULL`。
 
@@ -47,8 +47,6 @@ SELECT _tidb_commit_ts > 0 AS has_commit_ts FROM t
 UNION ALL
 SELECT _tidb_commit_ts > 0 FROM t;
 ```
-
-读取 `_tidb_commit_ts` 不受 `tidb_mview_enable` 的值影响。
 
 ## 使用表扫描和索引扫描读取 `_tidb_commit_ts`
 
@@ -100,7 +98,14 @@ WHERE _tidb_commit_ts = 1712345678;
 - 不要将用户列命名为 `_tidb_commit_ts`。该名称由隐藏系统列保留。
 - 读取 `_tidb_commit_ts` 的查询不能使用索引合并。如果强制使用索引合并执行计划，TiDB 会返回无法找到合适物理执行计划的错误。
 - 通过表缓存读取表时不支持 `_tidb_commit_ts`。如果查询同时使用该列和表缓存，TiDB 会返回类似 `'_tidb_commit_ts' is unsupported on cache tables.` 的错误。
-- 该时间戳是 MVCC 提交时间戳，而不是实际时间。要将其解释为时间，请使用适合你的 TiDB 部署的时间戳工具，不要将该数值直接视为 Unix 时间戳。
+- 该时间戳是 MVCC 提交时间戳，而不是 Unix 时间戳。你可以使用 [`TIDB_PARSE_TSO()`](/functions-and-operators/tidb-functions.md#tidb_parse_tso) 函数从中提取物理时间。例如，要查看表 `t` 中每行的提交时间，可以执行以下语句：
+
+    ```sql
+    SELECT id, _tidb_commit_ts, TIDB_PARSE_TSO(_tidb_commit_ts) AS commit_time
+    FROM t;
+    ```
+
+    如果某行的提交时间戳为 `443852055297916932`，且当前会话的时区为 UTC，则该函数返回 `2023-08-27 18:33:41.687000`。
 
 ## 另请参阅
 
