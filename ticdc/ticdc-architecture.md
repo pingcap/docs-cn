@@ -204,7 +204,7 @@ spec:
 
     离线包下载链接格式为 `https://tiup-mirrors.pingcap.com/cdc-${version}-${os}-${arch}.tar.gz`。其中，`${version}` 为 TiCDC 版本号（版本号信息可参考 [TiCDC 新架构版本发布列表](https://github.com/pingcap/ticdc/releases)），`${os}` 为你的操作系统，`${arch}` 为组件运行的平台（`amd64` 或 `arm64`）。
 
-    例如，可以使用以下命令下载 Linux 系统 x86-64 架构的 TiCDC v{{{ .ticdc-version }}} 的离线包：
+    例如，可以使用以下命令下载 Linux 系统 x86-64 架构的 TiCDC v{{{ .ticdc-version }}} 离线包：
 
     ```shell
     wget https://tiup-mirrors.pingcap.com/cdc-v{{{ .ticdc-version }}}-linux-amd64.tar.gz
