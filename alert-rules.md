@@ -245,7 +245,7 @@ aliases: ['/docs-cn/dev/alert-rules/','/docs-cn/dev/reference/alert-rules/']
 
 ### 紧急级别报警项
 
-#### `PD_cluster_down_tikv_nums`
+#### `PD_cluster_down_store_nums`
 
 * 报警规则：
 
@@ -312,7 +312,7 @@ aliases: ['/docs-cn/dev/alert-rules/','/docs-cn/dev/reference/alert-rules/']
 
 ### 警告级别报警项
 
-#### `PD_cluster_lost_connect_tikv_nums`
+#### `PD_cluster_lost_connect_store_nums`
 
 * 报警规则：
 
@@ -337,7 +337,7 @@ aliases: ['/docs-cn/dev/alert-rules/','/docs-cn/dev/reference/alert-rules/']
 
 * 规则描述：
 
-    表示存在异常状态的 Store。如果这种状态持续达到 [`max-store-down-time`](/pd-configuration-file.md#max-store-down-time) 指定的时长（默认值为 `30m`），Store 会被标记为 `Down`，并触发 [`PD_cluster_down_tikv_nums`](#pd_cluster_down_tikv_nums) 报警。
+    表示存在异常状态的 Store。如果这种状态持续达到 [`max-store-down-time`](/pd-configuration-file.md#max-store-down-time) 指定的时长（默认值为 `30m`），Store 会被标记为 `Down`，并触发 [`PD_cluster_down_store_nums`](#pd_cluster_down_store_nums) 报警。
 
 * 处理方法：
 
