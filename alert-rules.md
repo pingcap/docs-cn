@@ -304,10 +304,10 @@ summary: TiDB 集群中各组件的报警规则详解。
 
 * 处理方法：
 
-    * 观察 [**TiKV-Details** > **PD** 面板](/grafana-tikv-dashboard.md#pd)，查看 Store Slow Score 监控指标，找出指标数值超过 80 的节点，该节点即为被检测到的慢节点。
+    * 查看 [**TiKV-Details** > **PD** 面板](/grafana-tikv-dashboard.md#pd)中的 Store Slow Score 监控指标。指标数值超过 80 的节点会被识别为慢节点。
     * 观察 [**TiKV-Details** > **Raft IO** 面板](/grafana-tikv-dashboard.md#raft-io)，查看延迟是否升高。如果延迟很高，表明磁盘可能存在瓶颈。
     * 调大 TiKV [`raftstore.inspect-interval`](/tikv-configuration-file.md#inspect-interval) 参数，提高延迟检测的超时上限。
-    * 如果需要进一步分析报警的 TiKV 节点的性能问题，找到优化方法，可以参考[性能分析和优化方法](/performance-tuning-methods.md#storage-async-write-durationstore-duration-和-apply-duration)。
+    * 有关报警的 TiKV 节点的性能分析和优化方法，参考[性能分析和优化方法](/performance-tuning-methods.md#storage-async-write-durationstore-duration-和-apply-duration)。
 
 ### 警告级别报警项
 
@@ -336,7 +336,7 @@ summary: TiDB 集群中各组件的报警规则详解。
 
 * 规则描述：
 
-    表示存在异常状态的 Store。如果这种状态持续一段时间（取决于配置的 [`max-store-down-time`](/pd-configuration-file.md#max-store-down-time)，默认值为 `30m`），Store 会被标记为 `Down`，并触发 [`PD_cluster_down_tikv_nums`](#pd_cluster_down_tikv_nums) 报警。
+    表示存在异常状态的 Store。如果这种状态持续达到 [`max-store-down-time`](/pd-configuration-file.md#max-store-down-time) 指定的时长（默认值为 `30m`），Store 会被标记为 `Down`，并触发 [`PD_cluster_down_tikv_nums`](#pd_cluster_down_tikv_nums) 报警。
 
 * 处理方法：
 
