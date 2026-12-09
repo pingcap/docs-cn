@@ -353,7 +353,7 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
 
 | 参数名 | 说明 |
 |:---|:---|
-| `txn_order_tables` | `STRING ARRAY` 类型，指定需要保持上游事务提交顺序的表，默认值为 `[]`。仅在下游为 MySQL 兼容数据库时生效。详情参见 [`txn-order-tables`](/ticdc/ticdc-changefeed-config.md#txn-order-tables)。（非必选） |
+| `txn_order_tables` | `STRING ARRAY` 类型，从 v8.5.9 起支持。指定需要保持上游事务提交顺序的表，默认值为 `[]`。仅在下游为 MySQL 兼容数据库时生效。详情参见 [`txn-order-tables`](/ticdc/ticdc-changefeed-config.md#txn-order-tables-从-v859-版本开始引入)。（非必选） |
 
 `sink.cloud_storage_config` 参数说明如下：
 

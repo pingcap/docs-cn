@@ -158,7 +158,7 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 
   两种方式配置一种即可生效，当 `region-threshold` 和 `write-key-threshold` 同时配置时，TiCDC 将优先采用按流量分配的模式，即 `write-key-threshold`。
 
-- 对于 MySQL Changefeed，不能与非空的 [`sink.mysql-config.txn-order-tables`](#txn-order-tables) 同时使用。
+- 对于 MySQL Changefeed，不能与非空的 [`sink.mysql-config.txn-order-tables`](#txn-order-tables-从-v859-版本开始引入) 同时使用。
 - 默认为 `false`。设置为 `true` 以打开该功能。
 - 默认值：`false`
 
@@ -421,7 +421,7 @@ consistent 中的字段用于配置 Changefeed 的数据一致性。详细信息
 
 以下参数仅在下游为 MySQL 兼容数据库时生效，TiCDC 新架构和老架构均支持。
 
-#### `txn-order-tables`
+#### `txn-order-tables` <span class="version-mark">从 v8.5.9 版本开始引入</span>
 
 - 指定需要按上游事务提交顺序同步的表，取值为字符串数组。匹配规则采用[表库过滤语法](/table-filter.md#表库过滤语法)，是否区分大小写由 [`case-sensitive`](#case-sensitive) 控制。
 - 默认值：`[]`，表示不开启该功能。
