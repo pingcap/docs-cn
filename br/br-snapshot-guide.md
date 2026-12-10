@@ -234,7 +234,7 @@ tiup br restore full \
 
 **恢复统计信息**
 
-统计信息是查询优化器用于估算行数和选择执行计划的数据，存储在统计信息表（例如 `mysql.stats_histograms`、`mysql.stats_buckets`）中。统计信息的恢复由 `--load-stats` 控制，与上述 `--with-sys-table` 的系统表恢复范围无关。
+统计信息是查询优化器用于估算行数和选择执行计划的数据，存储在统计信息表（例如 `mysql.stats_histograms`、`mysql.stats_buckets`）中。统计信息的恢复由 `--load-stats` 控制（默认为 `true`），与上述 `--with-sys-table` 的系统表恢复范围无关。
 
 采用逻辑导入方式恢复统计信息时，需要在备份时设置 `--ignore-stats=false`，将统计信息导出为 JSON 并写入备份。在满足物理恢复条件时，BR 也可以通过 `--fast-load-sys-tables` 恢复备份中的相关统计信息表，该方式不要求备份时设置 `--ignore-stats=false`。具体条件和恢复方式参见[备份统计信息](/br/br-snapshot-manual.md#备份统计信息)。
 
