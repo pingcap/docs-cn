@@ -7,6 +7,10 @@ summary: tiup cluster detach-grafana 命令用于将指定的 Grafana 实例移�
 
 当某个 Grafana 实例改由独立团队或外部流程维护，不再需要 TiUP 管理时，使用 `tiup cluster detach-grafana` 将其移出 TiUP 管理。该命令只更新本地 metadata（`meta.yaml`），不连接集群节点或 PD，也不会停止服务：现有进程、systemd service、二进制、配置文件、看板和数据都会保留，之后的 TiUP 集群操作不再管理这些实例。修改最初的部署拓扑文件不会影响已登记实例的管理状态。
 
+> **注意：**
+>
+> 运行 `tiup cluster detach-grafana` 需要 TiUP Cluster v1.17.2 或更高版本。
+
 > **警告：**
 >
 > - 本命令没有对应的重新接管（reattach）命令。执行后，TiUP 不再为这些实例保留端口、目录和 systemd 服务名。
