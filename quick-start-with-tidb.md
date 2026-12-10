@@ -360,11 +360,7 @@ TiDB 是一个分布式系统。最基础的 TiDB 测试集群通常由 2 个 Ti
         service sshd restart
         ```
 
-        如果你的系统中的 SSH 服务名为 `ssh`（例如 Ubuntu），执行以下命令重启：
-
-        ```shell
-        systemctl restart ssh
-        ```
+        如果你的系统中的 SSH 服务使用其他名称，请在重启命令中使用对应的服务名。
 
 6. 创建并启动集群：
 
@@ -475,18 +471,13 @@ TiDB 是一个分布式系统。最基础的 TiDB 测试集群通常由 2 个 Ti
 
     - 安装 MySQL 客户端。如果已安装，则跳过这一步骤。
 
-        根据所用的 Linux 发行版选择安装命令。例如，如果你的系统使用 `yum` 管理软件包，执行以下命令安装 MySQL 客户端：
+        以使用 `yum` 管理软件包的系统为例，使用以下命令安装 MySQL 客户端：
 
         ```shell
         yum -y install mysql
         ```
 
-        如果你的系统是 Ubuntu，执行以下命令安装 MySQL 客户端：
-
-        ```shell
-        apt-get update
-        apt-get -y install mysql-client
-        ```
+        对于其他系统，请使用所用 Linux 发行版对应的软件包安装命令。
 
     - 使用 MySQL 客户端访问 TiDB 数据库，密码为空：
 
