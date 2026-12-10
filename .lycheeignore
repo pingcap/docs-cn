@@ -39,3 +39,9 @@ https://zhuanlan\.zhihu\.com/p/
 https://developers\.redhat\.com/blog/2021/01/05/building-red-hat-enterprise-linux-9-for-the-x86-64-v2-microarchitecture-level
 https://www\.iso\.org/standard/76584\.html
 https://dev\.mysql\.com/worklog/task/\?id=8652
+<<<<<<< HEAD
+=======
+https://portal\.azure\.com/.*
+https://zhuanlan\.zhihu\.com/p/
+https://pingkai\.cn/tidb-release-support-policy
+>>>>>>> 17040e4d96 (tiup: add the tiup cluster detach-grafana command reference (#22072))
