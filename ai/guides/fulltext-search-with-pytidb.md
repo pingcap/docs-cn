@@ -19,6 +19,10 @@ summary: 使用 TiDB 全文搜索执行传统文本搜索。
 - **Python (>=3.10)**：安装 [Python](https://www.python.org/downloads/) 3.10 或以上版本。
 - **一个 {{{ .starter }}} 实例**：你可以在 [TiDB Cloud](https://tidbcloud.com/free-trial) 上创建一个免费的 {{{ .starter }}} 实例。
 
+    > **注意：**
+    >
+    > 当前，全文搜索处于公测阶段，**仅在 {{{ .starter }}} 上可用**。
+
 ## 运行方式 {#how-to-run}
 
 ### 步骤 1. 克隆 `pytidb` 仓库 {#step-1-clone-the-pytidb-repository}

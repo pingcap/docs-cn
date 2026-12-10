@@ -16,13 +16,18 @@ TiDB 的全文搜索功能提供以下能力：
 
 - **按相关性排序**：搜索结果可通过广泛采用的 [BM25 排序](https://en.wikipedia.org/wiki/Okapi_BM25) algorithm 按相关性排序。
 
-- **完全兼容 SQL**：所有 SQL 功能，如预过滤、后过滤、分组和 join，都可与全文搜索结合使用。
+- **多列搜索**：你可以在一个全文索引中定义多个评分列，并在单个查询中跨这些列进行搜索。BM25 分数会在索引级别融合。
+
+- **过滤条件下推**：你可以向全文索引中添加过滤列（例如租户 ID、状态和文件路径）。这些列上的过滤条件会在索引扫描期间进行计算，无需访问表行。
+
+- **子字符串匹配**：使用 NGRAM parser 时，查询可以匹配前缀和子字符串，例如搜索 `panic` 时匹配 `panic_handler`。
+
+- **原生 SQL**：你可以在普通 SQL 语句中将全文搜索与过滤条件、聚合、inner join 和子查询结合使用，而无需维护单独的搜索引擎。
 
 > **提示：**
 >
-> 如需在 Python 中使用，请参见 [使用 Python 进行全文搜索](/ai/guides/vector-search-full-text-search-python.md)。
->
-> 如需在 AI 应用中同时使用全文搜索和向量搜索，请参见 [混合搜索](/ai/guides/vector-search-hybrid-search.md)。
+> - 如需在 Python 中使用，请参见 [使用 Python 进行全文搜索](/ai/guides/vector-search-full-text-search-python.md)。
+> - 如需在 AI 应用中同时使用全文搜索和向量搜索，请参见 [混合搜索](/ai/guides/vector-search-hybrid-search.md)。
 
 ## 快速开始
 
@@ -63,6 +68,8 @@ CREATE TABLE stock_items(
 -- 你可以在这里插入一些数据。
 -- 即使表中已有数据，也可以创建全文索引。
 
+-- ADD_COLUMNAR_REPLICA_ON_DEMAND 是可选的。如果省略它，
+-- 请确保该表已经创建了 TiFlash 副本。
 ALTER TABLE stock_items ADD FULLTEXT INDEX (title) WITH PARSER MULTILINGUAL ADD_COLUMNAR_REPLICA_ON_DEMAND;
 ```
 
@@ -72,36 +79,7 @@ ALTER TABLE stock_items ADD FULLTEXT INDEX (title) WITH PARSER MULTILINGUAL ADD_
 
 - `MULTILINGUAL`：支持多种语言，包括英文、中文、日文和韩文。
 
-### 管理全文索引 {#manage-full-text-indexes}
-
-创建全文索引时，指定索引名称是可选的。如果不指定，TiDB 默认使用第一个被索引列的名称作为索引名。
-
-```sql
--- 不指定索引名称时，TiDB 使用第一个被索引列名（"title"）作为索引名
-ALTER TABLE stock_items ADD FULLTEXT INDEX (title) WITH PARSER MULTILINGUAL;
-
--- 指定索引名称
-ALTER TABLE stock_items ADD FULLTEXT INDEX ft_title (title) WITH PARSER MULTILINGUAL;
-```
-
-**查看现有索引名称：**
-
-```sql
--- Key_name 列显示索引名称
-SHOW INDEX FROM stock_items;
-
--- 或查询 INFORMATION_SCHEMA
-SELECT INDEX_NAME, COLUMN_NAME, INDEX_TYPE
-FROM INFORMATION_SCHEMA.STATISTICS
-WHERE TABLE_SCHEMA = 'your_database' AND TABLE_NAME = 'stock_items';
-```
-
-**删除全文索引：**
-
-```sql
--- 先使用 SHOW INDEX 确认索引名称
-ALTER TABLE stock_items DROP INDEX title;
-```
+- `NGRAM`：构建字符级 n-gram，使查询能够匹配前缀和子字符串。参数说明请参见 [The NGRAM parser](/ai/reference/full-text-search-index.md#the-ngram-parser)。
 
 #### 指定索引名称 {#specify-an-index-name}
 
@@ -121,6 +99,20 @@ ALTER TABLE users ADD FULLTEXT INDEX ft_name (name) WITH PARSER STANDARD;
 -- 使用独立的 CREATE FULLTEXT INDEX（必须指定索引名称）
 CREATE FULLTEXT INDEX ft_name ON users (name) WITH PARSER STANDARD;
 ```
+
+#### 创建多列全文索引
+
+一个全文索引可以包含多个评分列。在单个查询中跨这些列进行搜索时，BM25 分数会在索引级别融合，这可以替代为每列扫描一个单列索引并使用 `UNION ALL` 合并结果的方式。
+
+```sql
+ALTER TABLE articles ADD FULLTEXT INDEX ft_article (title, body) WITH PARSER MULTILINGUAL;
+
+SELECT * FROM articles
+    WHERE fts_match_word('database', title, body)
+    ORDER BY fts_match_word('database', title, body) DESC LIMIT 10;
+```
+
+一次调用中的多个列按 OR 语义组合：如果任一列匹配查询，文档就会匹配。有关 AND 语义和更多详细信息，请参见 [多列搜索](/ai/reference/full-text-search-functions-tidb.md#multi-column-search)。
 
 ### 插入文本数据
 
@@ -187,6 +179,10 @@ SELECT * FROM stock_items
 +------+---------------------------------------------------------------------------------------------------------------+
 ```
 
+> **Note:**
+>
+> 当你按 `fts_match_word()` 对结果排序时，语句必须包含 `LIMIT` 子句。要返回完整排序结果，请指定一个较大的 `LIMIT` 值。参见 [查询限制](/ai/reference/full-text-search-limitations.md#query-limitations)。
+
 **示例：统计匹配用户查询的文档数量**
 
 ```sql
@@ -225,9 +221,47 @@ SELECT * FROM users WHERE fts_match_word('Alice Smith', name);
 >
 > TiDB 全文搜索不支持精确短语匹配，即不支持要求所有查询 token 按指定顺序连续出现的匹配方式。
 
-#### 前缀搜索
+#### 前缀和子字符串搜索
 
-**不支持。**
+要匹配前缀或子字符串，请使用带有 `NGRAM` parser 的全文索引。要匹配诸如 `/src/` 之类的路径前缀，请使用带有 `path_hierarchy` 属性的过滤列。参见 [过滤条件下推](#filter-pushdown)。
+
+`STANDARD` 和 `MULTILINGUAL` parser 仅匹配完整 Token。对于代码搜索等部分召回场景，请创建带有 `NGRAM` parser 的全文索引，以匹配前缀和子字符串：
+
+```sql
+ALTER TABLE code_files ADD FULLTEXT INDEX idx_fts_ngram (content_text)
+    WITH PARSER NGRAM(min_gram=3, max_gram=3);
+
+-- Matches HandleRequest, RequestHandler, and handle_error
+SELECT /*+ USE_INDEX(code_files, idx_fts_ngram) */ *
+FROM code_files
+    WHERE fts_match_word('handle', content_text)
+    ORDER BY fts_match_word('handle', content_text) DESC LIMIT 10;
+```
+
+一张表可以有多个全文索引，同一列也可以使用不同的 parser 参与其中多个索引。要使用特定 parser 搜索某一列，请在查询中于列名后添加 `WITH PARSER parser_name` 子句。或者，当每个 parser 都有各自的索引时，可以使用 `USE_INDEX` hint 选择索引，因为被 hint 的索引决定了 parser，从而决定结果集。如果两者都不使用，优化器会自动选择一个索引，并且不会比较不同 parser。有关参数和查询语义，请参见 [The NGRAM parser](/ai/reference/full-text-search-index.md#the-ngram-parser)、[为 scored 列选择解析器](/ai/reference/full-text-search-functions-tidb.md#select-a-parser-for-a-scored-column) 和 [在查询时选择全文索引](/ai/reference/full-text-search-functions-tidb.md#choose-a-full-text-index-at-query-time)。
+
+#### 过滤条件下推
+
+除了评分列之外，全文索引还可以包含过滤列。这些列上的过滤条件会在索引扫描期间进行计算，因此你可以获得正确的作用域 Top-K 结果，而不是先得到全局 Top-K 再进行过滤。过滤列使用列属性语法定义：
+
+```sql
+ALTER TABLE files ADD FULLTEXT INDEX idx_fts (
+    content_text WITH (multilingual),
+    path         WITH (exact, path_hierarchy),
+    ext          WITH (exact)
+);
+
+SELECT * FROM files
+    WHERE fts_match_word('database', content_text)
+      AND path LIKE '/src/%'
+      AND ext IN ('go', 'rs')
+    ORDER BY fts_match_word('database', content_text) DESC LIMIT 10;
+```
+
+- `exact` 属性支持在索引扫描期间进行 `=` 和 `IN` 匹配。它适用于租户 ID、状态、标签以及其他低基数列。
+- `path_hierarchy` 属性支持分层前缀匹配，例如 `path LIKE '/src/%'`，其中前缀与 `/` 分隔符边界对齐。
+
+有关完整属性参考、语法规则和下推限制，请参见 [全文搜索索引](/ai/reference/full-text-search-index.md) 和 [过滤条件下推限制](/ai/reference/full-text-search-limitations.md#filter-pushdown-limitations)。
 
 #### 重复词项对相关性得分的影响
 
@@ -265,9 +299,40 @@ TiDB 的实现使用固定值 `k1 = 1.2` 和 `b = 0.75`，这是信息检索中 
 
 返回的得分是一个非负浮点数。值越高，表示与查询的相关性越高。不同数据集之间的得分不能直接比较。
 
+## 管理全文索引
+
+创建全文索引时，指定索引名称是可选的。如果不指定，TiDB 默认使用第一个被索引列的名称作为索引名。
+
+```sql
+-- Without specifying an index name, TiDB uses the first indexed column name ("title") as the index name
+ALTER TABLE stock_items ADD FULLTEXT INDEX (title) WITH PARSER MULTILINGUAL;
+
+-- Specifying an index name
+ALTER TABLE stock_items ADD FULLTEXT INDEX ft_title (title) WITH PARSER MULTILINGUAL;
+```
+
+### 查看现有索引名称
+
+```sql
+-- The Key_name column shows the index name
+SHOW INDEX FROM stock_items;
+
+-- Or query INFORMATION_SCHEMA
+SELECT INDEX_NAME, COLUMN_NAME, INDEX_TYPE
+FROM INFORMATION_SCHEMA.STATISTICS
+WHERE TABLE_SCHEMA = 'your_database' AND TABLE_NAME = 'stock_items';
+```
+
+### 删除全文索引 {#drop-a-full-text-index}
+
+```sql
+-- 先使用 SHOW INDEX 确认索引名称
+ALTER TABLE stock_items DROP INDEX title;
+```
+
 ## 高级示例：与其他表 join 搜索结果
 
-你可以将全文搜索与其他 SQL 功能（如 join 和子查询）结合使用。
+你可以将全文搜索与其他 SQL 功能（如 inner join 和子查询）结合使用。
 
 假设你有一张 `users` 表和一张 `tickets` 表，并希望基于作者姓名的全文搜索结果查找其创建的工单：
 
@@ -296,7 +361,7 @@ INSERT INTO tickets VALUES (3, "Ticket 3", 2);
 
 ```sql
 SELECT t.title AS TICKET_TITLE, u.id AS AUTHOR_ID, u.name AS AUTHOR_NAME FROM tickets t
-LEFT JOIN users u ON t.author_id = u.id
+INNER JOIN users u ON t.author_id = u.id
 WHERE t.author_id IN
 (
     SELECT id FROM users
@@ -314,6 +379,9 @@ WHERE t.author_id IN
 ## 另请参阅
 
 - [混合搜索](/ai/guides/vector-search-hybrid-search.md)
+- [全文搜索索引](/ai/reference/full-text-search-index.md)
+- [全文搜索函数](/ai/reference/full-text-search-functions-tidb.md)
+- [全文搜索限制](/ai/reference/full-text-search-limitations.md)
 
 ## 反馈与帮助
 
