@@ -14,9 +14,9 @@ summary: 了解 TiDB 中全文搜索的限制，包括索引定义、过滤条�
 ## 索引限制 {#index-limitations}
 
 - 在一个全文索引定义中，语法糖模式 `(col) WITH PARSER parser_name` 与列属性模式 `col WITH (...)` 互斥。在同一个索引定义中混用这两种模式会返回错误。
-- 对于单个列，同一类型的 parser 只能出现一次。你不能在一个列上定义多个同类型但参数不同的 parser。
+- 对于单个列，同一类型的分词器只能出现一次。你不能在一个列上定义多个同类型但参数不同的分词器。
 - 语法糖模式不支持过滤列。要定义过滤列，请使用列属性模式。
-- 当一个列声明了多个 parser 属性时，查询会使用 `WITH PARSER` 指定的 parser；如果没有该子句，则使用索引定义中的第一个 parser 属性。如果查询期望使用另一个 parser 但未显式指定，则会返回实际命中的 parser 的结果，且不会有警告。参见[为 scored 列选择解析器](/ai/reference/full-text-search-functions-tidb.md#select-a-parser-for-a-scored-column)。
+- 当一个列声明了多个分词器属性时，查询会使用 `WITH PARSER` 指定的分词器；如果没有该子句，则使用索引定义中的第一个分词器属性。如果查询期望使用另一个分词器但未显式指定，则会返回实际命中的分词器的结果，且不会有警告。参见[为评分列选择解析器](/ai/reference/full-text-search-functions-tidb.md#select-a-parser-for-a-scored-column)。
 - TiFlash 副本及其上的全文索引是异步构建的。`CREATE TABLE` 或 `ALTER TABLE` 语句执行成功并不意味着索引已经可查询；如果在索引就绪前执行查询，返回的是空结果而不是错误。在依赖查询结果之前，请先确认副本可用，并执行一个你已知应当匹配的查询：
 
     ```sql
@@ -85,9 +85,9 @@ summary: 了解 TiDB 中全文搜索的限制，包括索引定义、过滤条�
     否则 TiDB 会返回 `ERROR 1221 (HY000): 'FTS_MATCH_WORD()' in SELECT requires a matching 'FTS_MATCH_WORD()' in WHERE.`
 
 - 在 `WHERE` 子句中直接对 `FTS_MATCH_WORD()` 应用 `NOT` 会返回 `ERROR 1221 (HY000): scored pure-negative FTS match expression is not supported`。若要排除匹配行，请使用 `EXCEPT`，或者将 `NOT` 放在带有正向条件的 `OR` 分支中。
-- 在仅用作过滤的列上调用 `FTS_MATCH_WORD()`（即没有 parser 属性的列）会返回 `ERROR 1221 (HY000): FTS_MATCH_WORD does not support fields using the EXACT parser; use = or IN predicates instead`。过滤列支持 `=` 和 `IN` 谓词。出于同样原因，在这类列上使用 `WITH PARSER` 子句也会被拒绝。
-- `FTS_MATCH_WORD()` 中的 `WITH PARSER` 子句只能接受 parser 名称。像 `WITH PARSER ngram(min_gram=5)` 这样的参数形式不被接受，因为 gram 大小属于索引定义的一部分。如果指定了该列并不具备的 parser，TiDB 会返回错误，而不会回退到其他 parser。
-- 在多列 `FTS_MATCH_WORD()` 调用中，为评分列指定的 parser 必须全部存在于同一个全文索引中。如果没有任何单个索引满足这一条件，TiDB 会返回错误，而不是按列分别扫描索引并在索引外合并分数。
+- 在仅用作过滤的列上调用 `FTS_MATCH_WORD()`（即没有分词器属性的列）会返回 `ERROR 1221 (HY000): FTS_MATCH_WORD does not support fields using the EXACT parser; use = or IN predicates instead`。过滤列支持 `=` 和 `IN` 谓词。出于同样原因，在这类列上使用 `WITH PARSER` 子句也会被拒绝。
+- `FTS_MATCH_WORD()` 中的 `WITH PARSER` 子句只能接受分词器名称。像 `WITH PARSER ngram(min_gram=5)` 这样的参数形式不被接受，因为 gram 大小属于索引定义的一部分。如果指定了该列并不具备的分词器，TiDB 会返回错误，而不会回退到其他分词器。
+- 在多列 `FTS_MATCH_WORD()` 调用中，为评分列指定的分词器必须全部存在于同一个全文索引中。如果没有任何单个索引满足这一条件，TiDB 会返回错误，而不是按列分别扫描索引并在索引外合并分数。
 - 如果查询词短于 NGRAM 索引的 `min_gram`，则不会匹配任何行，因为索引中不包含更短的 Token。像 `%` 这样的通配符在 `FTS_MATCH_WORD()` 内没有特殊含义；这类查询会返回空结果，而不是错误。
 - 不支持 `EXCEPT ALL` 和 `INTERSECT ALL`。请使用会去重的 `EXCEPT` 和 `INTERSECT`：
 
@@ -95,7 +95,7 @@ summary: 了解 TiDB 中全文搜索的限制，包括索引定义、过滤条�
     ERROR 1105 (HY000): TiDB do not support except all
     ```
 
-- 默认的 `mysql` 客户端会去掉 `USE_INDEX` 等优化器 hint，这会悄悄改变查询使用的索引，从而改变所使用的 parser。测试带 hint 的全文搜索查询时，请使用 `-c` 或 `--comments` 启动客户端，并检查 `SHOW WARNINGS` 或 `EXPLAIN` 输出以确认 hint 已生效。`WITH PARSER` 子句属于函数参数列表的一部分，因此不会被去掉。
+- 默认的 `mysql` 客户端会去掉 `USE_INDEX` 等优化器 hint，这会悄悄改变查询使用的索引，从而改变所使用的分词器。测试带 hint 的全文搜索查询时，请使用 `-c` 或 `--comments` 启动客户端，并检查 `SHOW WARNINGS` 或 `EXPLAIN` 输出以确认 hint 已生效。`WITH PARSER` 子句属于函数参数列表的一部分，因此不会被去掉。
 
 - 目前尚不支持精确短语匹配，即要求所有查询 Token 按指定顺序连续出现。
 - 全文搜索目前仅支持 `INNER JOIN`。外连接（`LEFT`、`RIGHT` 和 `FULL`）以及逗号分隔的表列表（会形成隐式 `CROSS JOIN`）暂不支持。

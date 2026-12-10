@@ -1,11 +1,11 @@
 ---
 title: TiDB 全文搜索函数
-summary: 了解如何使用 `FTS_MATCH_WORD()` 函数搜索文本，包括多列查询、parser 选择以及查询所使用的全文索引选择。
+summary: 了解如何使用 `FTS_MATCH_WORD()` 函数搜索文本，包括多列查询、分词器选择以及查询所使用的全文索引选择。
 ---
 
 # TiDB 全文搜索函数
 
-本文档介绍 TiDB 中用于全文搜索的 `FTS_MATCH_WORD()` 函数，包括多列搜索、多词查询，以及如何选择查询运行所使用的 parser 和全文索引。
+本文档介绍 TiDB 中用于全文搜索的 `FTS_MATCH_WORD()` 函数，包括多列搜索、多词查询，以及如何选择查询运行所使用的分词器和全文索引。
 
 关于如何创建这些函数使用的全文索引，请参见[全文搜索索引](/ai/reference/full-text-search-index.md)。
 
@@ -15,7 +15,7 @@ summary: 了解如何使用 `FTS_MATCH_WORD()` 函数搜索文本，包括多列
 
 ## FTS_MATCH_WORD() {#fts-match-word}
 
-`FTS_MATCH_WORD()` 对全文索引中的一个或多个 scored 列执行关键字搜索，并返回 BM25 相关性分数。
+`FTS_MATCH_WORD()` 对全文索引中的一个或多个评分列执行关键字搜索，并返回 BM25 相关性分数。
 
 ```
 FTS_MATCH_WORD('query', col [WITH PARSER parser_name] [, col [WITH PARSER parser_name]...])
@@ -23,12 +23,12 @@ FTS_MATCH_WORD('query', col [WITH PARSER parser_name] [, col [WITH PARSER parser
 
 | 参数 | 描述 |
 | :-- | :-- |
-| `query` | 搜索文本。每个 scored 列都会使用为该列选择的 parser 对其进行分词。 |
-| `col [WITH PARSER parser_name]` | 一个 scored 列，后面可选跟随 `WITH PARSER parser_name`，用于为该列选择分词器。该列可以是全文索引中的任意一个 scored 列。 |
+| `query` | 搜索文本。每个评分列都会使用为该列选择的分词器对其进行分词。 |
+| `col [WITH PARSER parser_name]` | 一个评分列，后面可选跟随 `WITH PARSER parser_name`，用于为该列选择分词器。该列可以是全文索引中的任意一个评分列。 |
 
-如果要使用多个 parser 搜索同一列，请在索引定义中为该列声明多个 parser 属性，并在每次查询中通过 `WITH PARSER` 选择其中一个。参见[为 scored 列选择解析器](#select-a-parser-for-a-scored-column)。
+如果要使用多个分词器搜索同一列，请在索引定义中为该列声明多个分词器属性，并在每次查询中通过 `WITH PARSER` 选择其中一个。参见[为评分列选择解析器](#select-a-parser-for-a-scored-column)。
 
-对 filter 列的过滤条件应写在函数外部，作为独立的 `WHERE` 条件：
+对过滤列的过滤条件应写在函数外部，作为独立的 `WHERE` 条件：
 
 ```sql
 SELECT * FROM t
@@ -43,7 +43,7 @@ LIMIT 10;
 
 ## 多列搜索 {#multi-column-search}
 
-你可以在一次调用中搜索多个 scored 列。列之间采用 **OR** 语义：`FTS_MATCH_WORD('query', col1, col2)` 会匹配 `col1` 匹配查询或 `col2` 匹配查询的文档，并且 BM25 分数会在索引级别进行融合。
+你可以在一次调用中搜索多个评分列。列之间采用 **OR** 语义：`FTS_MATCH_WORD('query', col1, col2)` 会匹配 `col1` 匹配查询或 `col2` 匹配查询的文档，并且 BM25 分数会在索引级别进行融合。
 
 ```sql
 SELECT * FROM t
@@ -60,11 +60,11 @@ INTERSECT
 SELECT id FROM t WHERE FTS_MATCH_WORD('database', description);
 ```
 
-在多列查询中，每一列都会使用为该列选择的 parser 进行分词，BM25 分数会在索引级别融合。查询也可以只使用某个索引的部分 scored 列。例如，如果某个索引覆盖了 `content_text` 和 `description`，那么 `FTS_MATCH_WORD('query', content_text)` 仍然会使用该索引。
+在多列查询中，每一列都会使用为该列选择的分词器进行分词，BM25 分数会在索引级别融合。查询也可以只使用某个索引的部分评分列。例如，如果某个索引覆盖了 `content_text` 和 `description`，那么 `FTS_MATCH_WORD('query', content_text)` 仍然会使用该索引。
 
 ## 多词查询语义 {#multi-word-query-semantics}
 
-当查询字符串包含多个词时，会按照 parser 规则进行分词，每个 Token 都会独立匹配。`FTS_MATCH_WORD()` 在 Token 之间使用 **OR** 语义：只要文档包含任意一个 Token 就会匹配，而匹配到更多 Token 会提高相关性分数。
+当查询字符串包含多个词时，会按照分词器规则进行分词，每个 Token 都会独立匹配。`FTS_MATCH_WORD()` 在 Token 之间使用 **OR** 语义：只要文档包含任意一个 Token 就会匹配，而匹配到更多 Token 会提高相关性分数。
 
 ```sql
 -- This query is tokenized into two tokens: "Alice" and "Smith".
@@ -111,9 +111,9 @@ WHERE id IN (
 );
 ```
 
-## 使用 NGRAM parser 时的查询语义 {#query-semantics-with-the-ngram-parser}
+## 使用 NGRAM 分词器时的查询语义 {#query-semantics-with-the-ngram-parser}
 
-当匹配到的索引使用 `NGRAM` parser 时，`FTS_MATCH_WORD()` 会执行子字符串匹配。查询字符串会使用与索引相同的 `min_gram` 和 `max_gram` 设置切分为 n-gram，并且这些 n-gram 默认采用 **AND** 语义组合。
+当匹配到的索引使用 `NGRAM` 分词器时，`FTS_MATCH_WORD()` 会执行子字符串匹配。查询字符串会使用与索引相同的 `min_gram` 和 `max_gram` 设置切分为 n-gram，并且这些 n-gram 默认采用 **AND** 语义组合。
 
 例如，当 `min_gram=max_gram=3` 时，搜索 `apple` 等价于搜索 `app` AND `ppl` AND `ple`：所有 n-gram 都必须在同一文档中匹配。
 
@@ -140,9 +140,9 @@ WHERE FTS_MATCH_WORD('app', content_text)
 
 完整的评分公式和参数说明，请参见[相关性评分算法](/ai/guides/vector-search-full-text-search-sql.md#relevance-scoring-algorithm)。
 
-## 为 scored 列选择解析器 {#select-a-parser-for-a-scored-column}
+## 为评分列选择解析器 {#select-a-parser-for-a-scored-column}
 
-在索引定义中，一个 scored 列可以带有多个解析器属性。要指定查询使用其中哪一个，请在 `FTS_MATCH_WORD()` 中该列后面加上 `WITH PARSER parser_name` 子句：
+在索引定义中，一个评分列可以带有多个解析器属性。要指定查询使用其中哪一个，请在 `FTS_MATCH_WORD()` 中该列后面加上 `WITH PARSER parser_name` 子句：
 
 ```sql
 ALTER TABLE t ADD FULLTEXT INDEX idx_fts (
@@ -167,7 +167,7 @@ WHERE FTS_MATCH_WORD('database', content_text);
 
 该子句只作用于它前面的那一列，并且只能接受解析器名称。像 `WITH PARSER ngram(min_gram=5)` 这样的参数写法不被接受，因为 gram 大小属于索引定义的一部分。如果该列没有指定名称的解析器属性，TiDB 会直接返回错误，而不是回退到其他解析器，这样可以避免在未明确指定的情况下从不希望使用的分词器获得结果。
 
-在多列调用中，每一列都可以指定自己的解析器，并且所有 scored 列的解析器都必须能由同一个索引满足。如果没有任何索引覆盖这种组合，TiDB 会返回错误，而不是按列分别扫描索引并在索引外合并分数。
+在多列调用中，每一列都可以指定自己的解析器，并且所有评分列的解析器都必须能由同一个索引满足。如果没有任何索引覆盖这种组合，TiDB 会返回错误，而不是按列分别扫描索引并在索引外合并分数。
 
 ```sql
 ALTER TABLE t ADD FULLTEXT INDEX idx_fts_multi (
@@ -184,7 +184,7 @@ WHERE FTS_MATCH_WORD('hand', content_text WITH PARSER ngram, description WITH PA
 
 未指定解析器的列会使用其最终命中的索引中的第一个兼容解析器属性。它不会继承同一次调用中其他列指定的解析器。
 
-该子句仅对 scored 列有效。解析器属性和过滤属性不能同时出现在同一列上，因此在 `exact` 或 `path_hierarchy` 列上使用 `WITH PARSER` 会报错。
+该子句仅对评分列有效。解析器属性和过滤属性不能同时出现在同一列上，因此在 `exact` 或 `path_hierarchy` 列上使用 `WITH PARSER` 会报错。
 
 另一种方式是每个全文索引只保留一个解析器，然后使用 `USE_INDEX` hint 选择索引。当解析器需要不同参数或不同过滤列时，这种方式很有用：
 
@@ -204,7 +204,7 @@ WHERE FTS_MATCH_WORD('database', content_text);
 
 > **Note:**
 >
-> `WITH PARSER` 和 `USE_INDEX` 改变的不只是执行计划，也会改变结果集，因为由分词器决定哪些文档会被匹配。当一个 scored 列提供多个解析器时，应使用 `WITH PARSER` 指定解析器，或使用 `USE_INDEX` 指定索引，而不要依赖自动选择。参见[自动索引选择](#automatic-index-selection)。
+> `WITH PARSER` 和 `USE_INDEX` 改变的不只是执行计划，也会改变结果集，因为由分词器决定哪些文档会被匹配。当一个评分列提供多个解析器时，应使用 `WITH PARSER` 指定解析器，或使用 `USE_INDEX` 指定索引，而不要依赖自动选择。参见[自动索引选择](#automatic-index-selection)。
 
 ## 在查询时选择全文索引 {#choose-a-full-text-index-at-query-time}
 
@@ -228,8 +228,8 @@ FROM t WHERE FTS_MATCH_WORD('database', content_text);
 | :-- | :-- |
 | 索引之间仅解析器不同 | 该 hint 会选择索引，而索引又决定解析器，因此结果集会发生变化。若要在不选择索引的情况下选择解析器，请使用 `WITH PARSER`。 |
 | 索引使用相同的解析器 | 这只是执行路径的选择，结果集不会变化。 |
-| 某个 scored 列指定了 hinted 索引不具备的解析器 | 该 hint 会被忽略，优化器会选择一个能满足所有 scored 列所指定解析器的索引。 |
-| 某些 scored 列指定了解析器，而其他列没有指定 | 已指定名称的列使用指定的解析器。未指定名称的列使用所选索引中的第一个兼容解析器属性。 |
+| 某个评分列指定了 hint 指定的索引不具备的解析器 | 该 hint 会被忽略，优化器会选择一个能满足所有评分列所指定解析器的索引。 |
+| 某些评分列指定了解析器，而其他列没有指定 | 已指定解析器的列使用指定的解析器。未指定解析器的列使用所选索引中的第一个兼容解析器属性。 |
 | 指定的索引不存在 | 该 hint 会被静默忽略，优化器会自动选择索引。 |
 | 指定的索引未覆盖查询使用到的某一列 | TiDB 会在错误信息中报告该索引和列，例如：`ERROR 1221 (HY000): full-text search index idx_fts_ng does not cover column test.docs.ext`. |
 
@@ -252,11 +252,11 @@ ERROR 1221 (HY000): full text search can only be used with a matching current Ti
 
 | 优先级 | 规则 |
 | :-- | :-- |
-| 1 | 列覆盖度：优先选择其 scored 列与查询中列重叠最多的索引。 |
+| 1 | 列覆盖度：优先选择其评分列与查询中列重叠最多的索引。 |
 | 2 | 过滤列覆盖度：优先选择与 `WHERE` 子句中过滤条件匹配更多的索引。 |
 | 3 | 索引大小：优先选择较小的索引，以降低扫描成本。 |
 
-这些优先级不会比较解析器，因此仅在没有 scored 列指定解析器时才适用。当某一列提供多个解析器而查询没有指定其中任何一个时，最终选中的索引会决定匹配行为，并且不会给出任何警告。你应使用 `WITH PARSER` 指定解析器，或使用 `USE_INDEX` 指定索引。
+这些优先级不会比较解析器，因此仅在没有评分列指定解析器时才适用。当某一列提供多个解析器而查询没有指定其中任何一个时，最终选中的索引会决定匹配行为，并且不会给出任何警告。你应使用 `WITH PARSER` 指定解析器，或使用 `USE_INDEX` 指定索引。
 
 使用 `FTS_MATCH_WORD()` 的查询始终运行在全文索引上。如果没有任何全文索引覆盖查询中的列，TiDB 会返回错误，而不是回退到表扫描或普通索引扫描。
 

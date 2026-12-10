@@ -37,14 +37,14 @@ ALTER TABLE t ADD FULLTEXT INDEX idx_fts (content_text) WITH PARSER MULTILINGUAL
 
 - `STANDARD`：速度快，适用于英文内容，按空格和标点切分单词。所有文本在建立索引和搜索时都会转换为小写（大小写不敏感匹配）。
 - `MULTILINGUAL`：支持多种语言，包括英语、中文、日语和韩语。建立索引和查询时都大小写不敏感。
-- `NGRAM`：字符级 n-gram 分词器，支持子字符串匹配。参数说明请参见[The NGRAM parser](#the-ngram-parser)。
+- `NGRAM`：字符级 n-gram 分词器，支持子字符串匹配。参数说明请参见[NGRAM 分词器](#the-ngram-parser)。
 
 ```sql
 ALTER TABLE t ADD FULLTEXT INDEX idx_fts_ngram (content_text)
     WITH PARSER NGRAM(min_gram=3, max_gram=3);
 ```
 
-语法糖模式等价于仅包含单个 parser 属性的列属性模式：`(col) WITH PARSER MULTILINGUAL` 等同于 `col WITH (multilingual)`。语法糖模式不支持过滤列。若要定义过滤列，请使用列属性模式。
+语法糖模式等价于仅包含单个分词器属性的列属性模式：`(col) WITH PARSER MULTILINGUAL` 等同于 `col WITH (multilingual)`。语法糖模式不支持过滤列。若要定义过滤列，请使用列属性模式。
 
 > **Note:**
 >
@@ -73,7 +73,7 @@ ALTER TABLE t ADD FULLTEXT INDEX idx_fts (
 列属性规则如下：
 
 - 一列可以有多个属性，在 `WITH (...)` 中用逗号分隔。例如，`path WITH (exact, path_hierarchy)` 使该列同时支持等值过滤和路径前缀过滤。
-- 一个评分列可以声明多个解析器属性，例如 `content_text WITH (multilingual, ngram(...))`。查询时可在 `FTS_MATCH_WORD()` 中通过跟在列后面的 `WITH PARSER` 子句选择其中一个。如果没有该子句，则该列使用索引定义中的第一个解析器属性。参见[为 scored 列选择解析器](/ai/reference/full-text-search-functions-tidb.md#select-a-parser-for-a-scored-column)。
+- 一个评分列可以声明多个解析器属性，例如 `content_text WITH (multilingual, ngram(...))`。查询时可在 `FTS_MATCH_WORD()` 中通过跟在列后面的 `WITH PARSER` 子句选择其中一个。如果没有该子句，则该列使用索引定义中的第一个解析器属性。参见[为评分列选择解析器](/ai/reference/full-text-search-functions-tidb.md#select-a-parser-for-a-scored-column)。
 - 同一种类型的解析器在同一列上只能出现一次。你不能在一列上定义两个同类型但参数不同的解析器。
 - 解析器属性和过滤属性可以在同一列上共存。例如，`content_text WITH (ngram(...), exact)` 会使该列同时成为评分列和过滤列，因此同一个索引可以同时基于该列进行评分和过滤。
 - 属性参数都有默认值。你可以省略任意参数以使用其默认值。参见[列属性参考](#column-attribute-reference)。
@@ -84,8 +84,8 @@ ALTER TABLE t ADD FULLTEXT INDEX idx_fts (
 | 属性 | 参数 | 默认值 | 说明 |
 | :-- | :-- | :-- | :-- |
 | `multilingual` | 无 | - | 具备语言感知能力的分词器，匹配完整 Token。大小写不敏感。 |
-| `ngram` | `min_gram`, `max_gram`, `granularity`, `lower_case` | `min_gram=3`, `max_gram=3`, `granularity='word'`, `lower_case=true` | 字符级 n-gram 分词器，支持前缀、中缀和后缀子字符串匹配。参见[The NGRAM parser](#the-ngram-parser)。 |
-| `exact` | 无 | - | 使用倒排 posting list 进行精确值匹配。采用字节级比较，因此大小写敏感。支持 `=` 和 `IN`。适用于 tenant ID、status、tags 等低基数过滤条件。 |
+| `ngram` | `min_gram`, `max_gram`, `granularity`, `lower_case` | `min_gram=3`, `max_gram=3`, `granularity='word'`, `lower_case=true` | 字符级 n-gram 分词器，支持前缀、中缀和后缀子字符串匹配。参见[NGRAM 分词器](#the-ngram-parser)。 |
+| `exact` | 无 | - | 使用倒排列表进行精确值匹配。采用字节级比较，因此大小写敏感。支持 `=` 和 `IN`。适用于租户 ID、状态、标签等低基数过滤条件。 |
 | `path_hierarchy` | `delimiter` | `delimiter='/'` | 用于类路径值的层级前缀匹配。支持如 `col LIKE '/src/%'` 这样的前缀匹配。此前缀必须与分隔符边界对齐。 |
 
 如需自定义 `path_hierarchy` 的分隔符：
@@ -97,7 +97,7 @@ ALTER TABLE t ADD FULLTEXT INDEX idx_fts (
 );
 ```
 
-## The NGRAM parser {#the-ngram-parser}
+## NGRAM 分词器 {#the-ngram-parser}
 
 `NGRAM` 解析器会构建字符级 n-gram，使查询能够匹配子字符串。例如，搜索 `handle` 可以匹配包含 `HandleRequest`、`RequestHandler` 或 `handle_error` 的文档，而 `MULTILINGUAL` 这类完整 Token 解析器无法做到这一点。
 
@@ -131,7 +131,7 @@ WITH PARSER NGRAM(min_gram=3, max_gram=3, lower_case=false)
 WITH PARSER NGRAM
 ```
 
-### MULTILINGUAL versus NGRAM {#multilingual-versus-ngram}
+### MULTILINGUAL 与 NGRAM 对比 {#multilingual-versus-ngram}
 
 | 方面 | MULTILINGUAL | NGRAM |
 | :-- | :-- | :-- |
@@ -175,7 +175,7 @@ ALTER TABLE t ADD FULLTEXT INDEX idx_fts_ng
     (content_text) WITH PARSER NGRAM(min_gram=3, max_gram=3);
 ```
 
-在查询时，可以使用 `USE_INDEX` 或 `IGNORE_INDEX` 优化器 hint 选择索引，也可以在 `FTS_MATCH_WORD()` 中使用 `WITH PARSER` 子句选择解析器。当查询未显式指定可用解析器名称时，自动索引选择不会在它们之间进行比较，因此查询的匹配行为可能不是你期望的。参见[为 scored 列选择解析器](/ai/reference/full-text-search-functions-tidb.md#select-a-parser-for-a-scored-column)和[在查询时选择全文索引](/ai/reference/full-text-search-functions-tidb.md#choose-a-full-text-index-at-query-time)。
+在查询时，可以使用 `USE_INDEX` 或 `IGNORE_INDEX` 优化器 hint 选择索引，也可以在 `FTS_MATCH_WORD()` 中使用 `WITH PARSER` 子句选择解析器。当查询未显式指定可用解析器名称时，自动索引选择不会在它们之间进行比较，因此查询的匹配行为可能不是你期望的。参见[为评分列选择解析器](/ai/reference/full-text-search-functions-tidb.md#select-a-parser-for-a-scored-column)和[在查询时选择全文索引](/ai/reference/full-text-search-functions-tidb.md#choose-a-full-text-index-at-query-time)。
 
 ### 索引命名 {#index-naming}
 
@@ -189,7 +189,7 @@ ALTER TABLE t ADD FULLTEXT INDEX idx_fts_ng
 
 ## 查看并删除全文索引 {#view-and-drop-full-text-indexes}
 
-`SHOW CREATE TABLE` 会输出完整的索引定义，包括 parser 和每列属性：
+`SHOW CREATE TABLE` 会输出完整的索引定义，包括分词器和每列属性：
 
 ```sql
 SHOW CREATE TABLE t;
@@ -207,7 +207,7 @@ CREATE TABLE `t` (
 );
 ```
 
-在列属性模式下，每一列的 parser 和过滤属性都会显示在列名后的 `WITH (...)` 子句中。
+在列属性模式下，每一列的分词器和过滤属性都会显示在列名后的 `WITH (...)` 子句中。
 
 `SHOW INDEX` 会在 `Index_type` 列中报告 `FULLTEXT`，与 MySQL 兼容：
 
@@ -234,7 +234,7 @@ ALTER TABLE t DROP INDEX idx_fts;
 
 ### 对已建立索引列的限制 {#restrictions-on-indexed-columns}
 
-全文索引会以相同方式校验评分列和过滤列，因为两者都属于已建立索引的列集合。这两类列的区别仅在于其 parser 或属性所接受的列类型不同。参见[parser 与列类型兼容性](#parser-and-column-type-compatibility)。
+全文索引会以相同方式校验评分列和过滤列，因为两者都属于已建立索引的列集合。这两类列的区别仅在于其分词器或属性所接受的列类型不同。参见[分词器与列类型兼容性](#parser-and-column-type-compatibility)。
 
 | DDL 操作 | 是否允许 | 说明 |
 | :-- | :-- | :-- |
@@ -242,7 +242,7 @@ ALTER TABLE t DROP INDEX idx_fts;
 | `RENAME COLUMN` | 是 | TiDB 会自动更新索引中的列名，无需重建索引。使用 `CHANGE COLUMN` 在保持相同类型的情况下重命名列也是允许的。 |
 | `MODIFY COLUMN` 或 `CHANGE COLUMN`（无需重写数据） | 有条件允许 | 仅当满足[类型变更的条件](#conditions-for-a-type-change)中的全部四个条件时才允许。典型示例包括 `VARCHAR(20)` 改为 `VARCHAR(40)`，以及 `INT` 改为 `BIGINT`。 |
 | `MODIFY COLUMN` 或 `CHANGE COLUMN`（需要重写数据） | 否 | TiDB 会拒绝诸如缩短长度或缩小类型范围、`CHAR` 改为 `VARCHAR`、`FLOAT` 改为 `DOUBLE`，以及有符号与无符号类型之间的转换等变更。 |
-| `MODIFY COLUMN` 或 `CHANGE COLUMN`（类型与 parser 不兼容） | 否 | 即使该变更不需要重写数据，TiDB 也会根据该列所使用的 parser 校验新类型。例如，将列改为 `VARBINARY`，或改为 `BINARY` 排序规则，都会被拒绝。 |
+| `MODIFY COLUMN` 或 `CHANGE COLUMN`（类型与分词器不兼容） | 否 | 即使该变更不需要重写数据，TiDB 也会根据该列所使用的分词器校验新类型。例如，将列改为 `VARBINARY`，或改为 `BINARY` 排序规则，都会被拒绝。 |
 | `ALTER COLUMN SET DEFAULT` 和 `ALTER COLUMN DROP DEFAULT` | 是 | 不受全文索引限制。 |
 | 修改列的排序规则 | 否 | 这是适用于任何已建立索引列的一般限制，并非全文索引特有。 |
 | 在 `MODIFY COLUMN` 或 `CHANGE COLUMN` 中使用内联 `FULLTEXT` 列选项 | 否 | 你不能通过列定义添加全文索引。请改用 `ALTER TABLE ... ADD FULLTEXT INDEX`。 |
@@ -253,7 +253,7 @@ ALTER TABLE t DROP INDEX idx_fts;
 
 1. TiDB 支持该类型转换。
 2. 该转换不需要重写列数据。这是关键判定标准，并取代了简单的“扩宽与缩窄”规则。
-3. 新类型仍与绑定到该列的 parser 兼容。
+3. 新类型仍与绑定到该列的分词器兼容。
 4. 该转换不会触发其他通用 DDL 限制，例如排序规则变更、生成列依赖关系或分区列约束。
 
 #### 常见类型变更 {#common-type-changes}
@@ -263,21 +263,21 @@ ALTER TABLE t DROP INDEX idx_fts;
 | `VARCHAR(20)` 改为 `VARCHAR(40)` | 是 | 扩大长度且无需重写数据。该列仍为非二进制字符串类型。 |
 | `CHAR(20)` 改为 `CHAR(40)` | 是 | 在相同的非二进制 `CHAR` 类型内扩大长度，且无需重写数据。 |
 | `INT` 改为 `BIGINT` | 是 | 扩大整数型范围且无需重写数据。 |
-| `INT UNSIGNED` 改为 `BIGINT UNSIGNED` | 是 | 扩大整数型范围且不改变 signedness。 |
-| `INT` 改为 `BIGINT UNSIGNED` | 否 | 改变了 signedness，因此需要重写数据。 |
+| `INT UNSIGNED` 改为 `BIGINT UNSIGNED` | 是 | 扩大整数型范围且不改变符号属性。 |
+| `INT` 改为 `BIGINT UNSIGNED` | 否 | 改变了符号属性，因此需要重写数据。 |
 | `CHAR(20)` 改为 `VARCHAR(40)` | 否 | 需要重写数据。 |
 | `FLOAT` 改为 `DOUBLE` | 否 | 需要重写数据。 |
-| `VARCHAR(20)` 改为 `VARCHAR(40) BINARY` | 否 | 新类型与全文字符串 parser 不兼容。 |
-| `VARCHAR(20)` 改为 `VARBINARY(40)` | 否 | 新类型与全文字符串 parser 不兼容。 |
+| `VARCHAR(20)` 改为 `VARCHAR(40) BINARY` | 否 | 新类型与全文字符串分词器不兼容。 |
+| `VARCHAR(20)` 改为 `VARBINARY(40)` | 否 | 新类型与全文字符串分词器不兼容。 |
 | `VARCHAR(40)` 改为 `VARCHAR(20)` | 否 | 缩短长度，因此需要重写数据。 |
 | `INT` 改为 `SMALLINT` | 否 | 缩小类型，因此需要重写数据。 |
 | `TEXT` 改为 `INT` | 否 | 跨类别修改类型，因此需要重写数据。 |
 
 此表并未穷尽所有情况。[类型变更的条件](#conditions-for-a-type-change)中的四个条件才是权威判定标准。当你修改多列全文索引中的任意一列时，TiDB 会重新校验该索引的整个列集合。
 
-#### parser 与列类型兼容性 {#parser-and-column-type-compatibility}
+#### 分词器与列类型兼容性 {#parser-and-column-type-compatibility}
 
-| parser 或属性 | 允许的列类型 |
+| 分词器或属性 | 允许的列类型 |
 | :-- | :-- |
 | `STANDARD`、`MULTILINGUAL`、`NGRAM` 和 `path_hierarchy` | 仅限非二进制字符串类型，也就是排序规则不是 `binary` 的字符串类型。 |
 | `exact` | 非二进制字符串类型，或以下原生类型：`TINYINT`、`SMALLINT`、`MEDIUMINT`、`INT`、`BIGINT`、`BIT`、`YEAR`、`FLOAT`、`DOUBLE`、`DATE`、`DATETIME`、`TIMESTAMP`、`TIME` 和 `ENUM`。不支持 `DECIMAL`。 |
@@ -306,8 +306,8 @@ ALTER TABLE t DROP INDEX idx_fts;
 | :-- | :-- | :-- |
 | 在分区表、临时表或缓存表上创建全文索引 | 否 | TiDB 会在 `CREATE TABLE` 和 `ALTER TABLE ... ADD FULLTEXT INDEX` 中都校验此限制。 |
 | 将 `ADD FULLTEXT INDEX` 与其他 `ALTER TABLE` 子句组合 | 否 | 全文索引不支持合并的数据库结构变更。请将 `ADD FULLTEXT INDEX` 作为独立语句执行。 |
-| `ALTER INDEX ... INVISIBLE` | 否 | 你不能将全文索引设置为 invisible。允许使用 `ALTER INDEX ... VISIBLE`。 |
-| `ADMIN CLEANUP INDEX` | 否 | 全文索引不支持 cleanup。 |
+| `ALTER INDEX ... INVISIBLE` | 否 | 你不能将全文索引设置为不可见。允许使用 `ALTER INDEX ... VISIBLE`。 |
+| `ADMIN CLEANUP INDEX` | 否 | 全文索引不支持清理。 |
 | `ADMIN CHECK TABLE` 和 `ADMIN CHECK INDEX` | 跳过 | 全文索引不参与一致性检查。TiDB 会跳过它们，并且不会返回错误。 |
 
 有关功能限制的完整列表，参见[全文搜索限制](/ai/reference/full-text-search-limitations.md)。

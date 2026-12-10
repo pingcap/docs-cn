@@ -20,7 +20,7 @@ TiDB 的全文搜索功能提供以下能力：
 
 - **过滤条件下推**：你可以向全文索引中添加过滤列（例如租户 ID、状态和文件路径）。这些列上的过滤条件会在索引扫描期间进行计算，无需访问表行。
 
-- **子字符串匹配**：使用 NGRAM parser 时，查询可以匹配前缀和子字符串，例如搜索 `panic` 时匹配 `panic_handler`。
+- **子字符串匹配**：使用 NGRAM 分词器时，查询可以匹配前缀和子字符串，例如搜索 `panic` 时匹配 `panic_handler`。
 
 - **原生 SQL**：你可以在普通 SQL 语句中将全文搜索与过滤条件、聚合、inner join 和子查询结合使用，而无需维护单独的搜索引擎。
 
@@ -79,7 +79,7 @@ ALTER TABLE stock_items ADD FULLTEXT INDEX (title) WITH PARSER MULTILINGUAL ADD_
 
 - `MULTILINGUAL`：支持多种语言，包括英文、中文、日文和韩文。
 
-- `NGRAM`：构建字符级 n-gram，使查询能够匹配前缀和子字符串。参数说明请参见 [The NGRAM parser](/ai/reference/full-text-search-index.md#the-ngram-parser)。
+- `NGRAM`：构建字符级 n-gram，使查询能够匹配前缀和子字符串。参数说明请参见 [NGRAM 分词器](/ai/reference/full-text-search-index.md#the-ngram-parser)。
 
 #### 指定索引名称 {#specify-an-index-name}
 
@@ -223,9 +223,9 @@ SELECT * FROM users WHERE fts_match_word('Alice Smith', name);
 
 #### 前缀和子字符串搜索
 
-要匹配前缀或子字符串，请使用带有 `NGRAM` parser 的全文索引。要匹配诸如 `/src/` 之类的路径前缀，请使用带有 `path_hierarchy` 属性的过滤列。参见 [过滤条件下推](#filter-pushdown)。
+要匹配前缀或子字符串，请使用带有 `NGRAM` 分词器的全文索引。要匹配诸如 `/src/` 之类的路径前缀，请使用带有 `path_hierarchy` 属性的过滤列。参见 [过滤条件下推](#filter-pushdown)。
 
-`STANDARD` 和 `MULTILINGUAL` parser 仅匹配完整 Token。对于代码搜索等部分召回场景，请创建带有 `NGRAM` parser 的全文索引，以匹配前缀和子字符串：
+`STANDARD` 和 `MULTILINGUAL` 分词器仅匹配完整 Token。对于代码搜索等部分召回场景，请创建带有 `NGRAM` 分词器的全文索引，以匹配前缀和子字符串：
 
 ```sql
 ALTER TABLE code_files ADD FULLTEXT INDEX idx_fts_ngram (content_text)
@@ -238,9 +238,9 @@ FROM code_files
     ORDER BY fts_match_word('handle', content_text) DESC LIMIT 10;
 ```
 
-一张表可以有多个全文索引，同一列也可以使用不同的 parser 参与其中多个索引。要使用特定 parser 搜索某一列，请在查询中于列名后添加 `WITH PARSER parser_name` 子句。或者，当每个 parser 都有各自的索引时，可以使用 `USE_INDEX` hint 选择索引，因为被 hint 的索引决定了 parser，从而决定结果集。如果两者都不使用，优化器会自动选择一个索引，并且不会比较不同 parser。有关参数和查询语义，请参见 [The NGRAM parser](/ai/reference/full-text-search-index.md#the-ngram-parser)、[为 scored 列选择解析器](/ai/reference/full-text-search-functions-tidb.md#select-a-parser-for-a-scored-column) 和 [在查询时选择全文索引](/ai/reference/full-text-search-functions-tidb.md#choose-a-full-text-index-at-query-time)。
+一张表可以有多个全文索引，同一列也可以使用不同的分词器参与其中多个索引。要使用特定分词器搜索某一列，请在查询中于列名后添加 `WITH PARSER parser_name` 子句。或者，当每个分词器都有各自的索引时，可以使用 `USE_INDEX` hint 选择索引，因为 hint 指定的索引决定了分词器，从而决定结果集。如果两者都不使用，优化器会自动选择一个索引，并且不会比较不同分词器。有关参数和查询语义，请参见 [NGRAM 分词器](/ai/reference/full-text-search-index.md#the-ngram-parser)、[为评分列选择解析器](/ai/reference/full-text-search-functions-tidb.md#select-a-parser-for-a-scored-column) 和 [在查询时选择全文索引](/ai/reference/full-text-search-functions-tidb.md#choose-a-full-text-index-at-query-time)。
 
-#### 过滤条件下推
+#### 过滤条件下推 {#filter-pushdown}
 
 除了评分列之外，全文索引还可以包含过滤列。这些列上的过滤条件会在索引扫描期间进行计算，因此你可以获得正确的作用域 Top-K 结果，而不是先得到全局 Top-K 再进行过滤。过滤列使用列属性语法定义：
 
@@ -274,7 +274,7 @@ SELECT * FROM users WHERE fts_match_word('Alice alice bob', name);
 
 在此示例中，匹配 `Alice` 的文档相比 `bob` 会获得两倍的权重贡献。这是 BM25 算法的预期行为，因为它基于词频（TF）来评估相关性。
 
-#### 相关性评分算法
+#### 相关性评分算法 {#relevance-scoring-algorithm}
 
 TiDB 全文搜索使用 **BM25Tantivy** 算法来计算相关性得分。该算法是经典 BM25（Okapi BM25）算法的一个变体，使用 Count-Min Sketch 来近似文档频率（DF），以提升性能。
 
@@ -299,7 +299,7 @@ TiDB 的实现使用固定值 `k1 = 1.2` 和 `b = 0.75`，这是信息检索中 
 
 返回的得分是一个非负浮点数。值越高，表示与查询的相关性越高。不同数据集之间的得分不能直接比较。
 
-## 管理全文索引
+## 管理全文索引 {#manage-full-text-indexes}
 
 创建全文索引时，指定索引名称是可选的。如果不指定，TiDB 默认使用第一个被索引列的名称作为索引名。
 
