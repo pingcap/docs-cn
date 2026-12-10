@@ -9,7 +9,7 @@ summary: tiup cluster detach-grafana 命令用于将指定的 Grafana 实例移�
 
 > **注意：**
 >
-> 运行 `tiup cluster detach-grafana` 需要 TiUP Cluster v1.17.2 或更高版本。
+> 运行 `tiup cluster detach-grafana` 需要 TiUP v1.17.2 或更高版本。
 
 > **警告：**
 >
