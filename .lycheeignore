@@ -49,9 +49,6 @@ https://one\.newrelic\.com/.*
 https://tidbcloud\.com/.*
 https://www\.iso\.org/standard/76584\.html
 https://dev\.mysql\.com/worklog/task/\?id=8652
-<<<<<<< HEAD
 https://portal\.azure\.com/.*
 https://zhuanlan\.zhihu\.com/p/
-=======
->>>>>>> 76514e0e2c ([release-8.5] tiup: add the tiup cluster detach-grafana command reference (#22160))
 https://pingkai\.cn/tidb-release-support-policy
