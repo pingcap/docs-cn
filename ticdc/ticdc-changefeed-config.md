@@ -222,7 +222,7 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 - 存储服务下游（[TiCDC 老架构](/ticdc/ticdc-classic-architecture.md)）：固定使用 `8` 个编码器线程，不受该参数控制。
 - 存储服务下游（[TiCDC 新架构](/ticdc/ticdc-architecture.md)）：从 v8.5.9 起，支持配置编码器线程数。v8.5.9 之前，固定使用 `8` 个编码器线程；从 v8.5.9 开始，线程数由该参数的配置值决定，默认值为 `32`。
 
-新架构支持该参数后，对于已有存储服务任务中该配置值缺失或为 `0` 的情况，仍使用 `8` 个编码器线程。
+TiCDC 新架构支持该参数后，对于已有存储服务任务中该配置值缺失或为 `0` 的情况，仍使用 `8` 个编码器线程。
 
 #### `enable-kafka-sink-v2`
 
