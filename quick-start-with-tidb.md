@@ -352,12 +352,18 @@ TiDB 是一个分布式系统。最基础的 TiDB 测试集群通常由 2 个 Ti
 5. 由于模拟多机部署，需要通过 root 用户调大 sshd 服务的连接数限制：
 
     1. 修改 `/etc/ssh/sshd_config` 将 `MaxSessions` 调至 20。
-    2. 重启 sshd 服务：
+    2. 重启 SSH 服务。
 
-        {{< copyable "shell-root" >}}
+        如果你的系统中的 SSH 服务名为 `sshd`，执行以下命令重启：
 
         ```shell
         service sshd restart
+        ```
+
+        如果你的系统中的 SSH 服务名为 `ssh`（例如 Ubuntu），执行以下命令重启：
+
+        ```shell
+        systemctl restart ssh
         ```
 
 6. 创建并启动集群：
@@ -469,10 +475,17 @@ TiDB 是一个分布式系统。最基础的 TiDB 测试集群通常由 2 个 Ti
 
     - 安装 MySQL 客户端。如果已安装，则跳过这一步骤。
 
-        {{< copyable "shell-regular" >}}
+        根据所用的 Linux 发行版选择安装命令。例如，如果你的系统使用 `yum` 管理软件包，执行以下命令安装 MySQL 客户端：
 
         ```shell
         yum -y install mysql
+        ```
+
+        如果你的系统是 Ubuntu，执行以下命令安装 MySQL 客户端：
+
+        ```shell
+        apt-get update
+        apt-get -y install mysql-client
         ```
 
     - 使用 MySQL 客户端访问 TiDB 数据库，密码为空：
@@ -509,7 +522,11 @@ TiDB 是一个分布式系统。最基础的 TiDB 测试集群通常由 2 个 Ti
         tiup cluster stop <cluster-name>
         ```
 
-    2. 集群停止后，销毁集群。此命令会删除集群中各服务的日志目录、部署目录和数据目录。如需保留集群数据，请跳过此步骤。
+    2. 集群停止后，销毁集群。
+
+        > **警告：**
+        >
+        > 此命令会删除集群中各服务的日志目录、部署目录和数据目录。如需保留集群数据，请跳过此步骤。
 
         ```shell
         tiup cluster destroy <cluster-name>
