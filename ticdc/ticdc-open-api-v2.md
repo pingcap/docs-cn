@@ -322,7 +322,7 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
 - 存储服务下游（TiCDC 老架构）：固定使用 `8` 个编码器线程，不受该参数控制。
 - 存储服务下游（TiCDC 新架构）：从 v8.5.9 起，支持配置编码器线程数。v8.5.9 之前，固定使用 `8` 个编码器线程；从 v8.5.9 开始，线程数由该参数的配置值决定，默认值为 `32`。
 
-新架构支持该参数后，对于已有存储服务任务中该配置值缺失或为 `0` 的情况，仍使用 `8` 个编码器线程。更多信息，参见 [`encoder-concurrency`](/ticdc/ticdc-changefeed-config.md#encoder-concurrency)。
+TiCDC 新架构支持该参数后，对于已有存储服务任务中该配置值缺失或为 `0` 的情况，仍使用 `8` 个编码器线程。更多信息，参见 [`encoder-concurrency`](/ticdc/ticdc-changefeed-config.md#encoder-concurrency)。
 
 `sink.column_selectors` 是一个数组，元素参数说明如下：
 
