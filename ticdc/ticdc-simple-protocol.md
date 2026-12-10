@@ -48,7 +48,7 @@ encoding-format = "json"
 
 ### 包含事务开始 TSO
 
-使用 [TiCDC 新架构](/ticdc/ticdc-architecture.md)时，你可以在 Simple JSON DML 消息中包含源事务的原始开始 TSO。该选项默认关闭，可以通过以下任一方式开启：
+从 v8.5.9 开始，使用 [TiCDC 新架构](/ticdc/ticdc-architecture.md)时，你可以在 Simple JSON DML 消息中包含源事务的原始开始 TSO。该选项默认关闭，可以通过以下任一方式开启：
 
 - 在 `sink-uri` 中：
 

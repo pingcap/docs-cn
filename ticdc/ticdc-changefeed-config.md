@@ -347,7 +347,7 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 - 是否输出行数据更改前的值。关闭后，UPDATE 事件不会输出 "before" 字段的数据。
 - 默认值：`true`
 
-##### `include-start-ts`
+##### `include-start-ts` <span class="version-mark">从 v8.5.9 版本开始引入</span>
 
 - 控制 Debezium JSON DML 消息是否包含 `source.start_ts`（源事务的原始 PD TSO）。
 - 默认值：`false`
@@ -357,7 +357,7 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 
 #### sink.simple
 
-##### `include-start-ts`
+##### `include-start-ts` <span class="version-mark">从 v8.5.9 版本开始引入</span>
 
 - 控制 Simple JSON DML 消息是否包含顶层字段 `startTs`（源事务的原始 PD TSO）。
 - 默认值：`false`

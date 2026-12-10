@@ -31,7 +31,7 @@ TiCDC 在 Debezium 的 `source` 元数据中增加了 `commit_ts` 和 `cluster_i
 
 该选项需要使用 [TiCDC 新架构](/ticdc/ticdc-architecture.md)。
 
-默认情况下，Debezium JSON DML 消息包含 `source.commit_ts`，但不包含事务开始 TSO。你可以选择仅在 DML 行事件中包含 `source.start_ts`（源事务开始时的原始 PD TSO）。该选项默认关闭。
+默认情况下，Debezium JSON DML 消息包含 `source.commit_ts`，但不包含事务开始 TSO。从 v8.5.9 开始，你可以选择仅在 DML 行事件中包含 `source.start_ts`（源事务开始时的原始 PD TSO）。该选项默认关闭。
 
 你可以通过以下任一方式开启该选项：
 
