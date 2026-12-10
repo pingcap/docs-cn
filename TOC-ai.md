@@ -189,6 +189,11 @@
 
 - [向量数据类型](/ai/reference/vector-search-data-types.md)
 - [向量函数和运算符](/ai/reference/vector-search-functions-and-operators.md)
-- [向量搜索索引](/ai/reference/vector-search-index.md)
-- [向量搜索性能调优](/ai/reference/vector-search-improve-performance.md)
-- [向量搜索限制](/ai/reference/vector-search-limitations.md)
+- 向量搜索
+  - [向量搜索索引](/ai/reference/vector-search-index.md)
+  - [向量搜索性能调优](/ai/reference/vector-search-improve-performance.md)
+  - [向量搜索限制](/ai/reference/vector-search-limitations.md)
+- 全文搜索
+  - [全文搜索索引](/ai/reference/full-text-search-index.md)
+  - [全文搜索函数](/ai/reference/full-text-search-functions-tidb.md)
+  - [全文搜索限制](/ai/reference/full-text-search-limitations.md)
