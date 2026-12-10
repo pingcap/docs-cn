@@ -238,7 +238,7 @@ FROM code_files
     ORDER BY fts_match_word('handle', content_text) DESC LIMIT 10;
 ```
 
-一张表可以有多个全文索引，同一列也可以使用不同的分词器参与其中多个索引。要使用特定分词器搜索某一列，请在查询中于列名后添加 `WITH PARSER parser_name` 子句。或者，当每个分词器都有各自的索引时，可以使用 `USE_INDEX` hint 选择索引，因为 hint 指定的索引决定了分词器，从而决定结果集。如果两者都不使用，优化器会自动选择一个索引，并且不会比较不同分词器。有关参数和查询语义，请参见 [NGRAM 分词器](/ai/reference/full-text-search-index.md#the-ngram-parser)、[为评分列选择解析器](/ai/reference/full-text-search-functions-tidb.md#select-a-parser-for-a-scored-column) 和 [在查询时选择全文索引](/ai/reference/full-text-search-functions-tidb.md#choose-a-full-text-index-at-query-time)。
+一张表可以有多个全文索引，同一列可以包含在多个全文索引中，并在不同索引中使用不同的分词器。要使用特定分词器搜索某一列，请在查询中于列名后添加 `WITH PARSER parser_name` 子句。或者，当每个分词器都有各自的索引时，可以使用 `USE_INDEX` hint 选择索引，因为 hint 指定的索引决定了分词器，从而决定结果集。如果两者都不使用，优化器会自动选择一个索引，并且不会比较不同分词器。有关参数和查询语义，请参见 [NGRAM 分词器](/ai/reference/full-text-search-index.md#the-ngram-parser)、[为评分列选择解析器](/ai/reference/full-text-search-functions-tidb.md#select-a-parser-for-a-scored-column) 和 [在查询时选择全文索引](/ai/reference/full-text-search-functions-tidb.md#choose-a-full-text-index-at-query-time)。
 
 #### 过滤条件下推 {#filter-pushdown}
 
