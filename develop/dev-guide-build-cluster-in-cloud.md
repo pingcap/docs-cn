@@ -20,7 +20,7 @@ aliases: ['/zh/tidb/dev/build-cluster-in-cloud','/zh/tidb/stable/dev-guide-build
 
 3. 在 [**My TiDB**](https://tidbcloud.com/tidbs) 页面，点击 **Create Resource**。
 
-4. 在 **Create Resource*** 页面，选择 **Starter** 作为你的套餐。为你的 {{{ .starter }}} 实例输入一个名称，然后选择你要创建实例的云服务提供商和 Region。
+4. 在 **Create Resource*** 页面，选择 **Starter**。为你的 {{{ .starter }}} 实例输入一个名称，然后选择你要创建实例的云服务提供商和 Region。
 
 5. 点击 **Create** 以创建 {{{ .starter }}} 实例。
 
