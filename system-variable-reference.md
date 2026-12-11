@@ -2534,6 +2534,63 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [系统变量](/system-variables.md#tidb_low_resolution_tso_update_interval-从-v800-版本开始引入)
 - [TiDB 8.0.0 Release Notes](/releases/release-8.0.0.md)
 
+### tidb_mlog_auto_analyze_ratio
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mlog_auto_analyze_ratio)
+
+### tidb_mlog_log_slow_purge
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mlog_log_slow_purge)
+
+### tidb_mlog_purge_batch_size
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mlog_purge_batch_size)
+
+### tidb_mlog_purge_delete_tiflash_threads
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mlog_purge_delete_tiflash_threads)
+
+### tidb_mlog_purge_hist_time
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [`mysql.tidb_mlog_purge_hist`](/mysql-schema/mysql-schema-tidb-mlog-purge-hist.md)
+- [系统变量](/system-variables.md#tidb_mlog_purge_hist_time)
+
+### tidb_mlog_purge_min_rate
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mlog_purge_min_rate)
+
+### tidb_mlog_purge_rate_budget_ratio
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mlog_purge_rate_budget_ratio)
+
+### tidb_mview_enable
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mview_enable)
+
 ### tidb_max_auto_analyze_time
 
 引用该变量的文档：
@@ -2772,6 +2829,70 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [TiDB 5.1.1 Release Notes](/releases/release-5.1.1.md)
 - [TiDB 5.0.3 Release Notes](/releases/release-5.0.3.md)
 - [TiDB 4.0.14 Release Notes](/releases/release-4.0.14.md)
+
+### tidb_mview_maintain_isolation_read_engines
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mview_maintain_isolation_read_engines)
+
+### tidb_mview_maintain_mem_quota
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mview_maintain_mem_quota)
+
+### tidb_mview_maintain_import_disk_quota
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mview_maintain_import_disk_quota)
+
+### tidb_mview_maintain_import_threads
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mview_maintain_import_threads)
+
+### tidb_mview_refresh_hist_time
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [`mysql.tidb_mview_refresh_hist`](/mysql-schema/mysql-schema-tidb-mview-refresh-hist.md)
+- [系统变量](/system-variables.md#tidb_mview_refresh_hist_time)
+
+### tidb_mview_task_max
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mview_task_max)
+
+### tidb_mview_task_refresh_ratio
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mview_task_refresh_ratio)
+
+### tidb_mview_task_threshold_cpu
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mview_task_threshold_cpu)
+
+### tidb_mview_task_threshold_memory
+
+引用该变量的文档：
+
+- [物化视图](/materialized-views.md)
+- [系统变量](/system-variables.md#tidb_mview_task_threshold_memory)
 
 ### tidb_non_prepared_plan_cache_size
 
