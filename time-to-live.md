@@ -140,6 +140,26 @@ ALTER TABLE orders TTL_JOB_INTERVAL = '48h';
 
 TiDB 还会在集群级别限制并发执行的 TTL 子任务数量。你可以通过修改系统变量 [`tidb_ttl_running_tasks`](/system-variables.md#tidb_ttl_running_tasks-从-v700-版本开始引入) 来设置最大并发数量。
 
+### 使用索引扫描过期行
+
+<span class="version-mark">TiDB Self-Managed 和 TiDB Cloud Dedicated 从 v9.0.0 开始支持，TiDB Cloud Essential 和 Premium 从 CLOUD.202609.1 开始支持</span>
+
+当全局变量 [`tidb_ttl_enable_index_scan`](/system-variables.md#tidb_ttl_enable_index_scan) 为 `ON`（默认值）时，TiDB 在创建 TTL 任务时会自动选择一个以 TTL 列为首列且符合条件的索引。TiDB 根据索引的排序和任务的过期时间确定扫描范围，只扫描可能包含过期行的索引项，从而减少扫描的数据量，提高 TTL 扫描效率。
+
+当 `tidb_ttl_enable_index_scan` 为 `OFF` 或没有符合条件的索引时，TiDB 会回退到按表键顺序扫描。对于使用聚簇主键的表，TiDB 按聚簇主键顺序扫描；对于其他表，TiDB 按内部行 ID（`_tidb_rowid`）顺序扫描。
+
+用于 TTL 扫描的索引必须满足以下条件：
+
+- TTL 列是索引的第一列。
+- 索引是可见的二级索引或非聚簇主键索引，且不是部分索引、全局索引、多值索引、向量搜索索引或全文索引。
+- 每个索引列均索引完整的列值，不能使用前缀索引或表达式索引。
+- 对于唯一索引，除 TTL 列之外的所有索引列都必须为 `NOT NULL`。
+- 非唯一索引满足以下要求：
+    - 索引要么包含全部表键列，要么不包含任何表键列，不能只包含复合表键中的部分列。
+    - 如果表的聚簇主键由单个无符号整数列组成，索引必须包含该主键列。
+    - 如果聚簇主键中的任意列指定了前缀长度，索引必须包含全部主键列。
+- 索引列不能是 `SET`、`FLOAT` 或 `DOUBLE` 类型。对于不包含主键列的非唯一索引，主键列也不能是这些类型。
+
 如果想禁止 TTL 任务的执行，除了可以设置表属性 `TTL_ENABLE='OFF'` 外，也可以通过设置全局变量 `tidb_ttl_job_enable` 关闭整个集群的 TTL 任务的执行。
 
 ```sql
@@ -193,7 +213,7 @@ TiDB 会定时采集 TTL 的运行时信息，并在 Grafana 中提供了相关�
 
     列 `{last, current}_job_{start_time, finish_time, ttl_expire}` 分别描述了过去和当前 TTL 任务的开始时间、结束时间和过期时间。`last_job_summary` 列描述了上一次 TTL 任务的执行情况，包括总行数、成功行数、失败行数。
 
-+ `mysql.tidb_ttl_task` 表中包含了正在执行的 TTL 子任务。单个 TTL 任务会被拆分为多个子任务，该表中记录了正在执行的这些子任务的信息。
++ `mysql.tidb_ttl_task` 表中包含了正在执行的 TTL 子任务。单个 TTL 任务会被拆分为多个子任务，该表中记录了正在执行的这些子任务的信息。`scan_index_id` 列表示创建任务时选择的扫描路径。非 `NULL` 值是所选索引的 ID，`NULL` 表示该子任务按照表键顺序扫描。
 + `mysql.tidb_ttl_job_history` 表中记录了 TTL 任务的执行历史。TTL 任务的历史记录将被保存 90 天。以一行为例：
 
     ```sql
