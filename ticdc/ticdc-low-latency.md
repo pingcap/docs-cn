@@ -18,9 +18,11 @@ summary: 了解如何为 TiCDC Changefeed 启用低延迟模式，包括使用�
 
 ## 预期收益
 
-正常情况下，与默认的吞吐量模式相比，低延迟模式能够将 Changefeed checkpoint lag 降低 50%~60%。具体收益取决于复制的表数量、Region 数量和复制流量。表数量、Region 数量或流量越大，延迟收益越低。
+在合适的工作负载下，与默认的吞吐量模式相比，低延迟模式可将 Changefeed checkpoint lag 降低约 40%~60%。该范围仅供参考，实际收益取决于复制的表数量、Region 数量和复制流量。表数量、Region 数量或流量越大，延迟收益通常越低。
 
-使用前，请使用实际工作负载进行测试，并以实测结果评估低延迟模式的收益。
+例如，在 3 个 TiCDC 节点、约 20 MB/s 流量、持续 10 分钟的一组测试中，复制 100,000 张表时，checkpoint lag 降低约 62%；复制 200,000 张表时，降幅约为 45%。
+
+低延迟模式会增加 CPU 开销。在上述测试中，与吞吐量模式相比，复制 100,000 张表时，集群 CPU 总使用量增加约 28%；复制 200,000 张表时，增加约 24%。使用前，请使用实际工作负载进行测试，同时评估 checkpoint lag 和 CPU 使用量，确认资源余量，并以实测结果为准。
 
 ## 配置低延迟模式
 
@@ -32,6 +34,8 @@ performance-mode = "low-latency"
 [filter]
 rules = ["test.*"]
 ```
+
+其中，`rules = ["test.*"]` 表示仅复制 `test` 库中的表。请按实际需要修改过滤规则；更多规则示例请参考 [Changefeed 日志过滤器](/ticdc/ticdc-filter.md#table-filter-表过滤器)。
 
 使用该配置文件创建 Changefeed。请将服务地址和 Sink URI 替换为实际值：
 
