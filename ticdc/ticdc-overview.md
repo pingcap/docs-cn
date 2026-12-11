@@ -46,11 +46,11 @@ TiCDC 提供了以下核心能力：
 
     - TiCDC 开启 redo log 后保证数据复制的最终一致性
     - TiCDC **保证**单行的更新与上游更新顺序一致。
-    - TiCDC **不保证**下游事务的执行顺序和上游完全一致。
+    - 默认情况下，TiCDC **不保证**下游事务的执行顺序和上游完全一致。从 v8.5.9 起，可以[配置指定表按上游事务提交顺序同步](/ticdc/ticdc-sink-to-mysql.md#保持指定表的事务提交顺序)。该功能不保证不同表之间的事务提交顺序。
 
 > **注意：**
 >
-> 从 v6.2 版本起，你可以通过配置 sink URI 参数 [`transaction-atomicity`](/ticdc/ticdc-sink-to-mysql.md#sink-uri-配置-mysqltidb) 来控制 TiCDC 是否拆分单表事务。拆分事务可以大幅降低 MySQL sink 同步大事务的延时和内存消耗。
+> 从 v6.2 版本起，你可以通过配置 sink URI 参数 [`transaction-atomicity`](/ticdc/ticdc-sink-to-mysql.md#sink-uri-配置-mysqltidb) 来控制 TiCDC 是否拆分单表事务。拆分事务可以大幅降低 MySQL sink 同步大事务的延时和内存消耗。对于 [`txn-order-tables`](/ticdc/ticdc-changefeed-config.md#txn-order-tables-从-v859-版本开始引入) 匹配的表，TiCDC 不会拆分单表事务。
 
 ## TiCDC 架构概览
 

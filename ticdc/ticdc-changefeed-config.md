@@ -158,6 +158,7 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 
   两种方式配置一种即可生效，当 `region-threshold` 和 `write-key-threshold` 同时配置时，TiCDC 将优先采用按流量分配的模式，即 `write-key-threshold`。
 
+- 对于 MySQL Changefeed，不能与非空的 [`sink.mysql-config.txn-order-tables`](#txn-order-tables-从-v859-版本开始引入) 同时使用。
 - 默认为 `false`。设置为 `true` 以打开该功能。
 - 默认值：`false`
 
@@ -419,6 +420,17 @@ consistent 中的字段用于配置 Changefeed 的数据一致性。详细信息
 - 当单行数据的 Checksum 校验失败时，Changefeed 打印错误行数据相关日志的级别。
 - 默认值：`"warn"` 
 - 可选值：`"warn"`、`"error"`
+
+### sink.mysql-config
+
+以下参数仅在下游为 MySQL 兼容数据库时生效，TiCDC 新架构和老架构均支持。
+
+#### `txn-order-tables` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+
+- 指定需要按上游事务提交顺序同步的表，取值为字符串数组。匹配规则采用[表库过滤语法](/table-filter.md#表库过滤语法)，是否区分大小写由 [`case-sensitive`](#case-sensitive) 控制。
+- 默认值：`[]`，表示不开启该功能。
+- 对匹配的表，TiCDC 保留单表事务的完整性，不拆分单个事务，也不合并多个事务，并按上游事务的提交顺序依次提交到下游。未匹配的表保持原有同步行为。
+- 使用限制和配置示例参见[保持指定表的事务提交顺序](/ticdc/ticdc-sink-to-mysql.md#保持指定表的事务提交顺序)。
 
 ### sink.kafka-config
 
