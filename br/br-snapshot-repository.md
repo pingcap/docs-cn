@@ -5,14 +5,14 @@ summary: 了解如何使用 BR 快照备份 Repo Layout 在单个存储路径下
 
 # 快照备份 Repo Layout
 
-本文介绍 BR 快照备份 Repo Layout 的使用场景、操作方法、参数说明、使用限制和兼容信息。
+本文介绍如何使用 BR 快照备份 repo 布局 (Repo Layout) 在同一个存储路径中创建、恢复和管理多份快照备份。Repo 布局目前为实验特性。
 
 在传统的快照备份布局（`legacy`）下，每次快照备份都需要指定一个全新的空存储目录。在大规模 Amazon S3 等对象存储环境中，向全新前缀集中写入大量 SST 文件容易触发冷前缀（cold prefix）限流或超时；同时，管理多份历史备份也需要手动规划目录和清理过期文件。
 
 通过在备份时启用 repo 布局（`--storage-layout=repo`），你可以将单个存储路径作为 repo 根目录，持续存放多份快照备份：
 
-- **复用对象存储前缀**：数据文件按 TiKV store ID 归集在稳定的 `_data/snapshot/<store-id>/` 前缀下，后续备份复用已有前缀，避免冷前缀限流。
-- **统一的 repo 管理体验**：后续备份复用同一个 `--storage` 路径，无需每次变更备份目录；通过 `br repo snapshot` 子命令即可列举、查看元数据或按 `backup-id` 精确删除单个备份。
+- **降低对象存储限流风险**：数据文件按 TiKV store ID 写入 `_data/snapshot/<store-id>/` 下，后续备份复用这些前缀，减少向新前缀集中写入大量文件带来的限流风险。
+- **集中管理快照备份**：使用 `br repo snapshot` 列出备份、查看元数据，或按 `backup-id` 删除指定备份。
 
 在传统布局下，每次备份写入独立目录，数据前缀随备份变化：
 
@@ -94,7 +94,7 @@ Checksum <-------------------------------------------------------------> 100.00%
 [2026/12/09 17:33:12.547 +08:00] [INFO] [collector.go:77] ["Full Backup success summary"] [total-ranges=22] [ranges-succeed=22] [ranges-failed=0] [backup-checksum=20.049699ms] [backup-total-ranges=149] [backup-total-regions=149] [write-CF-files=21] [default-CF-files=1] [total-take=3.581038196s] [BackupTS=471022643179683847] [total-kv=1515] [total-kv-size=479.9kB] [average-speed=134kB/s] [backup-id=471022643179683846] [backup-data-size(after-compressed)=119.6kB] [Size=119587]
 ```
 
-后续再次执行快照备份时，无需更改 `--storage` 路径，直接重复执行相同命令即可。BR 会通过 PD [TSO](/tso.md) 为每次备份分配一个全局唯一的 `backup-id`（即使手动指定了相同的 `--backupts`，每次备份仍会获得独立的 `backup-id`）。
+创建新的快照备份时，可以复用同一个 `--storage` 路径。BR 通过 PD [TSO](/tso.md) 为每份新备份分配唯一的 `backup-id`，即使多份备份使用相同的 `--backupts`。续传未完成的备份时，BR 沿用原 `backup-id`。
 
 除全量备份外，库级备份（`br backup db`）和表级备份（`br backup table`）同样支持 `--storage-layout=repo`。
 
@@ -126,7 +126,7 @@ BACKUP ID           BACKUP TIME (EST.)             STATUS
 | 状态 | 说明 | 后续建议操作 |
 | :-- | :-- | :-- |
 | `DONE` | 备份已完成且最终 `backupmeta` 已持久化。 | 可用于恢复或作为 PITR 全量基线。 |
-| `PENDING` | 备份尚未完成（例如中途被中断），仅存在待处理标记或断点数据。 | 重新执行相同备份命令续传，或使用 `br repo snapshot delete` 清理。 |
+| `PENDING` | BR 已记录备份任务，但尚未写入最终 `backupmeta`。任务可能仍在运行，也可能已中断。 | 对于已中断且保留了可用断点的任务，可以使用相同配置重试。确认任务已停止且无需续传后，可以使用 `br repo snapshot delete` 清理。 |
 | `PARTIAL_REMOVED` | 上一次删除该备份的过程中发生中断，仍有部分元数据或数据文件残留。 | 再次执行 `br repo snapshot delete` 完成彻底清理。 |
 
 ### 查看备份元数据
@@ -183,7 +183,7 @@ BACKUP ID           BACKUP TIME (EST.)             STATUS
 
 - **查看已备份的 SST 文件列表（`--view files`）**
 
-    指定 `--view files` 时，命令以 NDJSON 格式流式输出 `backupmeta` 中记录的每个 SST 文件的相对路径、键范围、Column Family、大小和 SHA-256 校验值：
+    指定 `--view files` 时，命令以 NDJSON 格式流式输出 `backupmeta` 中记录的 SST 文件信息，每行对应一个文件。输出字段包括文件的相对路径、键范围、列族、大小和 SHA-256 校验值。
 
     ```shell
     tiup br repo snapshot get \
@@ -302,7 +302,7 @@ Continue? (y/N) y
 deleted snapshot 471022707391856644: metadata=3 data=2 pending=0
 ```
 
-在脚本或非交互场景中，可添加 `-y`（或 `--yes`）跳过确认提示直接删除：
+在非交互式环境中，BR 会直接删除备份，无需传入 `--yes`。如果你希望在交互式终端中跳过确认提示，可以显式传入 `-y` 或 `--yes`。
 
 ```shell
 tiup br repo snapshot delete \
