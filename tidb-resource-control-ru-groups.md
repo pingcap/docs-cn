@@ -334,7 +334,7 @@ TiDB Dashboard 中可以查看当前 [`RESOURCE_GROUPS`](/information-schema/inf
 
 | 工具或语句 | 任务类型 | 是否可以限制其资源使用量？ |
 | --- | --- | --- |
-| BR | 备份 | 是 |
+| BR | 快照备份 | 是 |
 | BR | 恢复（不包括 PITR） | 是 |
 | BR | Point in Time Recovery (PITR) | 否 |
 | TiDB Lightning | 数据导入 | 是 |
