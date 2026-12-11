@@ -121,7 +121,7 @@ txn-order-tables = ["sales.orders", "sales.ledger_*", "!sales.ledger_tmp"]
 
 该配置对 `sales.orders` 表和 `sales` 库中以 `ledger_` 开头的表生效，但排除 `sales.ledger_tmp` 表。在 TiCDC 新架构中，如果同时配置了[表路由](/ticdc/ticdc-table-routing.md)，该参数匹配上游库表名。该配置不会改变 `filter.rules` 指定的同步范围。
 
-创建同步任务时，通过 `--config=changefeed.toml` 指定配置文件。对于已有的同步任务，可以按照[更新同步任务配置](/ticdc/ticdc-manage-changefeed.md#更新同步任务配置)的流程修改该参数。
+创建同步任务时，通过 `--config=changefeed.toml` 指定配置文件。对于已有的同步任务，可以按照[更新同步任务配置](/ticdc/ticdc-manage-changefeed.md#更新同步任务配置)的流程修改该参数。更新配置时，在 TiCDC 新架构中省略 `txn-order-tables` 会保留已有规则。在 TiCDC 老架构中，更新请求包含 `replica_config` 时需要显式保留已有规则，否则会关闭该功能。设置为 `[]` 则会关闭该功能。
 
 使用此功能时，需要注意以下事项：
 
