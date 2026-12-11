@@ -322,7 +322,17 @@ TiDB Dashboard 中可以查看当前 [`RESOURCE_GROUPS`](/information-schema/inf
 
 ## 工具兼容性
 
-资源管控不影响数据导入导出以及其他同步工具的正常使用，BR、TiDB Lightning、TiCDC 等工具不支持对资源管控相关 DDL 的处理，这些工具的资源消耗也不受资源管控的限制。
+常规的资源组 RU 限流不支持限制 BR、TiDB Lightning 和 TiCDC 执行任务的资源消耗。对于部分任务，可以使用**后台任务资源管控**，由 TiKV 动态限制其 CPU 和 I/O 资源用量。该功能默认关闭，需要在 `default` 资源组的 `BACKGROUND` 参数中显式指定相应的任务类型。下表列出了各类任务是否支持后台任务资源管控。
+
+| 工具或语句 | 任务类型 | 是否可以限制其资源使用量？ |
+| --- | --- | --- |
+| BR | 快照备份和恢复 | 是 |
+| BR | 日志备份和 PITR | 否 |
+| TiDB Lightning | 数据导入 | 是 |
+| `IMPORT INTO` | 数据导入 | 是 |
+| TiCDC | 数据同步 | 否 |
+
+有关配置详情和其他限制，请参见[使用资源管控 (Resource Control) 管理后台任务](/tidb-resource-control-background-tasks.md)。
 
 ## 常见问题
 
