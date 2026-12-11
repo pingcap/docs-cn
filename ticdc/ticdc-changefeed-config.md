@@ -36,6 +36,14 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 
 本章节详细介绍了同步任务的配置。
 
+### `performance-mode` <span class="version-mark">从 v8.5.9 版本开始引入</span> {#performance-mode}
+
+- 指定 Changefeed 的性能模式。该配置项仅在 TiCDC 新架构中支持。
+- 默认值：`"throughput"`
+- 可选值：`"throughput"` 和 `"low-latency"`。
+    - `"throughput"`：使用默认的复制模式。
+    - `"low-latency"`：启用低延迟模式（实验特性）。使用限制、预期收益和配置示例请参考 [TiCDC 低延迟模式](/ticdc/ticdc-low-latency.md)。
+
 ### `memory-quota`
 
 - 指定该 Changefeed 在 Capture Server 中内存配额的上限。对于超额使用部分，会在运行中被 Go runtime 优先回收。
