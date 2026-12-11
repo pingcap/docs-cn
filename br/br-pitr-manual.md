@@ -581,11 +581,11 @@ tiup br restore point \
     --rename 'table_source.orders:archive.orders_backup'
 ```
 
-如果你的 PITR 流程包含多次恢复（例如先恢复到时间点 T1，之后只恢复 `[T1, T2)` 区间的日志），每次恢复都必须携带同一组 `--rename` 规则。BR 会把重命名规则记录到恢复 checkpoint 和 PITR ID Map 中，当后续恢复使用的规则与已记录的不一致时，会报错 `restore rename rules do not match the log restore checkpoint` 并中断恢复。
+如果你的 PITR 流程包含多次恢复（例如先恢复到时间点 T1，之后只恢复 `[T1, T2)` 区间的日志），每次恢复都必须携带同一组 `--rename` 规则。BR 会把重命名规则记录到恢复 checkpoint 和 PITR ID Map 中。当后续恢复使用的规则与已记录的不一致时，BR 会在校验 checkpoint 或前次 PITR ID Map 时中断恢复，分别报错 `restore rename rules do not match the log restore checkpoint` 或 `restore rename rules do not match the previous PiTR ID map`。
 
 > **注意：**
 >
-> - 如果后续的日志恢复没有携带 `--rename`，br 命令行工具会尝试写入备份中的原始库表名，导致恢复失败或数据落到错误的库表中。
+> - 后续日志恢复也必须携带相同的 `--rename` 规则；省略该参数同样会导致规则校验失败。
 > - 目标库表不能已存在数据，且 `--rename` 不能与 `--no-schema` 同时使用。
 > - 通过 `--rename` 新建的库，即使恢复过程中该库下的表都被路由到其他库，该库仍会保留。
 

@@ -301,7 +301,7 @@ tiup br restore full \
 tiup br restore full \
     --pd "${PD_IP}:2379" \
     --rename 'rename_source:restored_schema' \
-    --rename 'table_source.orders:archive.orders_backup' \
+    --rename 'rename_source.orders:archive.orders_backup' \
     --storage "s3://${backup_collection_addr}/snapshot-${date}?access-key=${access-key}&secret-access-key=${secret-access-key}" \
     --log-file restorefull.log
 ```
@@ -314,7 +314,9 @@ tiup br restore full \
 
 - 不支持 `br restore raw` 和 `br restore txn`。
 - 不支持增量快照恢复，即增量备份的数据无法通过 `--rename` 恢复到不同名的库表。
+- 使用 `--rename` 时，待恢复对象中不能包含视图。BR 不会改写视图定义或外键引用；如果待恢复表的外键所引用的库或表被重命名，恢复会报错。仅重命名外键子表、且其引用对象不变的情况不受此限制。
 - 不能与 `--no-schema` 同时使用。
+- 必须设置 `--with-sys-table=false`，跳过系统表恢复。不支持重命名系统库、BR 临时系统库或 checkpoint 库中的对象，也不能将这些库作为重命名目标。
 
 > **注意：**
 >
