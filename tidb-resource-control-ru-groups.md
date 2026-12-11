@@ -336,7 +336,7 @@ TiDB Dashboard 中可以查看当前 [`RESOURCE_GROUPS`](/information-schema/inf
 | --- | --- | --- |
 | BR | 备份 | 是 |
 | BR | 恢复（不包括 PITR） | 是 |
-| BR | 时间点恢复（PITR） | 否 |
+| BR | Point in Time Recovery (PITR) | 否 |
 | TiDB Lightning | 数据导入 | 是 |
 | `IMPORT INTO` | 数据导入 | 是 |
 | TiCDC | 数据同步 | 否 |
