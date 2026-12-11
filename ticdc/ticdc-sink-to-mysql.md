@@ -209,4 +209,6 @@ cdc redo apply --tmp-dir="/tmp/cdc/redo/apply" \
 - `sink-uri`：数据恢复的目标地址。scheme 仅支持 `mysql`。
 - `config`：可选，从 v8.5.9 起支持。指定 Changefeed 配置文件（TOML 格式），用于读取 `sink` 和 `case-sensitive` 配置。如果需要在 redo log 回放时保持指定表的事务提交顺序，请通过 `--config=changefeed.toml` 传入包含 `sink.mysql-config.txn-order-tables` 的配置文件。
 
-在 TiCDC 新架构中，如果 redo log 使用了表路由，并且记录了上游库表信息，回放时 `txn-order-tables` 按上游库表名匹配。对于未记录上游库表信息的旧版本 redo log，请使用日志中记录的下游库表名配置事务顺序规则，并在回放配置文件中移除表路由规则。如果旧版本 redo log 缺少验证分区表所需的元数据，启用该功能的回放可能报错。
+在 TiCDC 新架构中，如果 redo log 使用了表路由，并且记录了上游库表信息，回放时 `txn-order-tables` 按上游库表名匹配。
+
+回放旧版本 redo log 前，请从回放配置文件中移除 `sink.mysql-config.txn-order-tables`。如果日志未记录上游库表信息，还需移除表路由规则。回放时，同一张表内不同事务的提交顺序可能与上游不同。
