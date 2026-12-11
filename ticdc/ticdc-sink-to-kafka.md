@@ -103,8 +103,8 @@ URI 中可配置的参数如下：
 | `dial-timeout` | 和下游 Kafka 建立连接的超时时长，默认值为 `10s`。 |
 | `read-timeout` | 读取下游 Kafka 返回的 response 的超时时长，默认值为 `10s`。 |
 | `write-timeout` | 向下游 Kafka 发送 request 的超时时长，默认值为 `10s`。 |
-| `avro-decimal-handling-mode` | 仅在输出协议是 `avro` 时有效。该参数决定了如何处理 DECIMAL 类型的字段，值可以是 `string` 或 `precise`，表明映射成字符串还是浮点数。 |
-| `avro-bigint-unsigned-handling-mode` | 仅在输出协议是 `avro` 时有效。该参数决定了如何处理 BIGINT UNSIGNED 类型的字段，值可以是 `string` 或 `long`，表明映射成字符串还是 64 位整型。|
+| `avro-decimal-handling-mode` | 仅在输出协议是 `avro` 和 `debezium-avro` 时有效。该参数决定了 Avro 如何处理 DECIMAL 字段。`string` 表示将 DECIMAL 字段映射为字符串；`precise` 表示将其映射为精确浮点数。 |
+| `avro-bigint-unsigned-handling-mode` | 仅在输出协议是 `avro` 和 `debezium-avro` 时有效。该参数决定了 Avro 如何处理 BIGINT UNSIGNED 字段。`string` 表示将 BIGINT UNSIGNED 字段映射为字符串；`long` 表示将其映射为 64 位有符号数。|
 
 ### 最佳实践
 
