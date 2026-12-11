@@ -328,9 +328,7 @@ TiDB Dashboard 中可以查看当前 [`RESOURCE_GROUPS`](/information-schema/inf
 
 ## 工具兼容性
 
-**资源管控 DDL：**BR、TiDB Lightning 和 TiCDC 不支持处理资源管控 DDL 语句，例如 `CREATE RESOURCE GROUP`、`ALTER RESOURCE GROUP` 和 `DROP RESOURCE GROUP`。
-
-**后台任务资源管控：**后台任务资源管控默认禁用，需要显式配置。下表显示了它是否可以限制相应任务的 TiKV CPU 和 I/O 资源消耗。
+常规的资源组 RU 限流目前不支持限制各个工具模块的资源消耗。对于受支持的任务，可以使用 **后台任务资源管控**，由 TiKV 动态限制其 CPU 和 I/O 用量。该功能默认关闭，需要在 `default` 资源组的 `BACKGROUND` 参数中显式指定相应的任务类型。下表列出了各类任务是否支持后台任务资源管控。
 
 | 工具或语句 | 任务类型 | 是否可以限制其资源使用量？ |
 | --- | --- | --- |
