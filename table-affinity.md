@@ -39,7 +39,7 @@ PD 亲和性调度特性默认关闭。在设置表或分区的亲和性前，�
 
 ## 使用方法
 
-本节介绍如何配置表或分区的亲和性，以及如何查看亲和性调度状态。
+本节介绍如何配置表或分区的亲和性、配置亲和性均衡策略，以及如何查看亲和性调度状态。
 
 ### 配置表或分区的亲和性
 
@@ -80,11 +80,58 @@ ALTER TABLE t2 AFFINITY = 'table';
 ALTER TABLE t1 AFFINITY = '';
 ```
 
+### 配置亲和性均衡策略
+
+表或分区开启亲和性后，你可以通过 `ALTER TABLE` 语句中的 `AFFINITY_POLICY` 选项配置亲和性分组的均衡策略，控制 PD 是否在后台自动调整亲和性分组的目标 Store：
+
+- 表级语法（对该表全部亲和性分组生效，适用于已开启 `AFFINITY = 'table'` 或 `AFFINITY = 'partition'` 的表）：
+
+    ```sql
+    ALTER TABLE <table_name> AFFINITY_POLICY = '<auto|fixed>';
+    ```
+
+- 分区级语法（仅支持已开启 `AFFINITY = 'partition'` 的分区表；对未开启亲和性或非分区级亲和性的表执行会报错）：
+
+    ```sql
+    ALTER TABLE <table_name> PARTITION <partition_name> AFFINITY_POLICY = '<auto|fixed>';
+    ```
+
+语句中的等号（`=`）可省略，策略值不区分大小写，合法取值如下：
+
+| 策略取值 | 效果 |
+|---|---|
+| `'auto'`（默认） | 允许 PD 在后台按表级均衡策略自动调整亲和性分组的目标 Store，以平衡各节点间的分布。 |
+| `'fixed'` | 固定亲和性分组当前的目标 Store，不参与 PD 后台亲和性分组重均衡（节点故障、下线等不可用场景除外）。 |
+
+> **注意：**
+>
+> `AFFINITY_POLICY` 必须作为 `ALTER TABLE` 的唯一操作执行，不能与其他 `ALTER TABLE` 变更合并在同一条语句中（支持在语句中前置 `ALGORITHM = ...`）。
+
+**示例**：
+
+将非分区表 `t1` 的亲和性均衡策略设置为 `'fixed'`：
+
+```sql
+ALTER TABLE t1 AFFINITY_POLICY = 'fixed';
+```
+
+将分区表 `tp1` 的分区 `p0` 的亲和性均衡策略设置为 `'fixed'`：
+
+```sql
+ALTER TABLE tp1 PARTITION p0 AFFINITY_POLICY = 'fixed';
+```
+
+将分区表 `tp1` 全部亲和性分组的均衡策略恢复为 `'auto'`：
+
+```sql
+ALTER TABLE tp1 AFFINITY_POLICY = 'auto';
+```
+
 ### 查看亲和性
 
 可以通过以下方式查看表或分区的亲和性信息：
 
-- 执行 [`SHOW AFFINITY`](/sql-statements/sql-statement-show-affinity.md) 语句，在 `Status` 列查看已开启亲和性的表或分区及其调度状态。`Status` 列的值含义如下：
+- 执行 [`SHOW AFFINITY`](/sql-statements/sql-statement-show-affinity.md) 语句，查看已开启亲和性的表或分区的调度状态（`Status` 列）以及亲和性均衡策略（`Balance_policy` 列，取值为 `auto`、`fixed`，或在对应 PD 亲和性分组不存在或不可用时为 `NULL`）。其中，`Status` 列的值含义如下：
 
     - `Pending`：PD 尚未对该表或分区进行亲和性调度，比如未确定 Leader 或 Voter 时。
     - `Preparing`：PD 正在调度 Region 以满足亲和性要求。
@@ -102,8 +149,15 @@ ALTER TABLE t1 AFFINITY = '';
     - 若相关节点在 10 分钟内恢复正常，PD 会继续按照原有亲和性设置进行调度。
     - 若超过 10 分钟仍未恢复，该亲和性分组将被标记为过期。此时 PD 会先恢复常规调度行为（[`SHOW AFFINITY`](/sql-statements/sql-statement-show-affinity.md) 的状态会回到 `Pending`），然后自动更新亲和性分组中的 Leader 和 Voter，以重新启用亲和性调度。
 
+- **亲和性均衡策略的生命周期与兼容性**：
+
+    - 亲和性均衡策略保存在 PD 的运行时亲和性分组元数据中，不会持久化到 TiDB 表结构定义中。因此，[`SHOW CREATE TABLE`](/sql-statements/sql-statement-show-create-table.md)、`CREATE TABLE ... LIKE`、[Dumpling](/dumpling-overview.md) 与传统 [BR](/br/backup-and-restore-overview.md) 不会包含或复制该运行时策略。
+    - 执行 `TRUNCATE TABLE` 或 `TRUNCATE PARTITION` 重建亲和性分组时，新亲和性分组会继承原亲和性分组的均衡策略（`Balance_policy`）。
+    - 通过 `ALTER TABLE ... AFFINITY = ''`（或 `'none'`）关闭亲和性后再重新开启时，新亲和性分组的均衡策略会重置为 `'auto'`。
+    - 升级集群以使用 `AFFINITY_POLICY` 功能时，需先升级 PD，再升级 TiDB。
+
 ## 相关语句与配置
 
-- [`CREATE TABLE`](/sql-statements/sql-statement-create-table.md) 和 [`ALTER TABLE`](/sql-statements/sql-statement-alter-table.md) 的 `AFFINITY` 选项
+- [`CREATE TABLE`](/sql-statements/sql-statement-create-table.md) 的 `AFFINITY` 选项，以及 [`ALTER TABLE`](/sql-statements/sql-statement-alter-table.md) 的 `AFFINITY` 和 `AFFINITY_POLICY` 选项
 - [`SHOW AFFINITY`](/sql-statements/sql-statement-show-affinity.md)
 - PD 配置项：[`schedule.affinity-schedule-limit`](/pd-configuration-file.md#affinity-schedule-limit-从-v855-和-v900-版本开始引入) 和 [`schedule.max-affinity-merge-region-size`](/pd-configuration-file.md#max-affinity-merge-region-size-从-v855-和-v900-版本开始引入)
