@@ -292,7 +292,7 @@ tiup br restore db --db test -u "${PD_IP}:2379" \
 
 ### Amazon S3 存储服务端加密备份数据
 
-TiDB 备份恢复功能支持对备份到 Amazon S3 的数据进行 S3 服务端加密 (SSE)。S3 服务端加密也支持使用用户自行创建的 AWS KMS 密钥，详细信息请参考 [BR S3 服务端加密](/encryption-at-rest.md#br-s3-服务端加密)。
+TiDB 备份恢复功能支持对备份到 Amazon S3 的数据进行 S3 服务端加密 (SSE)。S3 服务端加密也支持使用用户自行创建的 AWS KMS 密钥及自定义 KMS 加密上下文，详细信息请参考 [BR S3 服务端加密](/encryption-at-rest.md#br-s3-服务端加密)。
 
 ### Azure Blob Storage 存储服务端加密备份数据
 
