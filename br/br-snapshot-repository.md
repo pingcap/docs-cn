@@ -5,7 +5,7 @@ summary: 了解如何使用 BR 快照备份 Repo Layout 在单个存储路径下
 
 # 快照备份 Repo Layout
 
-本文介绍如何使用 BR 快照备份 repo 布局 (Repo Layout) 在同一个存储路径中创建、恢复和管理多份快照备份。Repo 布局目前为实验特性。
+本文介绍如何使用 BR 快照备份 repo 布局 (Repo Layout) 在同一个存储路径中创建、恢复和管理多份快照备份。该功能从 v8.5.9 和 v9.0.0 开始引入，目前为实验特性。
 
 在传统的快照备份布局（`legacy`）下，每次快照备份都需要指定一个全新的空存储目录。在大规模 Amazon S3 等对象存储环境中，向全新前缀集中写入大量 SST 文件容易触发冷前缀（cold prefix）限流或超时；同时，管理多份历史备份也需要手动规划目录和清理过期文件。
 
@@ -62,17 +62,22 @@ repo 路径中的 `<backup-id-hex>` 为 16 位大写十六进制编码（按字�
 
 | 条件 | 说明 |
 | :-- | :-- |
-| 安装兼容版本的 BR | 使用支持 `--storage-layout=repo` 和 `br repo` 子命令的 BR 工具。安装方法参见[部署和使用 BR](/br/br-use-overview.md#部署和使用-br)。 |
+| 安装兼容版本的 BR | 使用支持 `--storage-layout=repo` 和 `br repo` 子命令的 BR 工具（v8.5.9、v9.0.0 或更高版本；正式发布前可通过 `tiup install br:nightly` 获取开发版本）。安装方法参见[部署和使用 BR](/br/br-use-overview.md#部署和使用-br)。 |
 | 准备支持的外部存储 | repo 布局目前支持 Amazon S3（及 S3 兼容存储）、Google Cloud Storage（GCS）和本地/共享文件系统（`local://` 或 `file://`）。详见[使用限制](#使用限制)和[外部存储服务的 URI 格式](/external-storage-uri.md)。 |
-| 安装 `jq`（可选） | 如需在命令行中格式化或过滤 `br repo snapshot get` 输出的 JSON 数据，建议提前安装 `jq`。 |
+| 安装 `jq`（可选） | 如需在命令行中过滤 `br repo snapshot get --view tables` 输出的 JSON 数据，建议提前安装 `jq`。 |
 
 ## 使用方法
 
-本节以 Amazon S3 为例，介绍 repo 布局的完整操作流程。
+本节以 Amazon S3 为例，介绍 repo 布局的完整操作流程。运行以下命令前，请先通过环境变量配置 Amazon S3 访问凭证，避免将密钥明文写入命令行参数：
+
+```shell
+export AWS_ACCESS_KEY_ID="${ACCESS_KEY}"
+export AWS_SECRET_ACCESS_KEY="${SECRET_ACCESS_KEY}"
+```
 
 > **注意：**
 >
-> - 以下示例使用 Access Key 和 Secret Key 访问 Amazon S3。如果使用 IAM Role 授权，请设置 `--send-credentials-to-tikv=false`。
+> - 如果使用 IAM Role 授权，无需设置上述环境变量，请在执行命令时设置 `--send-credentials-to-tikv=false`。
 > - 如果使用其他存储后端或认证方式，请参考[备份存储](/br/backup-and-restore-storages.md)调整存储 URI 与认证参数。
 
 ### 创建快照备份
@@ -83,7 +88,7 @@ repo 路径中的 `<backup-id-hex>` 为 16 位大写十六进制编码（按字�
 tiup br backup full \
     --pd "${PD_IP}:2379" \
     --storage-layout=repo \
-    --storage "s3://backup-101/repo?access-key=${ACCESS_KEY}&secret-access-key=${SECRET_ACCESS_KEY}"
+    --storage "s3://backup-101/repo"
 ```
 
 备份完成后，输出摘要中会包含本次备份的 `backup-id` 和 `BackupTS`：
@@ -104,7 +109,7 @@ Checksum <-------------------------------------------------------------> 100.00%
 
 ```shell
 tiup br repo snapshot list \
-    --storage "s3://backup-101/repo?access-key=${ACCESS_KEY}&secret-access-key=${SECRET_ACCESS_KEY}"
+    --storage "s3://backup-101/repo"
 ```
 
 命令输出示例：
@@ -135,13 +140,17 @@ BACKUP ID           BACKUP TIME (EST.)             STATUS
 
 - **查看摘要信息（`--view basic`）**
 
-    省略 `--view` 或指定 `--view basic` 时，命令输出单条 JSON 对象，包含集群 ID、集群版本、BR 版本、快照时间戳范围和备份大小等基本信息：
+    省略 `--view` 或指定 `--view basic` 时，命令输出单条 JSON 对象，包含集群 ID、集群版本、BR 版本、快照时间戳范围和备份大小等基本信息。使用 `python3 -m json.tool` 格式化输出可以完整保留超过 `2^53` 的 64 位整数（例如 `cluster-id` 和 `end-version`）；如果不需要格式化，可直接省略管道部分：
 
     ```shell
     tiup br repo snapshot get \
-        --storage "s3://backup-101/repo?access-key=${ACCESS_KEY}&secret-access-key=${SECRET_ACCESS_KEY}" \
-        --backup-id 471022643179683846 | jq .
+        --storage "s3://backup-101/repo" \
+        --backup-id 471022643179683846 | python3 -m json.tool
     ```
+
+    > **注意：**
+    >
+    > 如果使用 `jq` 处理 `basic` 视图，请使用 `jq 1.7` 及以上版本。`jq 1.6` 会将超过 `2^53` 的整数转为双精度浮点数，导致 `cluster-id`、`end-version` 等字段精度丢失。
 
     输出示例：
 
@@ -168,7 +177,7 @@ BACKUP ID           BACKUP TIME (EST.)             STATUS
 
     ```shell
     tiup br repo snapshot get \
-        --storage "s3://backup-101/repo?access-key=${ACCESS_KEY}&secret-access-key=${SECRET_ACCESS_KEY}" \
+        --storage "s3://backup-101/repo" \
         --backup-id 471022643179683846 \
         --view tables | jq '"\(."db-name").\(."table-name")"'
     ```
@@ -187,9 +196,9 @@ BACKUP ID           BACKUP TIME (EST.)             STATUS
 
     ```shell
     tiup br repo snapshot get \
-        --storage "s3://backup-101/repo?access-key=${ACCESS_KEY}&secret-access-key=${SECRET_ACCESS_KEY}" \
+        --storage "s3://backup-101/repo" \
         --backup-id 471022643179683846 \
-        --view files | head -n 1 | jq .
+        --view files | head -n 1 | python3 -m json.tool
     ```
 
     输出示例：
@@ -218,7 +227,7 @@ BACKUP ID           BACKUP TIME (EST.)             STATUS
         --pd "${PD_IP}:2379" \
         --storage-layout=repo \
         --backup-id 471022643179683846 \
-        --storage "s3://backup-101/repo?access-key=${ACCESS_KEY}&secret-access-key=${SECRET_ACCESS_KEY}"
+        --storage "s3://backup-101/repo"
     ```
 
 - **单库或单表恢复**
@@ -231,22 +240,22 @@ BACKUP ID           BACKUP TIME (EST.)             STATUS
         --db "repo_demo" \
         --storage-layout=repo \
         --backup-id 471022655605571588 \
-        --storage "s3://backup-101/repo?access-key=${ACCESS_KEY}&secret-access-key=${SECRET_ACCESS_KEY}"
+        --storage "s3://backup-101/repo"
     ```
 
 如果恢复任务中途需要中止并清理注册信息，可使用 `br abort restore full|db|table|point` 并传入相同的 `--storage-layout=repo` 和 `--backup-id`。
 
 ### 结合日志备份进行 PITR 恢复
 
-如果集群同时开启了日志备份，你可以将 repo 中的某份已完成全量快照作为按时间点恢复（Point-in-time Recovery，PITR）的全量基线。执行 `br restore point` 时，将 `--full-backup-storage` 指向 repo 根目录，同时指定 `--storage-layout=repo` 和对应的 `--backup-id`，并将 `--storage` 指向日志备份路径：
+如果集群同时开启了日志备份，你可以将 repo 中的某份已完成全量快照作为按时间点恢复（Point-in-time Recovery，PITR）的全量基线。执行 `br restore point` 时，将 `--full-backup-storage` 指向 repo 根目录，同时指定 `--storage-layout=repo` 和目标全量备份的 `--backup-id`（`${BACKUP_ID}`），并将 `--storage` 指向日志备份路径：
 
 ```shell
 tiup br restore point \
     --pd "${PD_IP}:2379" \
-    --full-backup-storage "s3://backup-101/repo?access-key=${ACCESS_KEY}&secret-access-key=${SECRET_ACCESS_KEY}" \
+    --full-backup-storage "s3://backup-101/repo" \
     --storage-layout=repo \
-    --backup-id 471022676498186243 \
-    --storage "s3://backup-101/logbackup?access-key=${ACCESS_KEY}&secret-access-key=${SECRET_ACCESS_KEY}" \
+    --backup-id "${BACKUP_ID}" \
+    --storage "s3://backup-101/logbackup" \
     --restored-ts "2026-12-09 17:35:32+0800"
 ```
 
@@ -288,7 +297,7 @@ repo 布局默认启用[断点备份](/br/br-checkpoint-backup.md)（`--use-chec
 
 ```shell
 tiup br repo snapshot delete \
-    --storage "s3://backup-101/repo?access-key=${ACCESS_KEY}&secret-access-key=${SECRET_ACCESS_KEY}" \
+    --storage "s3://backup-101/repo" \
     --backup-id 471022707391856644
 ```
 
@@ -306,7 +315,7 @@ deleted snapshot 471022707391856644: metadata=3 data=2 pending=0
 
 ```shell
 tiup br repo snapshot delete \
-    --storage "s3://backup-101/repo?access-key=${ACCESS_KEY}&secret-access-key=${SECRET_ACCESS_KEY}" \
+    --storage "s3://backup-101/repo" \
     --backup-id 471022714928496643 \
     --yes
 ```
@@ -342,7 +351,7 @@ tiup br repo snapshot delete \
 ## 兼容信息
 
 - **TiKV 与 PD 兼容性**：repo 布局通过 BR 按 store 重写每个备份请求的存储前缀实现数据分片，不要求 TiKV 额外适配新的路径协议；备份 ID 依赖 PD TSO 分配。
-- **BR 版本兼容性**：`--storage-layout` 默认值保持为 `legacy`，现有备份与恢复脚本无需修改即可继续使用。对于已创建的 repo，请统一使用支持 repo 布局的 BR 版本执行备份、恢复、校验和管理操作，避免使用旧版 BR 写入或操作 repo 路径。
+- **BR 版本兼容性**：`--storage-layout` 默认值保持为 `legacy`，现有备份与恢复脚本无需修改即可继续使用。对于已创建的 repo，请统一使用支持 repo 布局的 BR 版本（v8.5.9、v9.0.0 或更高版本）执行备份、恢复、校验和管理操作，避免使用旧版 BR 写入或操作 repo 路径。
 - **其他 BR 特性兼容性**：repo 布局兼容 `--use-backupmeta-v2`、外部统计信息备份、断点备份以及 `br operator checksum-as --storage-layout=repo --backup-id "${BACKUP_ID}"` 校验命令。
 
 ## 探索更多
