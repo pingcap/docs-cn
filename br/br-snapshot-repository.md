@@ -140,19 +140,19 @@ BACKUP ID           BACKUP TIME (EST.)             STATUS
 
 - **查看摘要信息（`--view basic`）**
 
-    省略 `--view` 或指定 `--view basic` 时，命令输出单条 JSON 对象，包含集群 ID、集群版本、BR 版本、快照时间戳范围和备份大小等基本信息。使用 `python3 -m json.tool` 格式化输出可以完整保留超过 `2^53` 的 64 位整数（例如 `cluster-id` 和 `end-version`）；如果不需要格式化，可直接省略管道部分：
+    省略 `--view` 或指定 `--view basic` 时，命令输出单条 JSON 对象，包含集群 ID、集群版本、BR 版本、快照时间戳范围和备份大小等基本信息：
 
     ```shell
     tiup br repo snapshot get \
         --storage "s3://backup-101/repo" \
-        --backup-id 471022643179683846 | python3 -m json.tool
+        --backup-id 471022643179683846
     ```
 
     > **注意：**
     >
     > 如果使用 `jq` 处理 `basic` 视图，请使用 `jq 1.7` 及以上版本。`jq 1.6` 会将超过 `2^53` 的整数转为双精度浮点数，导致 `cluster-id`、`end-version` 等字段精度丢失。
 
-    输出示例：
+    输出示例（实际输出为单行 JSON，以下示例为便于阅读做了缩进格式化）：
 
     ```json
     {
@@ -198,10 +198,10 @@ BACKUP ID           BACKUP TIME (EST.)             STATUS
     tiup br repo snapshot get \
         --storage "s3://backup-101/repo" \
         --backup-id 471022643179683846 \
-        --view files | head -n 1 | python3 -m json.tool
+        --view files | head -n 1
     ```
 
-    输出示例：
+    输出示例（实际输出为单行 JSON，以下示例为便于阅读做了缩进格式化）：
 
     ```json
     {
