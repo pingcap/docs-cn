@@ -2730,7 +2730,7 @@ Raft Engine 相关的配置项。
 ### `enable-detailed-io-collection` <span class="version-mark">从 v8.5.9 版本开始引入</span>
 
 + 是否为 [Top SQL](/dashboard/top-sql.md) 开启 TiKV 详细 I/O 维度。该配置仅在 `enable-network-io-collection` 同时开启时生效。
-+ 开启后，TiKV 会分别根据逻辑读字节数、逻辑写字节数和 RocksDB block read 次数筛选 Top N 记录，并将这些指标上报给 Top SQL。
++ 开启后，TiKV 会额外记录 RocksDB block read 次数，并分别根据逻辑读字节数、逻辑写字节数和 RocksDB block read 次数筛选 Top N 记录，将这些指标上报给 Top SQL。
 + Top SQL 将前台 TiKV 请求上下文中记录的 RocksDB block read 次数展示为 `Read IOPS`。该指标不等同于底层存储设备的实际 IOPS。
 + 默认值：false
 
