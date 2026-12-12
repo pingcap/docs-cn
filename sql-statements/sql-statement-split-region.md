@@ -361,6 +361,10 @@ region4  [("c", "")                    , maxIndexValue               )
 
 * [`tidb_scatter_region`](/system-variables.md#tidb_scatter_region)：该变量用于控制建表完成后是否等待预切分和打散 Region 完成后再返回结果。如果建表后有大批量写入，需要设置该变量值为 `global`，表示 TiDB 会根据整个集群的数据分布情况来打散新建表的 Region。否则未打散完成就进行写入会对写入性能影响有较大的影响。
 
+> **注意：**
+>
+> 向现有表添加索引时，可以使用 `PRE_SPLIT_REGIONS AUTO` 根据现有列统计信息推导索引 Region 的切分边界。与本节中介绍的表级别 `PRE_SPLIT_REGIONS` 选项不同，`PRE_SPLIT_REGIONS AUTO` 适用于单个索引，且不能在 `CREATE TABLE` 语句中使用。更多信息，参见[自动预切分 Region](/sql-statements/sql-statement-add-index.md#automatic-region-pre-splitting)。
+
 ### pre_split_regions 示例
 
 ```sql

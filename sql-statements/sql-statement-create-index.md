@@ -45,7 +45,15 @@ IndexOption ::=
 |   'COMMENT' stringLit
 |   ("VISIBLE" | "INVISIBLE")
 |   ("GLOBAL" | "LOCAL")
+|   'PRE_SPLIT_REGIONS' '='? ( 'AUTO' | Int64Num | '(' SplitOption ')' )
 |   'WHERE' Expression
+
+SplitOption ::=
+    'BETWEEN' RowValue 'AND' RowValue 'REGIONS' Int64Num
+|   'BY' RowValue ( ',' RowValue )*
+
+RowValue ::=
+    '(' ValuesOpt ')'
 
 IndexTypeName ::=
     'BTREE'
@@ -136,6 +144,41 @@ CREATE UNIQUE INDEX c1 ON t1 (c1);
 ```
 Query OK, 0 rows affected (0.31 sec)
 ```
+
+## Region 预切分
+
+Region 预切分会在索引回填开始前，将索引键范围划分为多个 Region。它有助于在大表上创建索引时，将索引写入分散到多个 Region，并减少写入热点，尤其是在索引创建期间存在并发 DML 写入时。Region 预切分是可选的，并不能保证写入分布均衡或加快索引创建速度。
+
+你可以自行指定切分参数，也可以让 TiDB 根据列统计信息自动推导切分边界。
+
+### 自定义 Region 预切分
+
+<span class="version-mark">TiDB Cloud Premium 从 CLOUD.202510.1 版本起支持，TiDB Cloud Essential 从 CLOUD.202603.1 版本起支持</span>
+
+关于使用 `PRE_SPLIT_REGIONS` 进行自定义 Region 预切分，请参见[自定义 Region 预切分](/sql-statements/sql-statement-add-index.md#custom-region-pre-splitting)。
+
+## 自动 Region 预切分
+
+<span class="version-mark">TiDB Self-Managed 和 TiDB Cloud Dedicated 从 v8.5.9 和 v9.0.0 版本起支持，TiDB Cloud Essential 和 Premium 从 CLOUD.202609.1 版本起支持</span>
+
+使用 `ALTER TABLE ... ADD INDEX`、`ALTER TABLE ... ADD PRIMARY KEY` 或 [`CREATE INDEX`](/sql-statements/sql-statement-create-index.md) 添加索引时，你可以指定 `PRE_SPLIT_REGIONS [=] AUTO` 选项，让 TiDB 根据现有列统计信息推导 Region 切分边界。等号（`=`）是可选的。
+
+在使用 `PRE_SPLIT_REGIONS [=] AUTO` 选项前，请确保表不是分区表、至少有 1,000,000 行数据，并且统计信息健康度分数至少为 80。索引的首列还必须具有可用的 Version 2 统计信息。你可以使用 [`SHOW STATS_HEALTHY`](/sql-statements/sql-statement-show-stats-healthy.md) 检查统计信息健康度分数。如果统计信息缺失或已过时，请在添加索引前使用带有 `ALL COLUMNS` 的 [`ANALYZE TABLE`](/sql-statements/sql-statement-analyze-table.md) 收集统计信息。更多信息，请参见[前提条件](/sql-statements/sql-statement-add-index.md#prerequisites)。
+
+例如，在创建索引前，先检查统计信息健康度分数，并在需要时收集统计信息：
+
+```sql
+-- Check the statistics health score.
+SHOW STATS_HEALTHY WHERE Table_name = 't';
+
+-- Run ANALYZE TABLE only if the existing statistics do not meet the requirements.
+ANALYZE TABLE t ALL COLUMNS;
+
+-- Add the index with automatic Region pre-splitting.
+CREATE INDEX idx_a ON t (a) PRE_SPLIT_REGIONS AUTO;
+```
+
+如果统计信息不符合要求或预切分失败，TiDB 可以跳过自动预切分，而不会影响索引创建。关于要求、限制、回填模式、失败处理和日志消息的更多信息，请参见[自动 Region 预切分](/sql-statements/sql-statement-add-index.md#automatic-region-pre-splitting)。
 
 ## 表达式索引
 
@@ -541,6 +584,7 @@ CREATE UNIQUE INDEX c1 ON t1 (c1) INVISIBLE;
 * 表达式索引与 Binding 存在兼容性问题。当表达式索引中的表达式存在常量时，对应查询所建的 Binding 会扩大范围。假设表达式索引中的表达式为 `a+1`，对应的查询条件为 `a+1 > 2`。则建立的 Binding 为 `a+? > ?`，这会导致像 `a+2 > 2` 这样的查询也会强制使用表达式索引，得到一个较差的执行计划。这同样影响 SQL Plan Management (SPM) 中的捕获和演进功能。
 * 多值索引写入的数据必须与定义类型完全匹配，否则数据写入失败。详见[创建多值索引](/sql-statements/sql-statement-create-index.md#创建多值索引)。
 * TiDB 对[分区表](/partitioned-table.md)进行了扩展。你可以指定 `GLOBAL` 索引选项将 `UNIQUE INDEX` 设置为[全局索引](/global-indexes.md)。该扩展与 MySQL 不兼容。
+* 索引级别的 `PRE_SPLIT_REGIONS` 选项（包括 `AUTO`）是 TiDB 的扩展，与 MySQL 不兼容。
 
 ## 另请参阅
 

@@ -5982,6 +5982,7 @@ Query OK, 0 rows affected, 1 warning (0.00 sec)
 - 范围：`[1, 2147483647]`
 - 单位：秒
 - 这个变量用来设置 `SPLIT REGION` 语句的执行超时时间，默认值是 300 秒，如果超时还未完成，就返回一个超时错误。
+- 对于 [`PRE_SPLIT_REGIONS AUTO`](/sql-statements/sql-statement-add-index.md#automatic-region-pre-splitting)，一个 DDL 作业中的所有 `AUTO` 索引默认共享 330 秒的时间预算。该预算由 DDL worker 内部会话中此变量的值（默认 300 秒）以及用于加载统计信息的固定 30 秒额外时间组成。在提交 `ADD INDEX` 或 `CREATE INDEX` 的会话中更改此变量不会影响该预算。加载统计信息、切分 Region 以及打散它们都会消耗该预算。
 
 ### `tidb_window_concurrency` <span class="version-mark">从 v4.0 版本开始引入</span>
 
