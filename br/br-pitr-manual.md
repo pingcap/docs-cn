@@ -562,7 +562,7 @@ tiup br restore point --pd="${PD_IP}:2379" \
 >
 > 该功能为实验特性，不建议在生产环境中使用。该功能可能会在未事先通知的情况下发生变化或删除。如果发现 bug，请在 GitHub 上提 [issue](https://github.com/pingcap/tidb/issues) 反馈。
 
-从 TiDB v9.0.0 开始，PITR 支持在恢复时把备份数据中的库表映射到不同的目标库表名，规则和用法与[快照恢复的 `--rename`](/br/br-snapshot-manual.md#恢复到不同的库表名) 一致：
+从 TiDB v8.5.9 和 v9.0.0 开始，PITR 支持在恢复时把备份数据中的库表映射到不同的目标库表名，规则和用法与[快照恢复的 `--rename`](/br/br-snapshot-manual.md#恢复到不同的库表名) 一致：
 
 - `源库名:目标库名`：把整个源库恢复到目标库。
 - `源库名.源表名:目标库名.目标表名`：把源库中的单张表恢复到目标库或同一库下的另一张表。

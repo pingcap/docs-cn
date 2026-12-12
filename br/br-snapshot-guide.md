@@ -148,7 +148,7 @@ tiup br restore full \
 
 **恢复到不同的库表名（实验特性）**
 
-从 TiDB v9.0.0 开始，你可以使用 `--rename` 在恢复时修改目标库表名，例如把整个 `test` 库恢复到 `test_restore` 库：
+从 TiDB v8.5.9 和 v9.0.0 开始，你可以使用 `--rename` 在恢复时修改目标库表名，例如把整个 `test` 库恢复到 `test_restore` 库：
 
 ```shell
 tiup br restore full \
