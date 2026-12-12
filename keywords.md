@@ -38,6 +38,8 @@ CREATE TABLE `select` (BEGIN int, END int);
 Query OK, 0 rows affected (0.09 sec)
 ```
 
+从 v8.5.9 和 v9.0.0 开始，`AUTO` 是非保留关键字。将 `AUTO` 用作角色名时，需要使用反引号包裹，例如 ``CREATE ROLE `auto`;`` 或 ``SET ROLE `auto`;``。
+
 有一种特殊情况，如果使用了限定符 `.`，那么也不需要用反引号：
 
 ```sql

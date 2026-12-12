@@ -40,7 +40,15 @@ IndexOption
            | 'INVISIBLE'
            | 'GLOBAL'
            | 'LOCAL'
+           | 'PRE_SPLIT_REGIONS' '='? ( 'AUTO' | Int64Num | '(' SplitOption ')' )
            | 'WHERE' Expression
+
+SplitOption
+         ::= 'BETWEEN' RowValue 'AND' RowValue 'REGIONS' Int64Num
+           | 'BY' RowValue ( ',' RowValue )*
+
+RowValue
+         ::= '(' ValuesOpt ')'
 
 IndexType
          ::= 'BTREE'
@@ -114,9 +122,65 @@ EXPLAIN SELECT * FROM t1 WHERE c1 = 3;
 2 rows in set (0.00 sec)
 ```
 
+## Region 预切分
+
+Region 预切分会在索引回填开始前，将索引键范围切分为多个 Region。此功能有助于在向大表添加索引时，将索引写入分散到多个 Region，并减少写入热点，尤其是在索引创建期间存在并发 DML 写入时。
+
+Region 预切分是可选的。它不能保证写入分布均衡或索引创建更快，并且切分和 scatter Region 会带来额外开销。TiDB 预切分哪些 Region 取决于索引回填模式：
+
+- 当 [`tidb_ddl_enable_fast_reorg`](/system-variables.md#tidb_ddl_enable_fast_reorg-从-v630-版本开始引入) 为 `ON` 时，TiDB 使用 `ingest` 或 `txn-merge` 回填模式。这些模式会在索引创建期间使用临时索引记录并发 DML 变更，然后将这些变更合并到普通索引中。在这些模式下，TiDB 会预切分临时索引的 Region。它不会额外预切分用于根据现有表数据构建索引的普通索引 Region。
+- 当 `tidb_ddl_enable_fast_reorg` 为 `OFF` 时，TiDB 使用 `txn` 回填模式。在该模式下，TiDB 会预切分用于根据现有表数据构建索引的普通索引 Region。
+
+在 `ingest` 和 `txn-merge` 模式下，预切分临时索引 Region 有助于分散并发 DML 写入，并在将临时索引数据合并到普通索引时减少热点。如果在索引创建期间没有发生并发 DML 写入，则预切分这些 Region 预计不会提升索引回填性能。
+
+你可以自行指定切分参数，也可以让 TiDB 根据列统计信息自动推导切分边界。
+
+#### 要求与限制
+
+如果满足以下任一条件，TiDB 会跳过某个索引的自动预切分：
+
+- 该表是分区表，或者该索引是部分索引。
+- 索引首列是带有索引前缀的字符串列，例如 `INDEX idx (a(10))`。
+- 根据统计信息，该表少于 1,000,000 行，或者其[统计信息健康度分数](/statistics.md#health-state-of-tables)不可用或低于 80。你可以使用 [`SHOW STATS_HEALTHY`](/sql-statements/sql-statement-show-stats-healthy.md) 检查健康度分数。
+- 索引首列没有可用的 [Version 2 statistics](/statistics.md#versions-of-statistics)。缺失、伪造或过时的统计信息无法提供可靠的切分边界。在添加索引前，请确保统计信息收集包含首列。如果 `ANALYZE TABLE` 复用了持久化的列选择，或者仅收集谓词列，则可能会省略该列。如有需要，请使用 `ANALYZE TABLE t ALL COLUMNS` 为所有列收集统计信息。当 [`tidb_persist_analyze_options`](/system-variables.md#tidb_persist_analyze_options-从-v540-版本开始引入) 为 `ON` 时，这还会为后续分析持久化 `ALL COLUMNS`。
+- 首列的数据分布无法提供可用的切分边界。
+
+自动预切分仅使用组合索引的首列。它不会使用后续列进一步切分具有相同首列值的行。列式索引、向量索引和全文索引不在此选项的作用范围内。`AUTO` 不能用作 `CREATE TABLE` 的表选项。
+
+#### 切分行为
+
+TiDB 会将首列统计信息中的空值计数、Top-N 值计数和直方图存储桶计数组合成有序分布。它会按固定的 2% 累积间隔选择切分边界，因此每个索引最多生成 49 个基于分布推导出的边界。重复值最多只会贡献一个边界，因此实际数量可能更少。这并不保证 Region 数量固定。
+
+每个指定了 `AUTO` 的索引都会分别进行切分和 scatter，即使多个索引共享相同的首列也是如此。在快速重组下，垃圾回收移除临时索引数据后，空 Region 可能会一直保留到 PD 的 [`split-merge-interval`](/pd-configuration-file.md#split-merge-interval) 到期为止（默认一小时）。实际是否合并还取决于 PD 的常规 Region 合并条件。
+
+默认情况下，一个 DDL 作业中的所有 `AUTO` 索引共享 330 秒的时间预算：即 DDL worker 内部会话中 [`tidb_wait_split_region_timeout`](/system-variables.md#tidb_wait_split_region_timeout) 的值（默认 300 秒），再加上固定 30 秒的统计信息加载时间。修改提交 `ADD INDEX` 或 `CREATE INDEX` 的会话中的该变量，不会影响此预算。统计信息加载、Region 切分和 scatter 都会消耗这份共享预算，并且该预算会在处理第一个索引之前开始计时。同一作业中自定义预切分所花费的时间也会消耗这份预算。
+
+如果自动预切分失败或统计信息不符合条件，它不会影响索引创建。如果 TiDB 无法加载或解码完整的首列分布，它会跳过预切分，而不是使用部分统计信息。如果规划、Region 切分或 scatter 失败或超时，TiDB 会记录错误日志并继续创建索引。DDL 暂停和取消请求仍然生效。
+
+要检查结果，请查看 DDL owner 所在 TiDB server 的日志，搜索 `skip auto presplit index region`、`auto presplit index region failed, continue add-index` 或 `split table index region finished`。这些日志条目包含表名和索引名，并根据结果包含跳过原因、错误信息或切分与 scatter 计数。这些决策和结果不会通过 `SHOW WARNINGS` 或 [`ADMIN SHOW DDL JOBS`](/sql-statements/sql-statement-admin-show-ddl.md) 报告。
+
 ## 部分索引 <span class="version-mark">从 v8.5.7 和 v9.0.0 开始引入</span>
 
 部分索引是基于表中部分行构建的索引。在添加部分索引时，你可以使用条件表达式（称为谓词）来定义这些行的子集。该索引仅包含满足谓词条件的行对应的索引条目。
+
+### 自定义 Region 预切分
+
+<span class="version-mark">TiDB Cloud Premium 从 CLOUD.202510.1 版本起支持，TiDB Cloud Essential 从 CLOUD.202603.1 版本起支持</span>
+
+使用 `ALTER TABLE ... ADD INDEX` 或 `CREATE INDEX` 添加索引时，你可以在索引回填开始前使用 `PRE_SPLIT_REGIONS` 选项指定切分参数。该选项支持以下形式，且等号（`=`）可选：
+
+- `PRE_SPLIT_REGIONS [=] N`：通过计算均匀间隔的切分点，将索引键范围切分为 `N` 个 Region。`N` 指定 Region 的数量。
+- `PRE_SPLIT_REGIONS [=] (BETWEEN (lower_value) AND (upper_value) REGIONS N)`：通过在索引下界值和上界值之间计算均匀间隔的切分点，将指定的索引键范围切分为 `N` 个 Region。
+- `PRE_SPLIT_REGIONS [=] (BY (value_list) [, (value_list)] ...)`：使用指定的索引值作为切分边界。
+
+例如，以下语句会为现有表 `t` 添加 `idx_a`，并将 `0` 到 `1000000` 之间的索引范围预切分为 4 个 Region：
+
+```sql
+ALTER TABLE t ADD INDEX idx_a (a)
+    PRE_SPLIT_REGIONS = (BETWEEN (0) AND (1000000) REGIONS 4);
+```
+
+对于自定义预切分，TiDB 根据指定的 Region 数量、范围或边界值计算切分点，而不是根据列统计信息计算。有关按范围或特定值切分索引 Region 的更多信息，请参见 [Split Index Region](/sql-statements/sql-statement-split-region.md#split-index-region)。索引级别的 `PRE_SPLIT_REGIONS` 选项不同于 [`CREATE TABLE` 中表级别的 `PRE_SPLIT_REGIONS` 选项](/sql-statements/sql-statement-split-region.md#pre_split_regions)，后者会将表 Region 预切分为 `2^N` 个 Region。
 
 ### 适用场景
 
@@ -125,6 +189,12 @@ EXPLAIN SELECT * FROM t1 WHERE c1 = 3;
 - **选择性过滤**：当你经常基于特定条件查询一小部分行时，可以使用部分索引。对于满足部分索引谓词的查询，TiDB 可以使用部分索引来避免扫描无关的行，并减少索引占用的存储空间。
 - **条件唯一性**：当你只需要对满足特定条件的行强制执行唯一性约束时，可以使用唯一部分索引，避免对整张表应用唯一性约束。
 - **减少 DML 开销**：当许多 `INSERT`、`UPDATE` 或 `DELETE` 操作会影响不需要被索引的行时，可以使用部分索引。与维护完整索引相比，维护部分索引可以减少索引维护开销。
+
+### 自动 Region 预切分
+
+<span class="version-mark">TiDB Self-Managed 和 TiDB Cloud Dedicated 从 v8.5.9 和 v9.0.0 版本起支持，TiDB Cloud Essential 和 Premium 从 CLOUD.202609.1 版本起支持</span>
+
+使用 `ALTER TABLE ... ADD INDEX`、`ALTER TABLE ... ADD PRIMARY KEY` 或 [`CREATE INDEX`](/sql-statements/sql-statement-create-index.md) 添加索引时，你可以指定 `PRE_SPLIT_REGIONS [=] AUTO` 选项，让 TiDB 根据现有列统计信息推导 Region 切分边界。等号（`=`）可选。
 
 ### 添加部分索引
 
@@ -140,6 +210,16 @@ ALTER TABLE t1 ADD INDEX idx1 (c1) WHERE c2 > 10;
 ```sql
 ALTER TABLE t1 ADD UNIQUE INDEX idx2 (c1, c2) WHERE c3 = 'abc';
 ```
+
+### 前提条件
+
+由于自动预切分依赖现有列统计信息来推导切分边界，因此在使用 `PRE_SPLIT_REGIONS AUTO` 之前，请确保表满足以下要求：
+
+- 该表不是分区表，并且根据统计信息至少有 1,000,000 行。
+- 该表的统计信息健康度分数至少为 80。你可以使用 [`SHOW STATS_HEALTHY`](/sql-statements/sql-statement-show-stats-healthy.md) 检查该分数。
+- 索引的首列具有可用的 [Version 2 statistics](/statistics.md#versions-of-statistics)。
+
+如果索引首列没有可用的统计信息，请在添加索引前使用带有 `ALL COLUMNS` 的 [`ANALYZE TABLE`](/sql-statements/sql-statement-analyze-table.md)。有关列选择和持久化影响的更多信息，请参见[要求与限制](#requirements-and-limitations)。
 
 ### 使用示例
 
@@ -226,6 +306,31 @@ mysql> EXPLAIN SELECT * FROM users USE INDEX(idx_high_score_users) WHERE score >
 +---------------------------+----------+-----------+---------------+--------------------------------+
 ```
 
+### 使用示例
+
+要基于现有列统计信息，自动预切分表 `t` 上索引 `idx_a` 的 Region，请执行以下语句：
+
+```sql
+-- Check the statistics health score.
+SHOW STATS_HEALTHY WHERE Table_name = 't';
+
+-- Run ANALYZE TABLE only if the existing statistics do not meet the requirements.
+ANALYZE TABLE t ALL COLUMNS;
+
+-- Add the index with automatic Region pre-splitting.
+ALTER TABLE t ADD INDEX idx_a (a) PRE_SPLIT_REGIONS AUTO;
+```
+
+`AUTO` 仅对指定它的索引操作生效。例如，在以下语句中，只有 `idx_a` 启用了自动预切分：
+
+```sql
+ALTER TABLE t
+    ADD INDEX idx_a (a) PRE_SPLIT_REGIONS AUTO,
+    ADD INDEX idx_b (b);
+```
+
+对于未指定 `PRE_SPLIT_REGIONS AUTO` 的索引，不会执行自动预切分。若要改用自定义切分参数，请指定[自定义 Region 预切分](#custom-region-pre-splitting)中描述的任一形式。如果同一个索引同时指定了自定义选项和 `AUTO`，则无论顺序如何，自定义选项都会优先。
+
 ### 限制
 
 - 部分索引的 `WHERE` 子句支持基本比较运算符（`=`、`!=`、`<`、`<=`、`>`、`>=`）、`IS NULL`、`IS NOT NULL` 和包含常量值的 `IN` 谓词。
@@ -241,6 +346,7 @@ mysql> EXPLAIN SELECT * FROM users USE INDEX(idx_high_score_users) WHERE score >
 * 不支持降序索引（类似于 MySQL 5.7）。
 * 无法向表中添加 `CLUSTERED` 类型的 `PRIMARY KEY`。要了解关于 `CLUSTERED` 主键的详细信息，请参考[聚簇索引](/clustered-indexes.md)。
 * TiDB 对[分区表](/partitioned-table.md)进行了扩展。你可以指定 `GLOBAL` 索引选项将 `PRIMARY KEY` 或 `UNIQUE INDEX` 设置为[全局索引](/global-indexes.md)。该扩展与 MySQL 不兼容。
+* 索引级别的 `PRE_SPLIT_REGIONS` 选项（包括 `AUTO`）是 TiDB 的扩展，与 MySQL 不兼容。
 
 ## 另请参阅
 
