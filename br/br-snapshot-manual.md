@@ -297,7 +297,7 @@ tiup br restore full \
 
 如果多个恢复任务需要写入同一个目标库，BR 会将同时运行的任务视为冲突。请等待前一个恢复任务完成后，再启动下一个恢复任务。
 
-使用 `--rename` 时，必须设置 `--with-sys-table=false` 跳过系统表恢复。`--rename` 只修改目标库表名，不过滤数据。如果需要只恢复部分库表，请配合 `--filter` 使用。
+由于 `--rename` 不支持同时恢复系统表，而系统表恢复默认开启，因此必须设置 `--with-sys-table=false`，跳过系统表恢复。`--rename` 只修改目标库表名，不过滤数据。如果需要只恢复部分库表，请配合 `--filter` 使用。
 
 以下示例只恢复 `rename_source` 库。库级规则将该库中的表恢复到 `restored_schema` 库，表级规则则优先将 `rename_source.orders` 恢复为 `archive.orders_backup`：
 

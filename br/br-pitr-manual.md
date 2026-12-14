@@ -572,7 +572,7 @@ tiup br restore point --pd="${PD_IP}:2379" \
 使用 `--rename` 前，请确认以下限制：
 
 - 首次恢复时可以复用已有的目标库，但目标表必须不存在。即使已有目标表为空，也会因表冲突而恢复失败。
-- 必须设置 `--with-sys-table=false`，且不能同时使用 `--no-schema`。
+- 由于 `--rename` 不支持同时恢复系统表，而系统表恢复默认开启，因此必须设置 `--with-sys-table=false`，跳过系统表恢复，且不能同时使用 `--no-schema`。
 - 如果 `--full-backup-storage` 指向增量备份，即使设置了 `--allow-pitr-from-incremental=true`，也不能使用 `--rename`。
 
 以下示例只恢复 `rename_source` 库，将其中的 `orders` 表恢复为 `archive.orders_backup`，其余表恢复到 `restored_schema` 库：
