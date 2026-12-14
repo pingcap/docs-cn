@@ -104,9 +104,9 @@ Warning: Unable to load '/usr/share/zoneinfo/zone1970.tab' as time zone. Skippin
 
 ## Kafka Sink 返回 `ErrMessageTooLarge` 时，如何处理？
 
-这条报错说明 TiCDC 待发送的消息超过了 Kafka 当前允许的消息大小。处理方式取决于 TiCDC 版本。
+这条报错表示待发送消息超过了 Kafka 或 TiCDC 本地的消息大小限制。处理方式取决于 TiCDC 使用的架构和版本。你可以通过 TiCDC Server 配置中的 [`newarch`](/ticdc/ticdc-server-config.md#newarch-从-v854-release1-版本开始引入) 判断是否启用了新架构。
 
-**v8.5.9 及之后版本**：
+**使用新架构的 TiCDC v8.5.9 及之后版本**：
 
 1. 根据错误信息确认待发送消息的大小。
 2. 将目标 Kafka Topic 的 `max.message.bytes` 调整为不小于该消息大小。
@@ -115,11 +115,11 @@ Warning: Unable to load '/usr/share/zoneinfo/zone1970.tab' as time zone. Skippin
 
 如果 changefeed 未自动恢复，请确认其使用的 Kafka 账号具有读取 Topic 和 broker 配置的权限。更多信息参见[Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
 
-**v8.5.9 之前的版本**：
+**使用老架构的 TiCDC，或使用新架构的 TiCDC v8.5.9 之前版本**：
 
 1. 根据错误信息确认待发送消息的大小。
-2. 将目标 Kafka Topic 的 `max.message.bytes` 调整为不小于该消息大小。
-3. 暂停 changefeed，将 `max-message-bytes` 设置为与 `max.message.bytes` 相同的值，然后恢复 changefeed。
+2. 将目标 Kafka Topic 的 `max.message.bytes` 调整为至少比该消息大小大 128 字节，为 TiCDC 预留的协议开销留出空间。
+3. 暂停 changefeed，将 `max-message-bytes` 设置为与调整后的 `max.message.bytes` 相同的值，然后恢复 changefeed。
 
 调整 Kafka 消息大小限制时，还需要检查以下相关配置，确保 Kafka 能正常接收、复制和消费调大后的消息：
 
