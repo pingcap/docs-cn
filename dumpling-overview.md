@@ -126,8 +126,6 @@ tiup dumpling -u root -P 4000 -h 127.0.0.1 -o /tmp/test --filetype csv --sql 'se
 
 从 v8.5.9 和 v9.0.0 开始，你可以通过添加 `--filetype parquet` 参数将数据导出为 Parquet 文件。
 
-{{< copyable "shell-regular" >}}
-
 ```shell
 tiup dumpling -u root -P 4000 -h 127.0.0.1 -o /tmp/test --filetype parquet -t 8 -F 256MiB
 ```
