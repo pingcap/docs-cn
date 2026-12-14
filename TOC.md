@@ -280,6 +280,7 @@
       - 物理优化
         - [物理优化概览](/sql-physical-optimization.md)
         - [索引的选择](/choose-index.md)
+        - [Skip Scan](/skip-scan.md)
         - [常规统计信息](/statistics.md)
         - [扩展统计信息](/extended-statistics.md)
         - [错误索引的解决方案](/wrong-index-solution.md)

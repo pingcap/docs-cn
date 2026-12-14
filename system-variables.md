@@ -4023,7 +4023,7 @@ mysql> desc select count(distinct a) from test.t;
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：是
 - 类型：布尔型
 - 默认值：`OFF`
-- 该变量控制优化器是否可以对符合条件的 TiKV 查询使用 Skip Scan。适用条件和示例见 [Skip Scan](/explain-aggregation.md#skip-scan)。
+- 该变量控制优化器是否可以对符合条件的 TiKV 查询使用 Skip Scan。适用条件和示例见 [Skip Scan](/skip-scan.md)。
 - `SET SESSION` 只修改当前会话的值。`SET GLOBAL` 设置新会话的初始值，已连接的会话（包括执行 `SET GLOBAL` 的会话）继续使用各自的会话值。
 - 可以通过 `SET_VAR(tidb_opt_enable_skip_scan=ON)` 或 `SET_VAR(tidb_opt_enable_skip_scan=OFF)` 仅对当前语句覆盖会话值。语句执行完成后，会话值恢复为原值。
 - 当前语句的变量生效值决定优化器是否考虑 Skip Scan，Hint 在此基础上控制扫描路径。

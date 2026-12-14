@@ -221,6 +221,8 @@ TiKV 上的 `IndexFullScan` 按分组前缀跳读，TiKV 上的 `StreamAgg` 对�
 
 `operator info` 列中的 `skip scan:true` 表示使用了 Skip Scan，`prefix column count:1` 表示分组前缀包含一列。如果 TiDB 通过聚簇主键执行 Skip Scan，同样的标记会出现在 `TableFullScan` 算子的 `operator info` 列中。
 
+有关适用场景、配置选项和开启前后的对比，参见 [Skip Scan](/skip-scan.md)。
+
 ## 多维度数据聚合 ROLLUP
 
 自 v7.4.0 起，TiDB 的 `GROUP BY` 子句支持 `WITH ROLLUP` 修饰符。
