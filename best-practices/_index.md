@@ -1,6 +1,7 @@
 ---
 title: TiDB 最佳实践
 summary: 了解部署、配置和使用 TiDB 的最佳实践。
+aliases: ['/zh/best-practices/readonly-nodes/','/zh/tidb/stable/readonly-nodes/','/zh/tidb/dev/readonly-nodes/']
 ---
 
 # TiDB 最佳实践
@@ -44,12 +45,11 @@ summary: 了解部署、配置和使用 TiDB 的最佳实践。
 | 最佳实践主题 | 说明 |
 | ------------- | ---- |
 | [HAProxy 最佳实践](/best-practices/haproxy-best-practices.md) | 配置 HAProxy 将应用流量分发到多个 TiDB 节点的最佳实践。 |
-| [只读存储节点最佳实践](/best-practices/readonly-nodes.md) | 使用只读节点将分析型或重读负载与 OLTP 流量隔离的最佳实践。 |
 | [Grafana 监控最佳实践](/best-practices/grafana-monitor-best-practices.md) | 通过关键指标和面板配置实现故障诊断的最佳实践。 |
 
 ## 性能调优
 
-深入了解如何通过对 TiKV 和 PD 等 TiDB 核心组件进行调优，以及利用只读存储节点等特性，提升不同业务负载下的系统性能。
+深入了解如何通过对 TiKV 和 PD 等 TiDB 核心组件进行调优，提升不同业务负载下的系统性能。
 
 | 最佳实践主题 | 说明 |
 | ------------- | ---- |

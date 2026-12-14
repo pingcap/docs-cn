@@ -1668,6 +1668,16 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 该变量是由 v7.6.0 中引入的 [`tidb_ddl_version`](https://docs-archive.pingcap.com/zh/tidb/v7.6/system-variables#tidb_ddl_version-从-v760-版本开始引入) 更名而来。从 v8.0.0 开始，`tidb_ddl_version` 不再生效。
 - 从 TiDB v8.5.0 开始，新创建的集群默认开启 TiDB 加速建表功能，即 `tidb_enable_fast_create_table` 默认值为 `ON`。如果从 v8.4.0 及之前版本的集群升级至 v8.5.0 及之后的版本，`tidb_enable_fast_create_table` 的默认值不发生变化。
 
+### `tidb_opt_selectivity_factor` <span class="version-mark">从 v9.0.0 版本开始引入</span>
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：是
+- 类型：浮点数
+- 取值范围：`[0, 1]`
+- 默认值：`0.8`
+- 该变量用于指定 TiDB 优化器的默认选择率。在某些情况下，当优化器无法根据统计信息推导出谓词选择率时，优化器将使用此默认选择率作为替代值。**不建议**修改此值。
+
 ### `tidb_default_string_match_selectivity` <span class="version-mark">从 v6.2.0 版本开始引入</span>
 
 - 作用域：SESSION | GLOBAL
@@ -2931,8 +2941,8 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 - 如果指定了 [`log.general-log-file`](/tidb-configuration-file.md#general-log-file-从-v800-版本开始引入) 配置项，general log 将被单独写入到指定的文件中。
 - 通过 [`log.format`](/tidb-configuration-file.md#format) 配置项可以配置日志消息的格式，无论 general log 是在单独的文件中还是合并在其它日志文件中。
 - 通过 [`tidb_redact_log`](#tidb_redact_log) 变量可以对 general log 中记录的 SQL 语句进行脱敏处理。
-- 只有执行成功的语句才会被记录在 general log 中。失败的语句不会记录在 general log 中，而是以 `command dispatched failed` 消息的形式记录在 TiDB 日志中。
-- 在 TiDB 配置项 [`log.level`](/tidb-configuration-file.md#level) 为 `"info"` 或 `"debug"` 时，通过查询 `"GENERAL_LOG"` 字符串可以定位到该功能在日志中的所有记录。日志会记录以下内容：
+- general log 在 SQL 语句通过编译后、执行前写入，因此执行时报错的语句也可能被记录。解析或编译失败的语句不会记录在 general log 中。
+- general log 以 info 级别写入，不受 TiDB 配置项 [`log.level`](/tidb-configuration-file.md#level) 的限制。通过查询 `"GENERAL_LOG"` 字符串可以定位日志记录。日志会记录以下内容：
     - `time`：事件发生时间
     - `conn`：当前会话对应的 ID
     - `user`：当前会话用户

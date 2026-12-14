@@ -923,6 +923,12 @@ TiDB 服务状态相关配置。
 + 默认值：true
 + 在 v6.1.0 之前，该功能通过配置项 `enable-collect-execution-info` 进行设置。
 
+### `tidb_general_log`
+
++ 用于指定当前 TiDB 实例的系统变量 [`tidb_general_log`](/system-variables.md#tidb_general_log) 的初始值。
++ 默认值：`false`
++ 可选值：`true` 或 `false`
+
 ### `tidb_enable_slow_log`
 
 + 是否开启慢查询日志。
@@ -997,6 +1003,11 @@ TiDB 服务状态相关配置。
 + 默认值：`true`
 + 可选值：`true`、`false`
 + 该值作为系统变量 [`tidb_enable_stats_owner`](/system-variables.md#tidb_enable_stats_owner-从-v840-版本开始引入) 的初始值。
+
+### `tidb_service_scope` <span class="version-mark">从 v7.4.0 版本开始引入</span>
+
++ 用于指定当前 TiDB 实例的系统变量 [`tidb_service_scope`](/system-variables.md#tidb_service_scope-从-v740-版本开始引入) 的初始值。
++ 默认值：`""`
 
 ### `tidb_stmt_summary_enable_persistent` <span class="version-mark">从 v6.6.0 版本开始引入</span>
 

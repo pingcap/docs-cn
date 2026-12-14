@@ -66,7 +66,7 @@ Sink URI 用于指定 TiCDC 目标系统的连接信息，遵循以下格式：
 --sink-uri="kafka://127.0.0.1:9092/topic-name?protocol=canal-json&kafka-version=2.4.0&partition-num=6&max-message-bytes=67108864&replication-factor=1"
 ```
 
-URI 中可配置的的参数如下：
+URI 中可配置的参数如下：
 
 | 参数               | 描述                                                         |
 | :------------------ | :------------------------------------------------------------ |
@@ -273,10 +273,14 @@ Topic 表达式的基本规则为 `[prefix]{schema}[middle][{table}][suffix]`，
 
 例如，对于 `matcher = ['test.*'], topic = {schema}_{table}` 这样的 dispatchers 配置，DDL 事件分发情况如下：
 
-- 若 DDL 事件中涉及单张表，则将 DDL 事件原样发送到相应的 topic 中。
+- 若 DDL 事件中涉及单张表，则将该 DDL 事件发送到相应的 topic 中。
     - 对于 DDL 事件 `drop table test.table1`，该事件会被发送到名为 `test_table1` 的 topic 中。
 - 若 DDL 事件中涉及多张表（`rename table` / `drop table` / `drop view` 都可能涉及多张表），则将单个 DDL 事件拆分为多个发送到相应的 topic 中。
     - 对于 DDL 事件 `rename table test.table1 to test.table10, test.table2 to test.table20`，则将 `rename table test.table1 to test.table10` 的 DDL 事件发送到名为 `test_table1` 的 topic 中，将 `rename table test.table2 to test.table20` 的 DDL 事件发送到名为 `test.table2` 的 topic 中。
+
+DDL 消息中的 SQL 文本可能经过格式化或重建。在新架构中，单表 `ALTER TABLE ... RENAME` 语句会被改写为带完整库表名的 `RENAME TABLE` 语句。新架构拆分多表 `RENAME TABLE` 语句后，每条 SQL 语句都以分号结尾。消费者解析时需支持这些 SQL 形式。
+
+多表 Rename 拆分后不保证上游原始 DDL 语句的原子性。互换表名时，消费者需按正确顺序处理所有相关的重命名步骤。详情参见 [Rename table 类型的 DDL 注意事项](/ticdc/ticdc-ddl.md#rename-table-类型的-ddl-注意事项) 和 [DDL SQL 文本的处理](/ticdc/ticdc-ddl.md#ddl-sql-文本的处理)。
 
 ### Partition 分发器
 
@@ -354,7 +358,7 @@ column-selectors = [
 
 ## 横向扩展大单表的负载到多个 TiCDC 节点
 
-该功能可以按照大单表的数据量和每分钟的修改行数将表的同步范围切分为多个，并使各个范围之间所同步的数据量和修改行数基本相同。该功能将这些范围分布到多个 TiCDC 节点进行同步，使得多个 TiCDC 节点可以同时同步大单表。该功能可以解决以下两个问题：
+该功能可以将大单表的同步范围切分为多个，并分发到多个 TiCDC 节点并行同步。启用该功能后，TiCDC 可以根据表的 Region 数量拆分同步范围；当 `write-key-threshold` 大于 `0` 时，也可以根据写入流量拆分同步范围。在 TiCDC 老架构中，`write-key-threshold` 使用上游 PD Region 的 `written_keys` 统计信息；在 TiCDC 新架构中，`write-key-threshold` 使用 Sink DML event 的每秒字节数。该功能可以解决以下两个问题：
 
 - 单个 TiCDC 节点不能及时同步大单表。
 - TiCDC 节点之间资源（CPU、内存等）消耗不均匀。
@@ -371,14 +375,16 @@ column-selectors = [
 enable-table-across-nodes = true
 # 打开该功能后，该功能只对 Region 个数大于 `region-threshold` 值的表生效。对于 TiCDC 新架构，该参数默认值为 `10000`；对于 TiCDC 老架构，该参数默认值为 `100000`。
 region-threshold = 10000
-# 打开该功能后，该功能会对每分钟修改行数大于 `write-key-threshold` 值的表生效。
+# 打开该功能后，该功能会对写入流量大于 `write-key-threshold` 值的表生效。
 # 注意：
-# * 该参数默认值为 0，代表该功能默认不会按表的修改行数来切分表的同步范围。
-# * 你可以根据集群负载来配置该参数，如 30000，代表当表每分钟的更新行数超过 30000 时，该功能将会切分表的同步范围。
+# * 该参数默认值为 0，表示默认关闭按流量切分表同步范围的模式。
+# * 在 TiCDC 老架构中，`write-key-threshold` 使用上游 PD Region 的 `written_keys` 统计信息。
+# * 在 TiCDC 新架构中，`write-key-threshold` 的单位是 Sink DML event 的每秒字节数。如果设置了大于 0 且小于 10485760（10 MiB）的值，TiCDC 会自动将其调整为 10485760，因此不要直接沿用老架构中的取值。
+# * 在 TiCDC 新架构中，10485760（10 MiB）是不需要再被自动调整的最小正值。
 # * 当 `region-threshold` 和 `write-key-threshold` 同时配置时，
-#   TiCDC 将优先检查修改行数是否大于 `write-key-threshold`，
+#   TiCDC 将优先检查写入流量是否大于 `write-key-threshold`，
 #   如果不超过，则再检查 Region 个数是否大于 `region-threshold`。
-write-key-threshold = 30000
+write-key-threshold = 10485760
 ```
 
 一个表包含的 Region 个数可用如下 SQL 查询：

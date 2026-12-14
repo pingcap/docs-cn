@@ -24,7 +24,6 @@
 ## 运维管理
 
 - [HAProxy 最佳实践](/best-practices/haproxy-best-practices.md)
-- [只读存储节点最佳实践](/best-practices/readonly-nodes.md)
 - [Grafana 监控最佳实践](/best-practices/grafana-monitor-best-practices.md)
 
 ## 性能调优

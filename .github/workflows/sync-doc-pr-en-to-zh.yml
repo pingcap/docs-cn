@@ -14,36 +14,44 @@ on:
         type: string
         default: ''
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 env:
   PRODUCT: TiDB
 
 jobs:
+  authorize:
+    uses: ./.github/workflows/authorize-privileged-workflow.yml
+    permissions:
+      actions: read
+
   sync-docs:
-    runs-on: ubuntu-latest
-    if: contains(fromJson('["hfxsd","likidu","lilin90","Oreoxmt","qiancai"]'), github.actor)
+    needs: authorize
+    # A partial rerun can reuse a successful gate from an earlier attempt.
+    if: needs.authorize.outputs.attempt == github.run_attempt
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
 
     steps:
       - name: Checkout current repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           persist-credentials: false
           fetch-depth: 0
 
       - name: Checkout ai-markdown-translator repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: "qiancai/ai-markdown-translator"
-          ref: "main"
+          ref: "1820d8fb8d76aaccb0c4cdeea2785987e14439a9" # main
           path: "ai-markdown-translator"
           persist-credentials: false
 
       - name: Checkout docs repository glossary
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: "pingcap/docs"
           ref: "master"
@@ -52,12 +60,18 @@ jobs:
           fetch-depth: 1
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
-          python-version: '3.9'
+          python-version: '3.9.25'
+          cache: pip
+          cache-dependency-path: scripts/ai-translator-requirements.lock
 
       - name: Install dependencies
-        run: pip install -r ai-markdown-translator/scripts/requirements.txt
+        run: >-
+          python -m pip install
+          --require-hashes
+          --only-binary=:all:
+          -r scripts/ai-translator-requirements.lock
 
       - name: Extract PR information
         id: extract_info
