@@ -178,6 +178,42 @@ Query OK, 0 rows affected (0.28 sec)
 5 rows in set (0.00 sec)
 ```
 
+### Skip Scan
+
+当 `GROUP BY` 的分组列对应索引键最左侧的若干完整列时，TiDB 可以使用 Skip Scan 跳过每组中不需要读取的键。每组包含较多行时，Skip Scan 可以减少扫描的数据量。
+
+使用 Skip Scan 需要开启 [`tidb_opt_enable_skip_scan`](/system-variables.md#tidb_opt_enable_skip_scan)，并启用 `ONLY_FULL_GROUP_BY` SQL 模式。TiDB 需要有可用的分组列统计信息，扫描路径需要是无过滤条件的有序 TiKV 全扫描，通过覆盖二级索引或聚簇主键读取数据。对非分组列计算 `MIN()` 或 `MAX()` 时，目标列需要紧跟在索引的分组前缀之后，且同一查询只能对该列使用其中一种聚合函数。
+
+下面以索引 `idx_gn(g, n)` 为例，按 `g` 分组并计算每组的最小 `n` 值。使用 [`SKIP_SCAN`](/optimizer-hints.md#skip_scant1_name-idx_name) Hint 指定索引：
+
+{{< copyable "sql" >}}
+
+```sql
+CREATE TABLE t_skip_scan (g INT, n INT, KEY idx_gn(g, n));
+INSERT INTO t_skip_scan
+WITH RECURSIVE seq(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM seq WHERE n < 119)
+SELECT n % 3, n FROM seq;
+ANALYZE TABLE t_skip_scan;
+
+SET SESSION sql_mode = 'ONLY_FULL_GROUP_BY';
+SET SESSION tidb_opt_enable_skip_scan = ON;
+
+EXPLAIN FORMAT = 'brief'
+SELECT /*+ SKIP_SCAN(s, idx_gn) */ g, MIN(n) FROM t_skip_scan AS s GROUP BY g;
+```
+
+执行计划中的扫描行如下：
+
+```sql
++-----------------+---------+-----------+-----------------------------+--------------------------------------------------------+
+| id              | estRows | task      | access object               | operator info                                          |
++-----------------+---------+-----------+-----------------------------+--------------------------------------------------------+
+| └─IndexFullScan | 3.00    | cop[tikv] | table:s, index:idx_gn(g, n) | keep order:true, skip scan:true, prefix column count:1 |
++-----------------+---------+-----------+-----------------------------+--------------------------------------------------------+
+```
+
+`operator info` 列中的 `skip scan:true` 表示使用了 Skip Scan，`prefix column count:1` 表示分组前缀包含一列。如果 TiDB 通过聚簇主键执行 Skip Scan，同样的标记会出现在 `TableFullScan` 算子的 `operator info` 列中。
+
 ## 多维度数据聚合 ROLLUP
 
 自 v7.4.0 起，TiDB 的 `GROUP BY` 子句支持 `WITH ROLLUP` 修饰符。
