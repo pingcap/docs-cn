@@ -189,6 +189,7 @@ Query OK, 0 rows affected (0.28 sec)
 {{< copyable "sql" >}}
 
 ```sql
+USE test;
 CREATE TABLE t_skip_scan (g INT, n INT, KEY idx_gn(g, n));
 INSERT INTO t_skip_scan
 WITH RECURSIVE seq(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM seq WHERE n < 119)
@@ -202,15 +203,21 @@ EXPLAIN FORMAT = 'brief'
 SELECT /*+ SKIP_SCAN(s, idx_gn) */ g, MIN(n) FROM t_skip_scan AS s GROUP BY g;
 ```
 
-执行计划中的扫描行如下：
+完整执行计划如下。
 
 ```sql
-+-----------------+---------+-----------+-----------------------------+--------------------------------------------------------+
-| id              | estRows | task      | access object               | operator info                                          |
-+-----------------+---------+-----------+-----------------------------+--------------------------------------------------------+
-| └─IndexFullScan | 3.00    | cop[tikv] | table:s, index:idx_gn(g, n) | keep order:true, skip scan:true, prefix column count:1 |
-+-----------------+---------+-----------+-----------------------------+--------------------------------------------------------+
++-----------------------+---------+-----------+-----------------------------+---------------------------------------------------------------------------------------------------------------------+
+| id                    | estRows | task      | access object               | operator info                                                                                                       |
++-----------------------+---------+-----------+-----------------------------+---------------------------------------------------------------------------------------------------------------------+
+| Projection            | 3.00    | root      |                             | test.t_skip_scan.g, Column#5                                                                                        |
+| └─StreamAgg           | 3.00    | root      |                             | group by:test.t_skip_scan.g, funcs:min(Column#10)->Column#5, funcs:firstrow(test.t_skip_scan.g)->test.t_skip_scan.g |
+|   └─IndexReader       | 3.00    | root      |                             | index:StreamAgg                                                                                                     |
+|     └─StreamAgg       | 3.00    | cop[tikv] |                             | group by:test.t_skip_scan.g, funcs:min(test.t_skip_scan.n)->Column#10                                               |
+|       └─IndexFullScan | 3.00    | cop[tikv] | table:s, index:idx_gn(g, n) | keep order:true, skip scan:true, prefix column count:1                                                              |
++-----------------------+---------+-----------+-----------------------------+---------------------------------------------------------------------------------------------------------------------+
 ```
+
+TiKV 上的 `IndexFullScan` 按分组前缀跳读，TiKV 上的 `StreamAgg` 对扫描结果做部分聚合。`IndexReader` 将部分聚合结果返回 TiDB，TiDB 上的 `StreamAgg` 再合并各 Region 的结果，得到每组的 `MIN(n)`。
 
 `operator info` 列中的 `skip scan:true` 表示使用了 Skip Scan，`prefix column count:1` 表示分组前缀包含一列。如果 TiDB 通过聚簇主键执行 Skip Scan，同样的标记会出现在 `TableFullScan` 算子的 `operator info` 列中。
 
