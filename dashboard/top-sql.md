@@ -9,12 +9,12 @@ summary: 使用 Top SQL 找到消耗 CPU、网络和逻辑 I/O 资源较多的�
 
 - 开启 Top SQL 后，该功能会持续采集现有 TiDB 和 TiKV 节点的 CPU 负载数据，并最多保留 30 天。
 - 从 v8.5.7 和 v9.0.0 起，你还可以在 Top SQL 设置中开启 **TiKV 网络 IO 采集（多维度）**，以进一步查看指定 TiKV 节点的 `Network Bytes`、`Logical IO Bytes` 等指标，并按 `By Query`、`By Table`、`By DB` 或 `By Region` 维度进行聚合分析。
-- 从 v8.5.9 起，开启 TiKV 网络 IO 采集后，你还可以进一步开启 **TiKV 详细 IO 维度**，分别分析逻辑读、逻辑写和 Read IOPS 热点。
+- 从 v8.5.9 起，开启 **TiKV 网络 IO 采集（多维度）** 后，你还可以进一步开启 **TiKV 详细 IO 维度**，分别分析逻辑读、逻辑写和 Read IOPS 热点。
 
 Top SQL 具有以下功能：
 
 * 支持通过图表和表格展示当前时间范围内资源消耗最高的 Top `5`、`20` 或 `100` 类 SQL 查询，其余记录自动汇总为 `Others`。
-* 支持按 CPU 耗时和网络字节数排序查看资源消耗热点。选择 TiKV 节点时，还支持按逻辑 I/O 字节数排序；开启 TiKV 详细 I/O 维度后，`Order By Logical IO` 会替换为 `Order By Logical Read`、`Order By Logical Write` 和 `Order By Read IOPS`。
+* 支持按 CPU 耗时和网络字节数排序查看资源消耗热点。选择 TiKV 节点时，还支持按逻辑 I/O 字节数排序。开启 **TiKV 详细 IO 维度** 后，`Order By Logical IO` 会替换为 `Order By Logical Read`、`Order By Logical Write` 和 `Order By Read IOPS`。
 * 支持按 Query 查看 SQL 及其执行计划详情；选择 TiKV 节点时，还支持按 `By Table`、`By DB` 和 `By Region` 进行聚合分析。
 * 支持框选图表缩放时间范围、手动刷新、自动刷新以及导出 CSV。
 * 支持统计所有正在执行、尚未执行完毕的 SQL 语句。
@@ -75,7 +75,7 @@ SET GLOBAL tidb_enable_top_sql = 1;
 
 右侧**设置** (Settings) 面板中会显示 **启用功能** (Enable Feature) 和 **开启 TiKV 网络 IO 采集（多维度）** (Enable TiKV Network IO collection (multi-dimensional)) 开关。
 
-**开启 TiKV 网络 IO 采集（多维度）**会增加一定的存储和查询开销。开启后，系统会将配置下发到当前所有 TiKV 节点；数据展示可能同样存在约 1 分钟延迟。如果部分 TiKV 节点未成功开启该功能，页面会给出告警提示，此时新数据可能不完整。
+**开启 TiKV 网络 IO 采集（多维度）** 会增加一定的存储和查询开销。开启后，系统会将配置下发到当前所有 TiKV 节点；数据展示可能同样存在约 1 分钟延迟。如果部分 TiKV 节点未成功开启该功能，页面会给出告警提示，此时新数据可能不完整。
 
 对于后续新扩容的 TiKV 节点，这个开关不会自动生效。你需要在 Top SQL 设置面板中将 **开启 TiKV 网络 IO 采集（多维度）** 开关设置为全开并保存，使配置重新下发到所有 TiKV 节点。如果你希望新增的 TiKV 节点自动开启该功能，可以在 TiUP 集群拓扑文件的 `server_configs.tikv` 下增加以下配置，并通过 TiUP 重新下发 TiKV 配置：
 
@@ -212,6 +212,8 @@ SET GLOBAL tidb_enable_top_sql = 0;
 
 如果你希望继续使用 `Order By Network`、`Order By Logical IO` 和 `By Region`，但停止采集 RocksDB block-read 次数，可以关闭 **开启 TiKV 详细 IO 维度** 开关并保存。关闭后，逻辑读、逻辑写字节数仍会分别采集和上报，但逻辑 I/O 维度的 Top N 筛选恢复为按读写合计值进行；`Order By Logical Read`、`Order By Logical Write` 和 `Order By Read IOPS` 不再显示，排序选项恢复为合并的 `Order By Logical IO`。
 
+在 TiDB Dashboard 中关闭该开关不会更新 TiUP 保存的集群配置。如果你已在 TiUP 中开启详细 I/O 维度，请执行 `tiup cluster edit-config <cluster-name>`，将 `server_configs.tikv` 下的 `resource-metering.enable-detailed-io-collection` 改为 `false`。否则，后续扩容的 TiKV 节点可能会自动开启详细 I/O 维度，通过 TiUP 重新加载配置或升级集群也可能在现有节点上重新开启该功能。
+
 ## 常见问题
 
 **1. 界面上提示“集群中未启动必要组件 NgMonitoring”无法启用功能**
@@ -254,7 +256,8 @@ Top SQL 图表纵坐标表示当前排序维度下的资源消耗大小。
 TiDB 节点也支持 `Order By Network`，且不依赖 TiKV 网络 IO 采集。对于 TiKV 节点，这些视图的新数据依赖 TiKV 网络 IO 采集（多维度）。请确认以下事项：
 
 - 你当前选择的是 TiKV 节点。
-- Top SQL 设置面板中的**开启 TiKV 网络 IO 采集（多维度）**已经打开。
+- Top SQL 设置面板中的 **开启 TiKV 网络 IO 采集（多维度）** 开关已打开。
 - 集群中的相关 TiKV 节点都已成功开启该配置；如果只有部分节点开启，Top SQL 页面会提示新数据可能不完整。
 - 要查看 `Order By Logical Read`、`Order By Logical Write` 和 `Order By Read IOPS`，还需要确保**开启 TiKV 详细 IO 维度**已打开，并且所有 TiKV 节点均支持并开启 `resource-metering.enable-detailed-io-collection`。
-- 如果是新扩容的 TiKV 节点，需要在 Top SQL 设置面板中将 **开启 TiKV 网络 IO 采集（多维度）** 开关设置为全开；如需详细 I/O 维度，还需将 **开启 TiKV 详细 IO 维度** 开关重新打开，然后保存，使配置下发到所有 TiKV 节点。如果希望后续扩容节点自动生效，请通过 `tiup cluster edit-config <cluster-name>` 在 TiUP 保存的集群配置的 `server_configs.tikv` 下同时开启 `resource-metering.enable-network-io-collection` 和 `resource-metering.enable-detailed-io-collection`。
+- 如果已扩容 TiKV 节点，请在 Top SQL 设置面板中将 **开启 TiKV 网络 IO 采集（多维度）** 开关设置为全开。如需详细 I/O 维度，还需重新打开 **开启 TiKV 详细 IO 维度** 开关。保存设置，将配置下发到所有 TiKV 节点。
+- 如需为后续扩容的 TiKV 节点自动开启网络 I/O 采集，请执行 `tiup cluster edit-config <cluster-name>`，将 `server_configs.tikv` 下的 `resource-metering.enable-network-io-collection` 设为 `true`。仅在需要详细 I/O 维度时，才将 `resource-metering.enable-detailed-io-collection` 也设为 `true`。
