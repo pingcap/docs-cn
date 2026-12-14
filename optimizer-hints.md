@@ -429,7 +429,7 @@ SELECT /*+ IGNORE_INDEX(t1, idx1, idx2) */ * FROM t t1;
 
 使用聚簇主键时，索引名为 `PRIMARY`。如果查询为表指定了别名，Hint 中应使用表的别名。
 
-如果指定的索引无法用于 Skip Scan，优化器会选择其他可用的执行计划。如果 Hint 产生警告，可以在执行 `EXPLAIN` 后使用 `SHOW WARNINGS` 查看原因。适用条件和示例见 [Skip Scan](/explain-aggregation.md#skip-scan)。
+如果指定的索引无法用于 Skip Scan，优化器会选择其他可用的执行计划。如果 Hint 产生警告，可以在执行 `EXPLAIN` 后使用 `SHOW WARNINGS` 查看原因。具体使用说明见 [Skip Scan](/skip-scan.md)。
 
 ### NO_SKIP_SCAN([t1_name [, idx1_name, idx2_name ...]])
 
@@ -439,7 +439,7 @@ SELECT /*+ IGNORE_INDEX(t1, idx1, idx2) */ * FROM t t1;
 - `NO_SKIP_SCAN(t1_name)` 对指定表的所有索引禁用 Skip Scan。
 - `NO_SKIP_SCAN(t1_name, idx1_name, idx2_name ...)` 仅对指定表中列出的索引禁用 Skip Scan。
 
-以下示例对表 `t_skip_scan` 的索引 `idx_gn` 禁用 Skip Scan。示例中的表和索引见 [Skip Scan](/explain-aggregation.md#skip-scan)。
+运行以下查询前，请先完成 [Skip Scan 执行计划示例](/explain-aggregation.md#skip-scan) 中的数据准备、统计信息收集和会话设置。该查询对表 `t_skip_scan` 的索引 `idx_gn` 禁用 Skip Scan。
 
 {{< copyable "sql" >}}
 
@@ -450,7 +450,9 @@ FROM t_skip_scan GROUP BY g;
 
 > **注意：**
 >
-> 如果同一个查询块内的 `SKIP_SCAN` 和 `NO_SKIP_SCAN` 冲突，TiDB 会返回警告，并忽略该查询块内的这两类 Hint。无参数的 `NO_SKIP_SCAN()` 仍会对整条语句禁用 Skip Scan。
+> 如果同一个查询块内的 `SKIP_SCAN` 和 `NO_SKIP_SCAN` 冲突，TiDB 会返回警告，并忽略该查询块内的这两类 Hint。
+
+具体使用说明见 [Skip Scan](/skip-scan.md)。
 
 ### ORDER_INDEX(t1_name, idx1_name [, idx2_name ...])
 

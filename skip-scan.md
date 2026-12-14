@@ -23,7 +23,7 @@ Skip Scan 是 TiDB 针对有序扫描的一项优化。对于符合条件的 `GR
 
 普通索引扫描依次读取扫描范围内的每个键，再按 `g` 聚合。左侧按索引顺序列出键，`...` 表示图中省略、实际仍会逐个读取的组内键。
 
-```
+```text
 Index entries (g, n)         Full index scan for MIN(n)
 
 +-----+-----+                Start
@@ -49,7 +49,7 @@ Index entries (g, n)         Full index scan for MIN(n)
 
 Skip Scan 读取当前分组的第一个键，取得该组的最小 `n`，然后跳到下一组。右侧的左箭头指向被读取的键，向下的箭头标出扫描游标在各组之间的跳转。
 
-```
+```text
 Index entries (g, n)         Skip Scan for MIN(n)
 
 +-----+-----+                Start
@@ -100,12 +100,16 @@ ANALYZE TABLE t_skip_scan;
 
 ### 第 2 步 开启 Skip Scan
 
-在示例会话中启用 `ONLY_FULL_GROUP_BY` SQL 模式，并**将 `tidb_opt_enable_skip_scan` 设置为 `ON`**。`SHOW SESSION VARIABLES` 返回的值为 `ON` 时，优化器会为符合条件的查询考虑 Skip Scan。 [系统变量](/system-variables.md#tidb_opt_enable_skip_scan)
+如果当前会话尚未启用 `ONLY_FULL_GROUP_BY`，以下语句会添加该模式并保留已启用的其他 SQL 模式。然后**将 `tidb_opt_enable_skip_scan` 设置为 `ON`**。`SHOW SESSION VARIABLES` 返回的值为 `ON` 时，优化器会为符合条件的查询考虑 Skip Scan。 [系统变量](/system-variables.md#tidb_opt_enable_skip_scan)
 
 {{< copyable "sql" >}}
 
 ```sql
-SET SESSION sql_mode = 'ONLY_FULL_GROUP_BY';
+SET SESSION sql_mode = IF(
+    FIND_IN_SET('ONLY_FULL_GROUP_BY', @@SESSION.sql_mode) = 0,
+    CONCAT_WS(',', NULLIF(@@SESSION.sql_mode, ''), 'ONLY_FULL_GROUP_BY'),
+    @@SESSION.sql_mode
+);
 SET SESSION tidb_opt_enable_skip_scan = ON;
 SHOW SESSION VARIABLES LIKE 'tidb_opt_enable_skip_scan';
 ```
