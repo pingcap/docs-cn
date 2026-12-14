@@ -132,7 +132,7 @@ tiup dumpling -u root -P 4000 -h 127.0.0.1 -o /tmp/test --filetype parquet -t 8 
 
 在上述命令中：
 
-- Dumpling 将表数据导出为 Parquet 文件，同时仍将表结构导出为 SQL 文件。要导入导出的文件，请使用 v8.5 系列中 v8.5.9 及以上版本，或 v9.0.0 及以上版本的 [TiDB Lightning](/tidb-lightning/tidb-lightning-overview.md)。更早版本无法正确识别默认的压缩 Parquet 文件名。
+- Dumpling 将表数据导出为 Parquet 文件，同时仍将表结构导出为 SQL 文件。要导入这些导出的文件，请使用 v8.5 系列中 v8.5.9 及以上版本，或 v9.0.0 及以上版本的 [TiDB Lightning](/tidb-lightning/tidb-lightning-overview.md)。之前的 TiDB Lightning 版本无法正确识别默认的压缩 Parquet 文件名。
 - 你可以使用 `--parquet-compress` 选项指定 Parquet 文件的压缩算法。支持 `no-compression`、`snappy`、`gzip` 和 `zstd`。默认值为 `snappy`。启用压缩后，文件名中会包含压缩后缀。例如，使用 Snappy 压缩的文件名为 `test.t1.000000000.snappy.parquet`。
 - 你可以使用 `--parquet-page-size` 选项设置 Parquet 文件的目标数据页大小。默认值为 `1MiB`。
 - 你可以使用 `--parquet-row-group-size` 选项设置行组的刷新阈值。当行组中已缓存数据的内存占用统计值（字节数）达到或超过该阈值时，Dumpling 会将缓存的数据写入 Parquet 文件。默认值为 `120MiB`。
