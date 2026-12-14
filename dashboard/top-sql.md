@@ -14,7 +14,7 @@ summary: 使用 Top SQL 找到消耗 CPU、网络和逻辑 I/O 资源较多的�
 Top SQL 具有以下功能：
 
 * 支持通过图表和表格展示当前时间范围内资源消耗最高的 Top `5`、`20` 或 `100` 类 SQL 查询，其余记录自动汇总为 `Others`。
-* 支持按 CPU 耗时、网络字节数排序查看资源消耗热点；选择 TiKV 节点时，未开启 TiKV 详细 I/O 维度可按逻辑 I/O 字节数排序，开启后则替换为按逻辑读字节数、逻辑写字节数或 Read IOPS 排序。
+* 支持按 CPU 耗时和网络字节数排序查看资源消耗热点。选择 TiKV 节点时，还支持按逻辑 I/O 字节数排序；开启 TiKV 详细 I/O 维度后，`Order By Logical IO` 会替换为 `Order By Logical Read`、`Order By Logical Write` 和 `Order By Read IOPS`。
 * 支持按 Query 查看 SQL 及其执行计划详情；选择 TiKV 节点时，还支持按 `By Table`、`By DB` 和 `By Region` 进行聚合分析。
 * 支持框选图表缩放时间范围、手动刷新、自动刷新以及导出 CSV。
 * 支持统计所有正在执行、尚未执行完毕的 SQL 语句。
@@ -105,7 +105,16 @@ server_configs:
 
 开启详细 I/O 维度会增加上报数据量和存储开销。数据展示可能存在约 1 分钟延迟。
 
-对于后续新扩容的 TiKV 节点，详细 I/O 配置不会自动生效。如果希望新增节点自动开启网络 I/O 采集和详细 I/O 维度，请在前述 TiUP 集群拓扑文件的 `server_configs.tikv` 下同时增加 `resource-metering.enable-network-io-collection: true` 和 `resource-metering.enable-detailed-io-collection: true`。
+对于后续新扩容的 TiKV 节点，详细 I/O 配置不会自动生效。如果希望后续通过 TiUP 扩容的 TiKV 节点自动开启网络 I/O 采集和详细 I/O 维度，请执行 `tiup cluster edit-config <cluster-name>`，在 TiUP 保存的集群配置中设置：
+
+```yaml
+server_configs:
+  tikv:
+    resource-metering.enable-network-io-collection: true
+    resource-metering.enable-detailed-io-collection: true
+```
+
+如果还需要将配置应用到现有 TiKV 节点，可以执行 `tiup cluster reload <cluster-name> -R tikv`。该操作会滚动重启 TiKV 节点。详情请参见[修改配置参数](/maintain-tidb-using-tiup.md#修改配置参数)。
 
 ## 使用 Top SQL
 
@@ -240,12 +249,12 @@ Top SQL 图表纵坐标表示当前排序维度下的资源消耗大小。
 
 会。TiDB Dashboard 会统计 Top SQL 开启后所有正在运行或已经执行完成的 SQL 的资源消耗，因此尚未执行完毕的 SQL 也会被统计在内。
 
-**8. 为什么看不到 CPU 以外的排序维度或 `By Region` 的新数据？**
+**8. 为什么 TiKV 节点上 CPU 以外的排序维度或 `By Region` 没有新数据？**
 
-这些视图依赖 TiKV 网络 IO 采集（多维度）。请确认以下事项：
+TiDB 节点也支持 `Order By Network`，且不依赖 TiKV 网络 IO 采集。对于 TiKV 节点，这些视图的新数据依赖 TiKV 网络 IO 采集（多维度）。请确认以下事项：
 
 - 你当前选择的是 TiKV 节点。
 - Top SQL 设置面板中的**开启 TiKV 网络 IO 采集（多维度）**已经打开。
 - 集群中的相关 TiKV 节点都已成功开启该配置；如果只有部分节点开启，Top SQL 页面会提示新数据可能不完整。
 - 要查看 `Order By Logical Read`、`Order By Logical Write` 和 `Order By Read IOPS`，还需要确保**开启 TiKV 详细 IO 维度**已打开，并且所有 TiKV 节点均支持并开启 `resource-metering.enable-detailed-io-collection`。
-- 如果是新扩容的 TiKV 节点，需要重新在 Top SQL 设置面板中保存相应开关，使配置下发到所有 TiKV 节点；如果希望后续扩容节点自动生效，请在 TiUP 的 TiKV 默认配置中同时开启 `resource-metering.enable-network-io-collection` 和 `resource-metering.enable-detailed-io-collection`。
+- 如果是新扩容的 TiKV 节点，需要在 Top SQL 设置面板中将 **开启 TiKV 网络 IO 采集（多维度）** 开关设置为全开；如需详细 I/O 维度，还需将 **开启 TiKV 详细 IO 维度** 开关重新打开，然后保存，使配置下发到所有 TiKV 节点。如果希望后续扩容节点自动生效，请通过 `tiup cluster edit-config <cluster-name>` 在 TiUP 保存的集群配置的 `server_configs.tikv` 下同时开启 `resource-metering.enable-network-io-collection` 和 `resource-metering.enable-detailed-io-collection`。
