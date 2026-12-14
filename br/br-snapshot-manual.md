@@ -291,38 +291,41 @@ tiup br restore full \
 
 - 两条库级规则指定了相同的源库，或两条表级规则指定了相同的源表。
 - 两条库级规则指定了相同的目标库，或两条表级规则指定了相同的目标表。
-- 多个源对象被路由到同一个目标对象。
+- 多个源对象映射到同一个目标对象。
+- 源对象与目标对象相同，例如 `--rename 'test:test'`。
+- 重命名规则没有匹配任何待恢复的库表，例如源表不在备份中，或已被 `--filter` 排除。
 
-注意，多个恢复任务同时写入同一个目标库时，恢复 registry 会将其视为冲突，需要串行执行。
+如果多个恢复任务需要写入同一个目标库，BR 会将同时运行的任务视为冲突。请等待前一个恢复任务完成后，再启动下一个恢复任务。
 
-以下示例把 `rename_source` 库整体恢复到 `restored_schema` 库，但其中的 `orders` 表单独恢复到 `archive.orders_backup`：
+使用 `--rename` 时，必须设置 `--with-sys-table=false` 跳过系统表恢复。`--rename` 只修改目标库表名，不过滤数据。如果需要只恢复部分库表，请配合 `--filter` 使用。
+
+以下示例只恢复 `rename_source` 库。库级规则将该库中的表恢复到 `restored_schema` 库，表级规则则优先将 `rename_source.orders` 恢复为 `archive.orders_backup`：
 
 ```shell
 tiup br restore full \
     --pd "${PD_IP}:2379" \
+    --with-sys-table=false \
+    --filter 'rename_source.*' \
     --rename 'rename_source:restored_schema' \
     --rename 'rename_source.orders:archive.orders_backup' \
     --storage "s3://${backup_collection_addr}/snapshot-${date}?access-key=${access-key}&secret-access-key=${secret-access-key}" \
     --log-file restorefull.log
 ```
 
-恢复完成后，目标集群中会存在 `restored_schema` 库和 `archive.orders_backup` 表，不会创建原来的 `rename_source` 库和 `table_source.orders` 表。
-
-`--rename` 只改变目标库表名，不过滤数据。如果需要只恢复部分库表，请配合 `--filter` 使用。
+恢复完成后，`rename_source.orders` 会恢复为 `archive.orders_backup`，而不是 `restored_schema.orders`。该命令不会新建原来的 `rename_source` 库或 `rename_source.orders` 表。
 
 `--rename` 的使用限制如下：
 
-- 不支持 `br restore raw` 和 `br restore txn`。
-- 不支持增量快照恢复，即增量备份的数据无法通过 `--rename` 恢复到不同名的库表。
-- 使用 `--rename` 时，待恢复对象中不能包含视图。BR 不会改写视图定义或外键引用；如果待恢复表的外键所引用的库或表被重命名，恢复会报错。仅重命名外键子表、且其引用对象不变的情况不受此限制。
+- 不支持 `br restore raw`、`br restore txn` 和基于 EBS 快照的恢复。
+- 不支持增量快照恢复，详情参见[增量备份与恢复](/br/br-incremental-guide.md#使用限制)。
+- 待恢复对象不能包含视图。BR 不会改写视图定义或外键引用。如果待恢复表的外键所引用的库或表被重命名，恢复会报错。仅重命名外键子表、且其引用对象不变的情况不受此限制。
 - 不能与 `--no-schema` 同时使用。
-- 必须设置 `--with-sys-table=false`，跳过系统表恢复。不支持重命名系统库、BR 临时系统库或 checkpoint 库中的对象，也不能将这些库作为重命名目标。
+- 不能重命名系统库、BR 临时系统库或 checkpoint 库中的对象，也不能将这些库作为重命名目标。
 
 > **注意：**
 >
-> - 目标库表不能已存在数据，否则恢复会因为冲突而失败。
-> - 通过 `--rename` 新建的库，即使恢复过程中该库下的表都被路由到其他库，该库仍会保留。
-> - 增量备份的恢复不支持 `--rename`，详情参见[增量备份与恢复](/br/br-incremental-guide.md#使用限制)。
+> - 首次恢复时可以复用已有的目标库，但目标表必须不存在。即使已有目标表为空，也会因表冲突而恢复失败。
+> - 即使通过 `--rename` 新建的库中的表都被映射到其他库，新建的库也会保留。
 
 ### 恢复系统表中存储的执行计划绑定信息
 

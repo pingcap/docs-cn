@@ -148,20 +148,24 @@ tiup br restore full \
 
 **恢复到不同的库表名（实验特性）**
 
-从 TiDB v8.5.9 和 v9.0.0 开始，你可以使用 `--rename` 在恢复时修改目标库表名，例如把整个 `test` 库恢复到 `test_restore` 库：
+从 TiDB v8.5.9 和 v9.0.0 开始，你可以使用 `--rename` 在恢复时修改目标库表名。使用该参数时，必须设置 `--with-sys-table=false` 跳过系统表恢复。以下示例只恢复 `test` 库，并将其恢复到 `test_restore` 库：
 
 ```shell
 tiup br restore full \
 --pd "${PD_IP}:2379" \
+--with-sys-table=false \
+--filter 'test.*' \
 --rename 'test:test_restore' \
 --storage "s3://backup-101/snapshot-202209081330?access-key=${access-key}&secret-access-key=${secret-access-key}"
 ```
 
-也可以只把其中一张表改名，例如把 `test.usertable` 恢复到 `test.usertable_restore`：
+也可以只恢复一张表并修改表名，例如把 `test.usertable` 恢复为 `test.usertable_restore`：
 
 ```shell
 tiup br restore full \
 --pd "${PD_IP}:2379" \
+--with-sys-table=false \
+--filter 'test.usertable' \
 --rename 'test.usertable:test.usertable_restore' \
 --storage "s3://backup-101/snapshot-202209081330?access-key=${access-key}&secret-access-key=${secret-access-key}"
 ```
