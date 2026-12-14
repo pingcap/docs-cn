@@ -135,7 +135,7 @@ tiup dumpling -u root -P 4000 -h 127.0.0.1 -o /tmp/test --filetype parquet -t 8 
 - Dumpling 将表数据导出为 Parquet 文件，同时仍将表结构导出为 SQL 文件。要导入导出的文件，请使用 v8.5 系列中 v8.5.9 及以上版本，或 v9.0.0 及以上版本的 [TiDB Lightning](/tidb-lightning/tidb-lightning-overview.md)。更早版本无法正确识别默认的压缩 Parquet 文件名。
 - 你可以使用 `--parquet-compress` 选项指定 Parquet 文件的压缩算法。支持 `no-compression`、`snappy`、`gzip` 和 `zstd`。默认值为 `snappy`。启用压缩后，文件名中会包含压缩后缀。例如，使用 Snappy 压缩的文件名为 `test.t1.000000000.snappy.parquet`。
 - 你可以使用 `--parquet-page-size` 选项设置 Parquet 文件的目标数据页大小。默认值为 `1MiB`。
-- 你可以使用 `--parquet-row-group-size` 选项设置行组刷盘阈值，该值按已计入的内存字节数衡量。当缓冲行已计入的内存大小达到或超过该阈值时，Dumpling 会将其刷出。默认值为 `120MiB`。
+- 你可以使用 `--parquet-row-group-size` 选项设置行组的刷新阈值。当行组中已缓存数据的内存占用统计值（字节数）达到或超过该阈值时，Dumpling 会将缓存的数据写入 Parquet 文件。默认值为 `120MiB`。
 - Parquet 文件不支持 `--compress` 选项。要压缩 Parquet 文件，请改用 `--parquet-compress` 选项。
 
 ### 压缩导出的数据文件
@@ -145,7 +145,7 @@ tiup dumpling -u root -P 4000 -h 127.0.0.1 -o /tmp/test --filetype parquet -t 8 
 - 该选项只能压缩单个数据与表结构文件，无法直接压缩整个文件夹生成单个压缩集合包。
 - 该选项可以节省磁盘空间，但也会导致导出速度变慢，并增加 CPU 消耗。对导出速度要求较高的场景需慎用。
 - TiDB Lightning v6.5.0 及以上版本支持直接使用通过该选项压缩的 CSV 和 SQL 文件作为数据源导入，无需额外配置。
-- 该选项不适用于 Parquet 文件。要压缩 Parquet 文件，请改用 [`--parquet-compress`](#option-list-of-dumpling) 选项。
+- 该选项不适用于 Parquet 文件。要压缩 Parquet 文件，请改用 [`--parquet-compress`](#dumpling-主要选项表) 选项。
 
 > **注意：**
 >
@@ -413,7 +413,7 @@ SET GLOBAL tidb_gc_life_time = '10m';
 | -c 或 --compress | 压缩 Dumpling 导出的 CSV、SQL 数据与表结构文件为指定格式，支持 "gzip"、"snappy" 和 "zstd" 压缩算法。该选项不适用于 Parquet 文件。 | "" |
 | `--parquet-compress` | Parquet 文件的压缩算法。支持 `no-compression`、`snappy`、`gzip` 和 `zstd`。 | "snappy" |
 | `--parquet-page-size` | Parquet 文件的目标数据页大小。需指定单位，例如 `128B`、`64KiB`、`32MiB` 或 `1.5GiB`。 | `1MiB` |
-| `--parquet-row-group-size` | 行组刷盘阈值，按已计入的内存字节数衡量。需指定单位，例如 `128B`、`64KiB`、`32MiB` 或 `1.5GiB`。 | `120MiB` |
+| `--parquet-row-group-size` | 行组的刷新阈值。当行组中已缓存数据的内存占用统计值（字节数）达到或超过阈值时，Dumpling 会将缓存的数据写入 Parquet 文件。需指定单位，例如 `128B`、`64KiB`、`32MiB` 或 `1.5GiB`。 | `120MiB` |
 
 ## 输出文件名模板
 
