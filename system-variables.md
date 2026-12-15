@@ -5501,7 +5501,7 @@ Query OK, 0 rows affected, 1 warning (0.00 sec)
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
 - 类型：布尔型
 - 默认值：`OFF`
-- 这个变量用于控制是否将执行 SQL 的用户纳入 [statement summary tables](/statement-summary-tables.md) 的聚合维度。当该变量值为 `OFF` 时，不同用户执行的相同 SQL digest 会聚合到同一行，`SAMPLE_USER` 字段显示其中一个采样用户。当该变量值为 `ON` 时，不同用户执行的相同 SQL digest 会聚合为不同行，每行的 `SAMPLE_USER` 字段表示该行对应的执行用户。
+- 这个变量用于控制是否将执行 SQL 的用户纳入 [statement summary tables](/statement-summary-tables.md) 的聚合维度。当该变量值为 `OFF` 时，不同用户的执行记录只有在 SQL digest、执行计划摘要 (plan digest)、资源组等所有聚合维度均相同时，才会聚合到同一行，`SAMPLE_USER` 字段显示其中一个采样用户。当该变量值为 `ON` 时，不同用户执行的相同 SQL digest 会聚合为不同行，每行的 `SAMPLE_USER` 字段表示该行对应的执行用户。
 - 修改该变量值会清空当前内存中的 statement summary 数据，因为修改前后的数据使用了不同的聚合维度。已经持久化到磁盘的历史数据不受影响。
 - 开启该变量后，statement summary 记录数可能随同一 SQL digest 的不同执行用户数量增加，进而增加内存占用。
 
