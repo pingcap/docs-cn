@@ -274,7 +274,7 @@ spec:
         /cdc cli changefeed pause --server=http://127.0.0.1:8301 --changefeed-id <changefeed-name>
         ```
 
-    2. 修改集群配置文件中 TiCDC 组件的镜像版本为新架构版本。
+    2. 修改集群配置文件中 TiCDC 组件的镜像版本为新架构版本，并设置 `newarch = true`。
 
         ```shell
         kubectl edit tc ${cluster_name} -n ${namespace}
@@ -286,6 +286,8 @@ spec:
             baseImage: pingcap/ticdc
             version: v{{{ .ticdc-version }}}
             replicas: 3
+            config:
+              newarch = true
         ```
 
         ```shell
