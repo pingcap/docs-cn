@@ -5494,7 +5494,7 @@ Query OK, 0 rows affected, 1 warning (0.00 sec)
 - 单位：MiB
 - 只读变量。表示当开启 [statement summary tables 持久化](/statement-summary-tables.md#持久化-statements-summary)后持久化数据单个文件的大小限制。该变量的值与配置文件中 [`tidb_stmt_summary_file_max_size`](/tidb-configuration-file.md#tidb_stmt_summary_file_max_size-从-v660-版本开始引入) 的取值相同。
 
-### `tidb_stmt_summary_group_by_user` <span class="version-mark">从 v8.5.7 版本开始引入</span>
+### `tidb_stmt_summary_group_by_user` <span class="version-mark">从 v8.5.9 版本开始引入</span> {#tidb_stmt_summary_group_by_user}
 
 - 作用域：GLOBAL
 - 是否持久化到集群：是
@@ -5549,7 +5549,7 @@ Query OK, 0 rows affected, 1 warning (0.00 sec)
 >
 > 当启用 [`tidb_stmt_summary_enable_persistent`](/statement-summary-tables.md#持久化-statements-summary) 时，`tidb_stmt_summary_max_stmt_count` 仅限制 [`statements_summary`](/statement-summary-tables.md#statements_summary) 表在内存中可存储的 SQL digest 数量。
 
-### `tidb_stmt_summary_persist_evicted` <span class="version-mark">从 v8.5.7 版本开始引入</span>
+### `tidb_stmt_summary_persist_evicted` <span class="version-mark">从 v8.5.9 版本开始引入</span> {#tidb_stmt_summary_persist_evicted}
 
 - 作用域：GLOBAL
 - 是否持久化到集群：是

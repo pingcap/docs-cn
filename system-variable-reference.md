@@ -3824,7 +3824,7 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 
 - [SHOW [GLOBAL|SESSION] VARIABLES](/sql-statements/sql-statement-show-variables.md)
 - [Statement Summary Tables](/statement-summary-tables.md)
-- [系统变量](/system-variables.md#tidb_stmt_summary_group_by_user-从-v857-版本开始引入)
+- [系统变量](/system-variables.md#tidb_stmt_summary_group_by_user)
 
 ### tidb_stmt_summary_history_size
 
@@ -3870,7 +3870,7 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 
 - [SHOW [GLOBAL|SESSION] VARIABLES](/sql-statements/sql-statement-show-variables.md)
 - [Statement Summary Tables](/statement-summary-tables.md)
-- [系统变量](/system-variables.md#tidb_stmt_summary_persist_evicted-从-v857-版本开始引入)
+- [系统变量](/system-variables.md#tidb_stmt_summary_persist_evicted)
 
 ### tidb_stmt_summary_refresh_interval
 
