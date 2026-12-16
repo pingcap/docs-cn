@@ -132,3 +132,10 @@ summary: 使用状态变量查看系统和会话状态。
 - 作用域：SESSION | GLOBAL
 - 类型：字符串
 - [GC](/garbage-collection-overview.md) safe point 的时间戳。
+
+### tidb_keys_examined
+
+- 作用域：SESSION
+- 类型：整数型
+- 当前会话中所有语句累计检查的 Key 数量，包括 `SELECT`、`UPDATE` 和 `DELETE` 等语句检查的 Key。即使 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read) 为 `0`，TiDB 也会累计计数。
+- 执行 `SHOW SESSION STATUS LIKE 'tidb_keys_examined';` 查看该值。执行 [`FLUSH STATUS`](/sql-statements/sql-statement-flush-status.md) 将当前会话的计数清零。

@@ -2595,6 +2595,16 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 
 - [系统变量](/system-variables.md#tidb_max_dist_task_nodes-从-v856-和-v900-版本开始引入)
 
+### tidb_max_keys_read
+
+引用该变量的文档：
+
+- [FLUSH STATUS](/sql-statements/sql-statement-flush-status.md)
+- [Optimizer Hints](/optimizer-hints.md)
+- [SELECT](/sql-statements/sql-statement-select.md#限制单条查询读取的-key-数量)
+- [服务器状态变量](/status-variables.md#tidb_keys_examined)
+- [系统变量](/system-variables.md#tidb_max_keys_read)
+
 ### tidb_max_paging_size
 
 引用该变量的文档：

@@ -6,7 +6,7 @@ aliases: ['/docs-cn/dev/sql-statements/sql-statement-flush-status/','/docs-cn/de
 
 # FLUSH STATUS
 
-`FLUSH STATUS` 语句用于提供 MySQL 兼容性，但在 TiDB 上并无作用。因为 TiDB 使用 Prometheus 和 Grafana 而非 `SHOW STATUS` 来进行集中度量收集。
+`FLUSH STATUS` 语句将当前会话中 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined) 的值重置为 `0`。该操作不会改变 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read) 的设置。
 
 ## 语法图
 
