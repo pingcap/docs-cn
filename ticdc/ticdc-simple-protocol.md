@@ -122,11 +122,7 @@ DML：
 
 ## Message 格式
 
-<<<<<<< HEAD
-在 Simple Protocol 中，每一个 Message 都只会包含一个事件。当前 Simple Protocol 支持把消息编码为 JSON 格式和 Avro 格式。本文将以 JSON 格式为例进行说明。对于 Avro 格式的消息，其字段和含义与 JSON 格式的消息一致，只是编码格式不同，格式详见 [Simple Protocol Avro Schema](https://github.com/pingcap/tiflow/blob/release-8.5/pkg/sink/codec/simple/message.json)。
-=======
-在 Simple Protocol 中，每一个 Message 都只会包含一个事件。当前 Simple Protocol 支持把消息编码为 JSON 格式和 Avro 格式。本文将以 JSON 格式为例进行说明。除仅用于 JSON 的可选字段 `startTs` 外，Avro 消息的字段和含义与 JSON 消息一致，只是编码格式不同，格式详见 [Simple Protocol Avro Schema](https://github.com/pingcap/tiflow/blob/master/pkg/sink/codec/simple/message.json)。
->>>>>>> 8cd6f9a9ff (ticdc: document transaction start TSO in Debezium and Simple (#21896))
+在 Simple Protocol 中，每一个 Message 都只会包含一个事件。当前 Simple Protocol 支持把消息编码为 JSON 格式和 Avro 格式。本文将以 JSON 格式为例进行说明。除仅用于 JSON 的可选字段 `startTs` 外，Avro 消息的字段和含义与 JSON 消息一致，只是编码格式不同，格式详见 [Simple Protocol Avro Schema](https://github.com/pingcap/tiflow/blob/release-8.5/pkg/sink/codec/simple/message.json)。
 
 ### DDL
 
