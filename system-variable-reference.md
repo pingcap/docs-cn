@@ -1750,6 +1750,13 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [TiDB 7.0.0 Release Notes](/releases/release-7.0.0.md)
 - [TiDB 6.3.0 Release Notes](/releases/release-6.3.0.md)
 
+### tidb_enable_on_duplicate_expression_reuse
+
+引用该变量的文档：
+
+- [INSERT](/sql-statements/sql-statement-insert.md#复用重复的子表达式)
+- [系统变量](/system-variables.md#tidb_enable_on_duplicate_expression_reuse)
+
 ### tidb_enable_ordered_result_mode
 
 引用该变量的文档：
