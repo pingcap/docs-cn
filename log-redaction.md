@@ -5,7 +5,7 @@ summary: 了解 TiDB 各组件中的日志脱敏。
 
 # 日志脱敏
 
-TiDB 组件可能会将用户敏感数据写入日志。从 v8.5.9 和 v9.0.0 开始，支持的组件默认启用日志脱敏。现有 TiDB 集群在升级后会保留已存储的 [`tidb_redact_log`](/system-variables.md#tidb_redact_log) 值。TiCDC 日志脱敏仅在 [TiCDC 新架构](/ticdc/ticdc-architecture.md)中受支持。
+TiDB 各组件的日志中可能包含用户敏感数据。从 v8.5.9 和 v9.0.0 开始，本文中的这些组件默认启用日志脱敏。对于从早期版本升级而来的 TiDB 集群，[`tidb_redact_log`](/system-variables.md#tidb_redact_log) 保持升级前的值不变。如果升级前 `tidb_redact_log` 为默认值 `OFF`，升级后仍为 `OFF`，不会自动变为 `ON`。TiCDC 日志脱敏仅在 [TiCDC 新架构](/ticdc/ticdc-architecture.md)中受支持。
 
 ## TiDB 组件日志脱敏
 
