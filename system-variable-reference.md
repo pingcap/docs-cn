@@ -1728,7 +1728,6 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 
 - [SELECT](/sql-statements/sql-statement-select.md)
 - [SHOW [GLOBAL|SESSION] VARIABLES](/sql-statements/sql-statement-show-variables.md)
-- [TiDB 悲观事务模式](/pessimistic-transaction.md)
 - [信息函数](/functions-and-operators/information-functions.md)
 - [系统变量](/system-variables.md#tidb_enable_noop_functions-从-v40-版本开始引入)
 - [TiDB 5.3 Release Notes](/releases/release-5.3.0.md)
@@ -1921,11 +1920,19 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [TiDB 7.5.1 Release Notes](/releases/release-7.5.1.md)
 - [TiDB 7.1.0 Release Notes](/releases/release-7.1.0.md)
 
+### tidb_enable_select_for_share
+
+引用该变量的文档：
+
+- [SELECT](/sql-statements/sql-statement-select.md)
+- [TiDB 悲观事务模式](/pessimistic-transaction.md)
+- [系统变量](/system-variables.md#tidb_enable_select_for_share)
+- [约束](/constraints.md)
+
 ### tidb_enable_shared_lock_promotion
 
 引用该变量的文档：
 
-- [TiDB 悲观事务模式](/pessimistic-transaction.md)
 - [系统变量](/system-variables.md#tidb_enable_shared_lock_promotion-从-v830-版本开始引入)
 - [TiDB 8.3.0 Release Notes](/releases/release-8.3.0.md)
 
