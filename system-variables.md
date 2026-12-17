@@ -1776,8 +1776,8 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
 - 类型：布尔型
 - 默认值：`ON`
-- 该变量用于控制是否对符合条件的有序 `LIMIT` 扫描启用自适应准入控制，根据查询还需要处理的行数动态调整扫描工作量，以减少不必要的资源消耗。
-- 对于新创建的集群，该变量的默认值为 `ON`。对于从早期版本升级的集群，如果集群中没有该变量的持久化值，升级后默认值为 `OFF`；如果已有显式值，则保留该值。
+- 该变量用于控制是否对部分有序 `LIMIT` 查询启用自适应准入控制，根据查询还需要处理的行数动态调整扫描工作量，以减少不必要的资源消耗。
+- 对于 v8.5.9 或更高版本的新建集群，该变量的默认值为 `ON`。对于从早期版本而来升级的集群，升级后该变量的默认值为 `OFF`。
 
 ### `tidb_enable_analyze_snapshot` <span class="version-mark">从 v6.2.0 版本开始引入</span>
 
