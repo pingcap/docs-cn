@@ -69,7 +69,7 @@ ERROR 1062 (23000): Duplicate entry '‹1›' for key 't.a'
 
 从 v8.5.9 和 v9.0.0 开始，[`security.redact-info-log`](/pd-configuration-file.md#redact-info-log-从-v50-版本开始引入) 默认值为 `true`。如果省略该配置项，PD 会对日志中的用户数据进行脱敏，包括升级后也是如此。将其设为 `false` 可禁用日志脱敏，或将其设为 `"marker"` 以使用 `‹` 和 `›` 包裹敏感值，同时保留其原始值。在 v8.5.9 和 v9.0.0 之前，默认值为 `false`。
 
-脱敏适用于 PD 日志、operator additional info、[Online Unsafe Recovery 使用文档](/online-unsafe-recovery.md) 计划，以及返回给客户端的部分错误消息。审计日志中的请求参数和请求体也会被脱敏。
+脱敏适用于 PD 日志、调度操作 (operator) 的附加信息、[Online Unsafe Recovery](/online-unsafe-recovery.md) 计划，以及返回给客户端的部分错误消息。审计日志中的请求参数和请求体也会被脱敏。
 
 该配置项无法在线修改。修改后需要重启 PD。
 
@@ -97,8 +97,8 @@ TSO 和 Scheduling 服务在其配置文件中对 `security.redact-info-log` 使
 
 ## DM-worker 组件日志脱敏
 
-从 v8.5.9 和 v9.0.0 开始，[`redact-info-log`](/dm/dm-worker-configuration-file.md#redact-info-log-从-v859-and-v900-版本开始引入) 默认值为 `true`。此时 DM-worker 会将日志中的敏感信息（包括详细的查询参数）替换为 `?`。将其设为 `false`，或传入 `--redact-info-log=false`，可禁用日志脱敏。显式指定的命令行参数值会覆盖配置文件。该配置项和参数在 v8.5.9 和 v9.0.0 中引入。
+从 v8.5.9 和 v9.0.0 开始，[`redact-info-log`](/dm/dm-worker-configuration-file.md#redact-info-log-从-v859-和-v900-版本开始引入) 默认值为 `true`。此时 DM-worker 会将日志中的敏感信息（包括详细的查询参数）替换为 `?`。将其设为 `false`，或传入 `--redact-info-log=false`，可禁用日志脱敏。显式指定的命令行参数值会覆盖配置文件。该配置项和参数在 v8.5.9 和 v9.0.0 中引入。
 
 ## sync-diff-inspector 日志脱敏
 
-从 v8.5.9 和 v9.0.0 开始，顶层配置项 `redact-info-log` 和 `--redact-info-log` 参数默认值为 `true`。此时 sync-diff-inspector 会将敏感日志字段替换为 `?`，包括 SQL 语句及其参数、行值、chunk 和 histogram 边界、配置转储、列元信息以及对比错误。发送到数据库的查询、checkpoint 以及生成的修复 SQL 会保留原始值。控制台和报告中的错误仍会包含连接地址和文件路径。其他注释和携带数据的消息会被替换为 `details redacted`。将 `redact-info-log` 设为 `false`，或传入 `--redact-info-log=false`，可禁用日志脱敏。显式指定的命令行参数值会覆盖配置文件。如果配置文件存在语法错误，请在命令行中传入 `--redact-info-log=false` 以显示解析错误详情。更多信息，参见 [sync-diff-inspector User Guide](/sync-diff-inspector/sync-diff-inspector-overview.md#log-redaction-从-v859-版本开始引入-and-v900)。
+从 v8.5.9 和 v9.0.0 开始，顶层配置项 `redact-info-log` 和 `--redact-info-log` 参数默认值为 `true`。此时 sync-diff-inspector 会将敏感日志字段替换为 `?`，包括 SQL 语句及其参数、行值、chunk 和 histogram 边界、配置转储、列元信息以及对比错误。发送到数据库的查询、checkpoint 以及生成的修复 SQL 会保留原始值。控制台和报告中的错误仍会包含连接地址和文件路径。其他错误附加说明和携带数据的消息会被替换为 `details redacted`。将 `redact-info-log` 设为 `false`，或传入 `--redact-info-log=false`，可禁用日志脱敏。显式指定的命令行参数值会覆盖配置文件。如果配置文件存在语法错误，请在命令行中传入 `--redact-info-log=false` 以显示解析错误详情。更多信息，参见 [sync-diff-inspector 用户文档](/sync-diff-inspector/sync-diff-inspector-overview.md#日志脱敏-v859-和-v900-新增)。
