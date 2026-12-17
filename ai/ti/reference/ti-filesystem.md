@@ -16,6 +16,7 @@ summary: 参考所有用于文件系统资源、文件、层、打包和挂载�
 | [`create-file-system`](/ai/ti/reference/ti-fs-create-file-system.md) | 创建一个文件系统及其初始所有者令牌。 |
 | [`list-file-systems`](/ai/ti/reference/ti-fs-list-file-systems.md) | 列出当前生效 Region 中的文件系统。 |
 | [`describe-file-system`](/ai/ti/reference/ti-fs-describe-file-system.md) | 按 ID 描述一个文件系统。 |
+| [`list-file-system-events`](/ai/ti/reference/ti-fs-list-file-system-events.md) | 列出文件系统变更事件。 |
 | [`check-file-system`](/ai/ti/reference/ti-fs-check-file-system.md) | 检查文件系统选择、路由、凭证以及数据平面访问。 |
 | [`delete-file-system`](/ai/ti/reference/ti-fs-delete-file-system.md) | 永久删除一个文件系统。 |
 | [`import-file-system-token`](/ai/ti/reference/ti-fs-import-file-system-token.md) | 在本地导入并选中一个现有的文件系统访问令牌。 |

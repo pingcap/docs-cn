@@ -40,14 +40,27 @@ MCP 采用 client-server 架构，允许主机应用连接到多个外部 server
 
 ## 设置步骤
 
-TiDB MCP Server 支持两种与 MCP client 集成的模式：
+TiDB MCP Server 支持以下用于 MCP 客户端的传输方式：
 
-- 标准输入/输出（STDIO）模式（默认）
-- Server-Sent Events（SSE）模式
+- 标准输入/输出（STDIO）传输（默认）
+- Server-Sent Events（SSE）传输
+- Streamable HTTP 传输，在 `pytidb[mcp]` v0.0.15 及更高版本中受支持
 
-TiDB MCP Server 默认使用 STDIO 模式，因此你无需提前启动独立的 server。
+TiDB MCP Server 默认使用 STDIO，因此你无需提前启动独立的 server。
 
-你可以根据需要选择其中一种模式，在 MCP client 中设置 TiDB MCP Server。
+对于网络传输，你可以使用以下 CLI 选项或环境变量配置监听接口和端口：
+
+- `--transport [stdio|sse|streamable-http]` 或 `TIDB_MCP_TRANSPORT`
+- `--host` 或 `TIDB_MCP_HOST` 用于设置监听主机。默认值为 `127.0.0.1`。
+- `--port` 或 `TIDB_MCP_PORT` 用于设置监听端口。默认值为 `8000`。
+
+如果你将网络传输暴露给远程客户端，当前的 `tidb-mcp-server` CLI 不提供内置身份验证选项。请尽可能使用默认的 loopback 绑定。对于远程访问，请将 server 置于带身份验证的反向代理或其他网络访问控制之后。
+
+使用默认的 loopback 绑定时，server 会验证 `Host` 标头以及任何 `Origin` 标头。请将你的反向代理配置为在上游 `Host` 标头中发送 loopback 地址和端口（例如 `127.0.0.1:8000`）。如果 `Host` 省略端口或使用外部主机名，server 会返回 `421 Invalid Host header`。如果 `Origin` 不在 loopback 允许列表中，则会返回 `403 Invalid Origin header`。
+
+对于 `0.0.0.0` 这样的非 loopback 绑定，CLI 会禁用这些检查。任何能够直接连接到监听端口的客户端，都可以使用已配置 TiDB 用户的权限运行工具。
+
+请选择与你的 MCP 客户端匹配的传输方式。
 
 ### STDIO 模式
 
@@ -80,7 +93,9 @@ TiDB MCP Server 默认使用 STDIO 模式，因此你无需提前启动独立的
       }
       ```
 
-### Server-Sent Events（SSE）模式
+### Server-Sent Events（SSE）mode
+
+MCP 规范已弃用 HTTP+SSE，转而推荐使用 streamable HTTP。TiDB MCP Server 仍然支持 SSE，但对于新的远程部署，如果你的 MCP client 支持 streamable HTTP，建议使用它。
 
 要在 MCP client 中以 SSE 模式设置 TiDB MCP Server，请按照以下步骤操作：
 
@@ -90,21 +105,21 @@ TiDB MCP Server 默认使用 STDIO 模式，因此你无需提前启动独立的
 
 3. 点击右上角的 **Connect**，获取连接参数。
 
-4. 使用你的连接参数创建一个 `.env` 文件。
-
-    `.env` 文件示例：
+4. 在 Bash 或 zsh 中，清除现有的 `TIDB_DATABASE_URL`，以便 server 使用各个单独的连接参数。将 `{host}` 替换为 **Connect** 对话框中的完整主机名，将 `{prefix}` 替换为你的用户名前缀，并将 `test` 替换为你的数据库名。系统提示时输入你的 TiDB 密码。
 
     ```bash
-    cat > .env <<EOF
-    TIDB_HOST={gateway-region}.prod.aws.tidbcloud.com
-    TIDB_PORT=4000
-    TIDB_USERNAME={prefix}.root
-    TIDB_PASSWORD={password}
-    TIDB_DATABASE=test
-    EOF
+    unset TIDB_DATABASE_URL
+    export TIDB_HOST='{host}'
+    export TIDB_PORT=4000
+    export TIDB_USERNAME='{prefix}.root'
+    export TIDB_DATABASE='test'
+    printf 'TiDB password: '
+    IFS= read -r -s TIDB_PASSWORD
+    printf '\n'
+    export TIDB_PASSWORD
     ```
 
-5. 使用 `--transport sse` 选项启动 TiDB MCP Server：
+5. 在同一个 shell 会话中，使用 `--transport sse` 选项启动 TiDB MCP Server：
 
     ```bash
     uvx --from "pytidb[mcp]" tidb-mcp-server --transport sse
@@ -117,6 +132,50 @@ TiDB MCP Server 默认使用 STDIO 模式，因此你无需提前启动独立的
       "mcpServers": {
         "TiDB": {
           "url": "http://localhost:8000/sse"
+        }
+      }
+    }
+    ```
+
+### Streamable HTTP mode
+
+要在 MCP client 中以 streamable HTTP 模式设置 TiDB MCP Server，请按照以下步骤操作：
+
+1. 确保你使用的是 `pytidb[mcp]` v0.0.15 或更高版本。
+
+2. 在 TiDB Cloud 控制台中，进入 [**My TiDB**](https://tidbcloud.com/tidbs) 页面，然后点击目标 {{{ .starter }}} 实例的名称，进入其实例概览页。
+
+3. 点击右上角的 **Connect**，获取连接参数。
+
+4. 在 Bash 或 zsh 中，清除现有的 `TIDB_DATABASE_URL`，以便 server 使用各个单独的连接参数。将 `{host}` 替换为 **Connect** 对话框中的完整主机名，将 `{prefix}` 替换为你的用户名前缀，并将 `test` 替换为你的数据库名。系统提示时输入你的 TiDB 密码。
+
+    ```bash
+    unset TIDB_DATABASE_URL
+    export TIDB_HOST='{host}'
+    export TIDB_PORT=4000
+    export TIDB_USERNAME='{prefix}.root'
+    export TIDB_DATABASE='test'
+    printf 'TiDB password: '
+    IFS= read -r -s TIDB_PASSWORD
+    printf '\n'
+    export TIDB_PASSWORD
+    ```
+
+5. 在同一个 shell 会话中，使用 `--transport streamable-http` 选项启动 TiDB MCP Server：
+
+    ```bash
+    uvx --from "pytidb[mcp]==0.0.15" tidb-mcp-server --transport streamable-http --host 127.0.0.1 --port 8000
+    ```
+
+    默认的 streamable HTTP 端点为 `http://127.0.0.1:8000/mcp`。
+
+6. 在 AI 应用的 `mcpServers` 配置文件 section 中添加 `TiDB` MCP server 配置。
+
+    ```json
+    {
+      "mcpServers": {
+        "TiDB": {
+          "url": "http://127.0.0.1:8000/mcp"
         }
       }
     }
@@ -138,6 +197,8 @@ TiDB MCP Server 向 MCP client 提供以下操作（工具）。你可以通过�
     * `db_name`：要切换的数据库名（string，必填）
     * `username`：数据库用户名（string，可选）
     * `password`：数据库密码（string，可选）
+
+    CLI 以无状态的模式运行 streamable HTTP。每个请求都会使用单独的数据库连接，因此调用 `switch_database` 只会影响该请求。要访问另一个数据库中的表，请在 SQL 语句中将表名写为 `<db_name>.<table_name>`。要更改后续请求的默认数据库，请在启动 server 之前按 streamable HTTP 设置中的说明设置 `TIDB_DATABASE`。
 
 - `show_tables` - 显示当前数据库中的所有表
 
