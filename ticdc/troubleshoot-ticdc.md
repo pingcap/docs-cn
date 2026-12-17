@@ -106,7 +106,7 @@ Warning: Unable to load '/usr/share/zoneinfo/zone1970.tab' as time zone. Skippin
 
 这条报错表示待发送消息超过了 Kafka 或 TiCDC 本地的消息大小限制。处理方式取决于 TiCDC 使用的架构和版本。你可以通过 TiCDC Server 配置中的 [`newarch`](/ticdc/ticdc-server-config.md#newarch-从-v854-release1-版本开始引入) 判断是否启用了新架构。
 
-Kafka Topic 的 `max.message.bytes` 限制接收的记录批次（record batch）的大小（启用压缩时为压缩后的大小），未单独设置时使用 broker 的 `message.max.bytes`。从 v8.5.9 开始，使用[新架构](/ticdc/ticdc-architecture.md)的 TiCDC 会在 Kafka Sink 启动或重建时读取默认 Topic 的 `max.message.bytes`（未设置时读取 broker 的 `message.max.bytes`），并将其作为单条消息的发送上限。如果配置了 [Topic 分发器](/ticdc/ticdc-sink-to-kafka.md#topic-分发器)，数据可能发送到其他 Topic；默认 Topic 和实际接收消息的 Topic 都必须允许该消息大小。
+Kafka 消息大小限制及各架构下的生效规则参见 [Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
 
 **使用新架构的 TiCDC v8.5.9 及之后版本**：
 
@@ -115,7 +115,7 @@ Kafka Topic 的 `max.message.bytes` 限制接收的记录批次（record batch�
 
 无需修改 changefeed 的 `max-message-bytes`。Kafka Sink 重建后会重新读取 Kafka 当前生效的消息大小限制，changefeed 会自动重试并恢复同步；如果 changefeed 因重试超时进入 `failed` 状态，需要执行 `cdc cli changefeed resume` 恢复任务。
 
-如果 changefeed 在重试过程中未自动恢复，请确认其使用的 Kafka 账号具有读取 Topic 和 broker 配置的权限。如果 Kafka Sink 因权限等原因从 Topic 和 broker 均无法读取消息大小配置，会使用 changefeed 的 `max-message-bytes` 作为本地消息大小限制，此时还需要将 `max-message-bytes` 设置为不小于待发送消息的大小，或授予读取配置的权限。更多信息参见[Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
+如果 changefeed 在重试过程中未自动恢复，请确认其使用的 Kafka 账号具有读取 Topic 和 broker 配置的权限；如果无法授予权限，需要按下方步骤将 `max-message-bytes` 设置为不小于待发送消息的大小。更多信息参见 [Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
 
 **使用老架构的 TiCDC，或使用新架构的 TiCDC v8.5.9 之前版本**：
 
@@ -129,7 +129,7 @@ Kafka Topic 的 `max.message.bytes` 限制接收的记录批次（record batch�
 cdc cli changefeed query --server=http://127.0.0.1:8300 --changefeed-id=test-cf
 ```
 
-以下以 10 MiB（`10485760` 字节）为例，将默认 Topic `default-topic` 和一个分发后的 Topic `routed-topic` 的上限设置为该值。请根据错误信息中的消息大小和现有配置确定目标上限；如果现有上限更高，不要直接将其降低为示例值。将命令中的 Kafka 地址、Topic 名称和上限值替换为实际值。如果 Topic 分发器会将消息发送到多个 Topic，需要修改默认 Topic 和所有可能接收消息的 Topic；如果没有配置 Topic 分发器，只需修改默认 Topic。
+以下以 10 MiB（`10485760` 字节）为例，将默认 Topic `default-topic` 和一个分发后的 Topic `routed-topic` 的上限设置为该值。请根据错误信息中的消息大小和现有配置确定目标上限；如果现有上限更高，不要直接将其降低为示例值。将命令中的 Kafka 地址、Topic 名称和上限值替换为实际值。
 
 ```shell
 bin/kafka-configs.sh --bootstrap-server localhost:9092 \

@@ -398,15 +398,18 @@ Kafka 会限制每个 Topic 可以接收的单条消息大小。目标 Topic 实
 | Kafka Topic [`max.message.bytes`](https://kafka.apache.org/43/configuration/topic-configs/#topicconfigs_max.message.bytes) | 为指定的 Topic 设置可接收的最大消息大小。针对该 Topic，该值将优先于 broker 的 `message.max.bytes` 值生效。 |
 | Kafka broker [`message.max.bytes`](https://kafka.apache.org/43/configuration/broker-configs/#brokerconfigs_message.max.bytes) | 当 Topic 未显式设置 `max.message.bytes` 的值时，broker 的 `message.max.bytes` 值将作为该 Topic 可接收的最大消息大小。 |
 
-TiCDC 在 Kafka Sink 启动或重建时会读取默认 Topic 当前生效的消息大小限制（Topic 未设置时读取 broker 的 `message.max.bytes`），并结合 changefeed 的 `max-message-bytes` 控制发送消息的大小。从 v8.5.9 开始，使用[新架构](/ticdc/ticdc-architecture.md)的 TiCDC 会将该限制直接作为单条消息的发送上限；编码后的单条消息超过该限制且未配置 `large-message-handle-option` 时，Kafka Sink 会返回 `ErrMessageTooLarge`。老架构及 v8.5.9 之前版本的新架构中，实际生效的消息大小阈值为 `max-message-bytes` 与（该限制 - 128 字节）中的较小值。处理方法参见[Kafka Sink 返回 `ErrMessageTooLarge` 时，如何处理？](/ticdc/troubleshoot-ticdc.md#kafka-sink-返回-errmessagetoolarge-时如何处理)。
+TiCDC 在 Kafka Sink 启动或重建时会读取默认 Topic 当前生效的消息大小限制（Topic 未设置时读取 broker 的 `message.max.bytes`），并结合 changefeed 的 `max-message-bytes` 控制发送消息的大小。如果配置了 [Topic 分发器](/ticdc/ticdc-sink-to-kafka.md#topic-分发器)，数据可能发送到其他 Topic；默认 Topic 和实际接收消息的 Topic 都必须允许该消息大小。
 
-如果配置了 [Topic 分发器](/ticdc/ticdc-sink-to-kafka.md#topic-分发器)，数据可能发送到其他 Topic；默认 Topic 和实际接收消息的 Topic 都必须允许该消息大小。Sink URI 中的 `max-message-bytes` 用于控制 Open Protocol 批量编码时的 Message 大小阈值，实际阈值会结合 Kafka 的消息大小限制计算；从 v8.5.9 开始，使用新架构的 TiCDC 中，单个 Row Changed Event 编码后的 Message 即使超过 `max-message-bytes`，只要不超过 Kafka 的消息大小限制，仍会作为单独一条 Message 发送。
+- 从 v8.5.9 开始，使用[新架构](/ticdc/ticdc-architecture.md)的 TiCDC 会将该限制直接作为单条消息的发送上限；编码后的单条消息超过该限制且未配置 `large-message-handle-option` 时，Kafka Sink 会返回 `ErrMessageTooLarge`。`max-message-bytes` 用于控制 Open Protocol 批量编码时的 Message 大小阈值，实际生效阈值为 `max-message-bytes` 与该 Kafka 限制中的较小值。单个 Row Changed Event 编码后的 Message 即使超过 `max-message-bytes`，只要不超过 Kafka 的消息大小限制，仍会作为单独一条 Message 发送。
+- 老架构及 v8.5.9 之前版本的新架构中，实际生效的消息大小阈值为 `max-message-bytes` 与（该限制 - 128 字节）中的较小值。该阈值同时限制单条消息和 Open Protocol 批量编码；单条消息超过该阈值时，会触发大消息处理，未配置大消息处理时 Kafka Sink 会返回 `ErrMessageTooLarge`。
 
 > **注意：**
 >
 > 从 v8.5.9 开始，使用新架构的 TiCDC 中，如果 Kafka Sink 因 Kafka ACL 等原因从 Topic 和 broker 均无法读取消息大小配置，会使用 changefeed 的 `max-message-bytes` 作为本地消息大小限制。此时，如果 `max-message-bytes` 与 Kafka 实际生效的限制不一致，Kafka Sink 可能无法准确判断消息能否发送，调大 Kafka 的限制后也可能无法自动恢复。请确保 changefeed 使用的 Kafka 账号具有读取 Topic 和 broker 配置的权限；如果无法授予该权限，请将 changefeed 的 `max-message-bytes` 设置为与 Kafka 实际生效的消息大小限制一致。
 >
 > 使用老架构，或使用新架构但版本低于 v8.5.9 的 TiCDC 时，如果 Kafka Sink 从 Topic 和 broker 均无法读取消息大小配置，会直接报错，不会回退使用 `max-message-bytes`。
+
+处理方法参见[Kafka Sink 返回 `ErrMessageTooLarge` 时，如何处理？](/ticdc/troubleshoot-ticdc.md#kafka-sink-返回-errmessagetoolarge-时如何处理)。
 
 ## 处理超过 Kafka Topic 限制的消息
 
