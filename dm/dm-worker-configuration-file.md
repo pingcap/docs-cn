@@ -18,7 +18,7 @@ name = "worker1"
 # Log configuration.
 log-level = "info"
 log-file = "dm-worker.log"
-redact-info-log = true
+redact-info-log = true  # 从 v8.5.9 和 v9.0.0 开始引入
 
 # DM-worker listen address.
 worker-addr = ":8262"
@@ -53,7 +53,7 @@ cert-allowed-cn = ["dm"]
 
 - 日志文件。如果不配置，日志会输出到标准输出中。
 
-### `redact-info-log` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
+#### `redact-info-log` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
 
 - 控制是否开启日志脱敏。该配置项值设为 `true` 时，DM-worker 会将日志中的敏感信息（包括详细的查询参数）替换为 `?`。具体使用方法参见 [DM-worker 组件日志脱敏](/log-redaction.md#dm-worker-组件日志脱敏)。
 - 默认值：`true`
