@@ -363,7 +363,7 @@ region4  [("c", "")                    , maxIndexValue               )
 
 > **注意：**
 >
-> 向现有表添加索引时，可以使用 `PRE_SPLIT_REGIONS AUTO` 根据现有列统计信息推导索引 Region 的切分边界。与本节中介绍的表级别 `PRE_SPLIT_REGIONS` 选项不同，`PRE_SPLIT_REGIONS AUTO` 适用于单个索引，且不能在 `CREATE TABLE` 语句中使用。更多信息，参见[自动预切分 Region](/sql-statements/sql-statement-add-index.md#automatic-region-pre-splitting)。
+> 向现有表添加索引时，可以使用 `PRE_SPLIT_REGIONS AUTO` 根据现有列统计信息推导索引 Region 的切分边界。与本节中介绍的表级别 `PRE_SPLIT_REGIONS` 选项不同，`PRE_SPLIT_REGIONS AUTO` 适用于单个索引，且不能在 `CREATE TABLE` 语句中使用。更多信息，参见[自动预切分 Region](/sql-statements/sql-statement-add-index.md#自动-region-预切分)。
 
 ### pre_split_regions 示例
 

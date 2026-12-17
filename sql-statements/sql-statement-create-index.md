@@ -155,7 +155,7 @@ Region 预切分会在索引回填开始前，将索引键范围划分为多个 
 
 <span class="version-mark">TiDB Cloud Premium 从 CLOUD.202510.1 版本起支持，TiDB Cloud Essential 从 CLOUD.202603.1 版本起支持</span>
 
-关于使用 `PRE_SPLIT_REGIONS` 进行自定义 Region 预切分，请参见[自定义 Region 预切分](/sql-statements/sql-statement-add-index.md#custom-region-pre-splitting)。
+关于使用 `PRE_SPLIT_REGIONS` 进行自定义 Region 预切分，请参见[自定义 Region 预切分](/sql-statements/sql-statement-add-index.md#自定义-region-预切分)。
 
 ## 自动 Region 预切分
 
@@ -163,7 +163,7 @@ Region 预切分会在索引回填开始前，将索引键范围划分为多个 
 
 使用 `ALTER TABLE ... ADD INDEX`、`ALTER TABLE ... ADD PRIMARY KEY` 或 [`CREATE INDEX`](/sql-statements/sql-statement-create-index.md) 添加索引时，你可以指定 `PRE_SPLIT_REGIONS [=] AUTO` 选项，让 TiDB 根据现有列统计信息推导 Region 切分边界。等号（`=`）是可选的。
 
-在使用 `PRE_SPLIT_REGIONS [=] AUTO` 选项前，请确保表不是分区表、至少有 1,000,000 行数据，并且统计信息健康度分数至少为 80。索引的首列还必须具有可用的 Version 2 统计信息。你可以使用 [`SHOW STATS_HEALTHY`](/sql-statements/sql-statement-show-stats-healthy.md) 检查统计信息健康度分数。如果统计信息缺失或已过时，请在添加索引前使用带有 `ALL COLUMNS` 的 [`ANALYZE TABLE`](/sql-statements/sql-statement-analyze-table.md) 收集统计信息。更多信息，请参见[前提条件](/sql-statements/sql-statement-add-index.md#prerequisites)。
+在使用 `PRE_SPLIT_REGIONS [=] AUTO` 选项前，请确保表不是分区表、至少有 1,000,000 行数据，并且统计信息健康度分数至少为 80。索引的首列还必须具有可用的 Version 2 统计信息。你可以使用 [`SHOW STATS_HEALTHY`](/sql-statements/sql-statement-show-stats-healthy.md) 检查统计信息健康度分数。如果统计信息缺失或已过时，请在添加索引前使用带有 `ALL COLUMNS` 的 [`ANALYZE TABLE`](/sql-statements/sql-statement-analyze-table.md) 收集统计信息。更多信息，请参见[前提条件](/sql-statements/sql-statement-add-index.md#前提条件)。
 
 例如，在创建索引前，先检查统计信息健康度分数，并在需要时收集统计信息：
 
@@ -178,7 +178,7 @@ ANALYZE TABLE t ALL COLUMNS;
 CREATE INDEX idx_a ON t (a) PRE_SPLIT_REGIONS AUTO;
 ```
 
-如果统计信息不符合要求或预切分失败，TiDB 可以跳过自动预切分，而不会影响索引创建。关于要求、限制、回填模式、失败处理和日志消息的更多信息，请参见[自动 Region 预切分](/sql-statements/sql-statement-add-index.md#automatic-region-pre-splitting)。
+如果统计信息不符合要求或预切分失败，TiDB 可以跳过自动预切分，而不会影响索引创建。关于要求、限制、回填模式、失败处理和日志消息的更多信息，请参见[自动 Region 预切分](/sql-statements/sql-statement-add-index.md#自动-region-预切分)。
 
 ## 表达式索引
 
