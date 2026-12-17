@@ -9,7 +9,7 @@ summary: 使用 Top SQL 找到消耗 CPU、网络和逻辑 I/O 资源较多的�
 
 - 开启 Top SQL 后，该功能会持续采集现有 TiDB 和 TiKV 节点的 CPU 负载数据，并最多保留 30 天。
 - 从 v8.5.7 和 v9.0.0 起，你还可以在 Top SQL 设置中开启 **TiKV 网络 IO 采集（多维度）**，以进一步查看指定 TiKV 节点的 `Network Bytes`、`Logical IO Bytes` 等指标，并按 `By Query`、`By Table`、`By DB` 或 `By Region` 维度进行聚合分析。
-- 从 v8.5.9 起，开启 **TiKV 网络 IO 采集（多维度）** 后，你还可以进一步开启 **TiKV 详细 IO 维度**，分别分析逻辑读、逻辑写和 Read IOPS 热点。
+- 从 v8.5.9 和 v9.0.0 起，开启 **TiKV 网络 IO 采集（多维度）** 后，你还可以进一步开启 **TiKV 详细 IO 维度**，分别分析逻辑读、逻辑写和 Read IOPS 热点。
 
 Top SQL 具有以下功能：
 
@@ -87,7 +87,7 @@ server_configs:
 
 关于 TiUP 拓扑配置的更多信息，请参见 [TiUP 集群拓扑文件配置](/tiup/tiup-cluster-topology-reference.md)。
 
-#### 开启 TiKV 详细 I/O 维度（可选）<span class="version-mark">从 v8.5.9 版本开始引入</span>
+#### 开启 TiKV 详细 I/O 维度（可选）<span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span> {#optional-enable-detailed-tikv-io-dimensions}
 
 开启 **TiKV 网络 IO 采集（多维度）** 后，设置面板中会显示 **开启 TiKV 详细 IO 维度** (Enable detailed TiKV IO dimensions) 开关。开启该开关并保存后，TiKV 会额外采集 RocksDB block read 次数，并将逻辑读、逻辑写和 Read IOPS 作为独立维度进行 Top N 筛选和展示：
 
@@ -145,13 +145,13 @@ server_configs:
 
         ![选择聚合维度](/media/dashboard/v8.5.9-top-sql-usage-select-agg-by.png)
 
-    - 默认的排序方式是 `Order By CPU`（按 CPU 耗时排序），也可以选择 `Order By Network`（按网络字节数排序）。如果当前选择的是 TiKV 节点，还可以按逻辑 I/O 维度排序：未开启[TiKV 详细 I/O 维度](#开启-tikv-详细-io-维度可选从-v859-版本开始引入)时为 `Order By Logical IO`（按逻辑 IO 字节数排序）；所有 TiKV 节点均已开启网络 IO 采集和详细 I/O 维度后，`Order By Logical IO` 会替换为 `Order By Logical Read`、`Order By Logical Write` 和 `Order By Read IOPS`。
+    - 默认的排序方式是 `Order By CPU`（按 CPU 耗时排序），也可以选择 `Order By Network`（按网络字节数排序）。如果当前选择的是 TiKV 节点，还可以按逻辑 I/O 维度排序：未开启[TiKV 详细 I/O 维度](#optional-enable-detailed-tikv-io-dimensions)时为 `Order By Logical IO`（按逻辑 IO 字节数排序）；所有 TiKV 节点均已开启网络 IO 采集和详细 I/O 维度后，`Order By Logical IO` 会替换为 `Order By Logical Read`、`Order By Logical Write` 和 `Order By Read IOPS`。
 
         ![选择排序方式](/media/dashboard/v8.5.9-top-sql-usage-select-order-by.png)
 
     > **注意**
     >
-    > 在 TiKV 节点上，采集 `By Region`、`Order By Network` 和 `Order By Logical IO` 的新数据需要[开启 TiKV 网络 IO 采集（多维度）](#开启-tikv-网络-io-采集可选从-v857-和-v900-开始引入)。关闭后，仍可选择这些视图查看尚未过期的历史数据，页面会提示新数据无法完整采集。`Order By Logical Read`、`Order By Logical Write` 和 `Order By Read IOPS` 仅在所有 TiKV 节点均已开启网络 IO 采集和[TiKV 详细 I/O 维度](#开启-tikv-详细-io-维度可选从-v859-版本开始引入)时显示。
+    > 在 TiKV 节点上，采集 `By Region`、`Order By Network` 和 `Order By Logical IO` 的新数据需要[开启 TiKV 网络 IO 采集（多维度）](#开启-tikv-网络-io-采集可选从-v857-和-v900-开始引入)。关闭后，仍可选择这些视图查看尚未过期的历史数据，页面会提示新数据无法完整采集。`Order By Logical Read`、`Order By Logical Write` 和 `Order By Read IOPS` 仅在所有 TiKV 节点均已开启网络 IO 采集和[TiKV 详细 I/O 维度](#optional-enable-detailed-tikv-io-dimensions)时显示。
 
 5. 观察图表和表格中的资源消耗热点记录。
 
