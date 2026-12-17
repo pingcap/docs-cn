@@ -820,7 +820,7 @@ raftstore 相关的配置项。
 
 ### `raft-log-reserve-max-ticks` <span class="version-mark">从 v5.3 版本开始引入</span>
 
-+ 超过本配置项设置的的 tick 数后，即使剩余 Raft 日志的数量没有达到 `raft-log-gc-threshold` 设置的值，TiKV 也会进行 GC 操作。
++ 超过本配置项设置的 tick 数后，即使剩余 Raft 日志的数量没有达到 `raft-log-gc-threshold` 设置的值，TiKV 也会进行 GC 操作。
 + 默认值：6
 + 最小值：大于 0
 
@@ -1147,7 +1147,8 @@ raftstore 相关的配置项。
 ### `inspect-interval`
 
 + TiKV 每隔一段时间会检测 Raftstore 组件的延迟情况，该配置项设置检测的时间间隔。当检测的延迟超过该时间，该检测会被记为超时。
-+ 根据超时的检测延迟的比例计算判断 TiKV 是否为慢节点。
++ 根据超时检测次数占总检测次数的比例计算 `SlowScore`，并据此判断 TiKV 是否为慢节点。`raftstore.inspect-interval` 同时影响检测频率和超时判定阈值：TiKV 会每隔约 `raftstore.inspect-interval` 触发一次检测，当节点 CPU 使用率未达到 `raftstore.inspect-cpu-util-thd` 繁忙阈值，且本次检测的磁盘 I/O 延迟达到或超过该配置值时，TiKV 才会将本次检测计为超时。
++ 在 v7.5.1 之前，默认值为 `500ms`；从 v7.5.1 开始，默认值调整为 `100ms`。如果从默认值仍为 `500ms` 的版本升级到 v7.5.1 或更高版本，且未显式配置该参数，TiKV 会使用新的默认值。此时检测频率会从每秒约 2 次提高到每秒约 10 次，原先超过 `100ms` 但未超过 `500ms` 的检测延迟也会被计入超时统计。因此，在磁盘性能较差或 Raftstore 排队较多的节点上，更容易导致 `SlowScore` 升高。更多说明请参阅 [TiKV 节点故障处理策略](/best-practices/pd-scheduling-best-practices.md#tikv-节点故障处理策略)。
 + 默认值：100ms
 + 最小值：1ms
 
@@ -1381,8 +1382,8 @@ RocksDB 相关的配置项。
 ### `compaction-readahead-size`
 
 + 开启 RocksDB compaction 过程中的预读功能，该项指定预读数据的大小。如果使用的是机械磁盘，建议该值至少为 2MiB。
-+ 默认值：0
-+ 最小值：0
++ 默认值：`2MiB`（对于 v8.5.7 之前的版本，默认值为 `0`）
++ 最小值：`0`
 + 单位：B|KiB|MiB|GiB
 
 ### `writable-file-max-buffer-size`
@@ -2005,7 +2006,7 @@ raftdb 相关配置项。
 
 + 控制在 RocksDB compaction 时是否开启预读取功能，并指定预读取数据的大小。
 + 如果使用机械硬盘，建议将该值至少设置为 `2MiB`。
-+ 默认值：`0`
++ 默认值：`2MiB`（对于 v8.5.7 之前的版本，默认值为 `0`）
 + 最小值：`0`
 + 单位：B|KiB|MiB|GiB
 
@@ -2424,7 +2425,7 @@ Raft Engine 相关的配置项。
 
 > **注意：**
 >
-> 引入该配置项是为了解决备份期间遇到的 S3 限流导致备份失败的问题。该问题已通过[优化 BR 备份数据存储的目录结构](/br/br-snapshot-architecture.md#备份文件目录结构)得到解决。因此，该配置项自 v6.1.1 起开始废弃，不再推荐使用。
+> 引入该配置项是为了解决备份期间遇到的 S3 限流导致备份失败的问题。从 TiDB v6.1.1 起，请谨慎设置此参数。如果设置过大，在网络抖动时，较大的分块可能会上传失败或超时。
 
 + 备份阶段 S3 分块上传的块大小。可通过调整该参数来控制备份时发往 S3 的请求数量。
 + TiKV 备份数据到 S3 时，如果备份文件大于该配置项的值，会自动进行[分块上传](https://docs.aws.amazon.com/zh_cn/AmazonS3/latest/API/API_UploadPart.html)。根据压缩率的不同，96 MiB Region 产生的备份文件大约在 10 MiB~30 MiB 之间。

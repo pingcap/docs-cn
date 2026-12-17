@@ -90,7 +90,7 @@ aliases: ['/zh/tidbcloud/serverless-driver-kysely-example/']
 
 1. 在你的 {{{ .starter }}} 实例中创建一张表并插入一些数据。
 
-    你可以使用 [TiDB Cloud 控制台的 SQL Editor](https://docs.pingcap.com/tidbcloud/explore-data-with-chat2query/) 执行 SQL 语句。以下为示例：
+    你可以使用 [TiDB Cloud 控制台的 SQL Editor](https://docs.pingcap.com/tidbcloud/explore-data-with-sql-editor/?plan=starter&compatibility=mysql) 执行 SQL 语句。以下为示例：
 
    ```sql
    CREATE TABLE `test`.`person`  (
@@ -100,7 +100,7 @@ aliases: ['/zh/tidbcloud/serverless-driver-kysely-example/']
      PRIMARY KEY (`id`) USING BTREE
    );
    
-   insert into test.person values (1,'pingcap','male')
+   insert into test.person values (1,'company-a','male')
    ```
 
 2. 在项目根目录下，创建名为 `hello-world.ts` 的文件，并添加以下代码：
@@ -202,7 +202,7 @@ mysql://[username]:[password]@[host]/[database]
 
 1. 在你的 {{{ .starter }}} 实例中创建一张表并插入一些数据。
 
-    你可以使用 [TiDB Cloud 控制台的 SQL Editor](https://docs.pingcap.com/tidbcloud/explore-data-with-chat2query/) 执行 SQL 语句。以下为示例：
+    你可以使用 [TiDB Cloud 控制台的 SQL Editor](https://docs.pingcap.com/tidbcloud/explore-data-with-sql-editor/?plan=starter&compatibility=mysql) 执行 SQL 语句。以下为示例：
 
    ```sql
    CREATE TABLE `test`.`person`  (
@@ -212,7 +212,7 @@ mysql://[username]:[password]@[host]/[database]
      PRIMARY KEY (`id`) USING BTREE
    );
    
-   insert into test.person values (1,'pingcap','male')
+   insert into test.person values (1,'company-a','male')
    ```
 
 2. 在项目的 `app` 目录下，创建文件 `/api/edge-function-example/route.ts`，并添加以下代码：

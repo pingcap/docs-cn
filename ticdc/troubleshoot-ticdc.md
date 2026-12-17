@@ -104,30 +104,75 @@ Warning: Unable to load '/usr/share/zoneinfo/zone1970.tab' as time zone. Skippin
 
 ## Kafka Sink 返回 `ErrMessageTooLarge` 时，如何处理？
 
-处理方式取决于 TiCDC 版本：
+遇到此错误时，需要根据错误信息确认待发送消息的大小，并检查 TiCDC Kafka Sink URI 中的 `max-message-bytes` 和实际接收消息的 Kafka Topic 的 `max.message.bytes`。
 
-**v8.5.8 及之后版本**：根据错误信息中的消息大小，调大 Kafka Topic 的 `max.message.bytes`。Kafka Sink 重建时会重新读取该配置，changefeed 随后自动恢复同步。
+Kafka Topic 的 `max.message.bytes` 限制接收的记录批次（record batch）的大小（启用压缩时为压缩后的大小），未单独设置时使用 broker 的 `message.max.bytes`。TiCDC Kafka Sink 在启动或重建时会读取默认 Topic 的 `max.message.bytes`（未设置时读取 broker 的 `message.max.bytes`），并将其作为单条消息的发送上限。如果配置了 [Topic 分发器](/ticdc/ticdc-sink-to-kafka.md#topic-分发器)，数据可能发送到其他 Topic；默认 Topic 和实际接收消息的 Topic 都必须允许该消息大小。
 
-如果 changefeed 未自动恢复，请确认其使用的 Kafka 账号具有读取 Topic 和 broker 配置的权限。更多信息参见[Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
+先使用 `cdc cli changefeed query` 查看当前 Sink URI 中的默认 Topic，并检查 changefeed 配置中的 Topic 分发规则，确认默认 Topic 和所有可能接收消息的 Topic：
 
-**v8.5.8 之前的版本**：
-
-1. 根据错误信息确认待发送消息的大小。
-2. 将 Kafka Topic 的 `max.message.bytes` 调整为不小于该消息大小。
-3. 暂停 changefeed，将 `max-message-bytes` 设置为与 `max.message.bytes` 相同的值，然后恢复 changefeed。
-
-调整 Kafka 消息大小限制时，还需要检查以下相关配置：
-
+```shell
+cdc cli changefeed query --server=http://127.0.0.1:8300 --changefeed-id=test-cf
 ```
-# Topic 能接收消息的最大字节数
-max.message.bytes=<不小于待发送消息的大小>
-# broker 能接收消息的最大字节数，使用 broker 默认限制时配置
-message.max.bytes=<不小于待发送消息的大小>
-# broker 可复制的消息的最大字节数
-replica.fetch.max.bytes=<不小于 message.max.bytes>
-# 消费者端的可读取的最大消息字节数
-fetch.message.max.bytes=<不小于 Kafka 中实际允许的消息大小>
+
+以下以 10 MiB（`10485760` 字节）为例，将默认 Topic `default-topic` 和一个分发后的 Topic `routed-topic` 的上限设置为该值。请根据错误信息中的消息大小和现有配置确定目标上限；如果现有上限更高，不要直接将其降低为示例值。将命令中的 Kafka 地址、Topic 名称和上限值替换为实际值。如果 Topic 分发器会将消息发送到多个 Topic，需要修改默认 Topic 和所有可能接收消息的 Topic；如果没有配置 Topic 分发器，只需修改默认 Topic。
+
+```shell
+bin/kafka-configs.sh --bootstrap-server localhost:9092 \
+  --entity-type topics --entity-name default-topic \
+  --alter --add-config max.message.bytes=10485760
+
+bin/kafka-configs.sh --bootstrap-server localhost:9092 \
+  --entity-type topics --entity-name routed-topic \
+  --alter --add-config max.message.bytes=10485760
 ```
+
+查询默认 Topic 和所有可能接收消息的分发 Topic，确认各 Topic 的 `max.message.bytes` 已更新为目标值。以下命令对应上述示例；未配置 Topic 分发器时，只需查询默认 Topic。
+
+```shell
+bin/kafka-configs.sh --bootstrap-server localhost:9092 \
+  --entity-type topics --entity-name default-topic --describe
+
+bin/kafka-configs.sh --bootstrap-server localhost:9092 \
+  --entity-type topics --entity-name routed-topic --describe
+```
+
+如果通过 broker 的 `message.max.bytes` 调整默认限制，还需要确保 broker 的 `replica.fetch.max.bytes` 和消费者的 `fetch.message.max.bytes` 不小于对应的消息大小限制，否则副本同步或消费可能失败。
+
+- **v8.5.9 及之后版本**：Kafka Sink 重建时会重新读取 Topic 配置，changefeed 在重试时会自动恢复同步。如果 changefeed 未自动恢复，请确认其使用的 Kafka 账号具有读取 Topic 和 broker 配置的权限。如果 Kafka Sink 因权限等原因无法读取配置，会使用 changefeed 的 `max-message-bytes` 作为本地消息大小限制，此时还需要将 `max-message-bytes` 设置为不小于待发送消息的大小，或授予读取配置的权限。
+- **v8.5.9 之前版本**：TiCDC 使用 `max-message-bytes` 与 Kafka Topic/broker 消息大小限制中的较小值作为单条消息的发送上限，因此还需要修改 changefeed 的 Sink URI，将 `max-message-bytes` 设置为不小于待发送消息的大小。
+
+需要修改 changefeed 的 Sink URI 时，`--sink-uri` 接收完整 URI，更新时需要保留原有的协议、认证和其他参数。以下示例将 `max-message-bytes` 设置为 `10485760`；实际使用时请替换为确定的目标值。
+
+若 changefeed 正在运行，先暂停任务，再查询并确认其状态为 `stopped`。若任务已处于 `stopped` 或 `failed` 状态，可直接执行更新命令。
+
+```shell
+cdc cli changefeed pause --server=http://127.0.0.1:8300 --changefeed-id=test-cf
+```
+
+```shell
+cdc cli changefeed query --server=http://127.0.0.1:8300 --changefeed-id=test-cf
+```
+
+执行更新命令，检查输出的配置差异，并按提示确认应用：
+
+```shell
+cdc cli changefeed update --server=http://127.0.0.1:8300 --changefeed-id=test-cf \
+  --sink-uri='kafka://127.0.0.1:9092/default-topic?protocol=canal-json&max-message-bytes=10485760'
+```
+
+确认更新成功后，再恢复任务：
+
+```shell
+cdc cli changefeed resume --server=http://127.0.0.1:8300 --changefeed-id=test-cf
+```
+
+恢复任务后，执行以下命令，确认查询结果中的 Sink URI 包含更新后的 `max-message-bytes` 参数，且 changefeed 状态恢复为 `normal`：
+
+```shell
+cdc cli changefeed query --server=http://127.0.0.1:8300 --changefeed-id=test-cf
+```
+
+间隔一段时间重复查询，确认 `checkpoint-ts` 持续推进，并检查 TiCDC 日志中是否再次出现消息过大的错误。
 
 如果不希望调大 Kafka 的消息大小限制，可以配置 `large-message-handle-option`，使用 Claim-Check 或只输出 Handle Key 的方式处理大消息。更多信息参见[处理超过 Kafka Topic 限制的消息](/ticdc/ticdc-sink-to-kafka.md#处理超过-kafka-topic-限制的消息)。
 

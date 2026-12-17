@@ -102,20 +102,37 @@ aliases: ['/docs-cn/dev/check-before-deployment/']
 
 ## 检测及关闭系统 swap
 
-TiDB 需要充足的内存来运行。如果 TiDB 使用的内存被换出 (swapped out) 然后再换入 (swapped back in)，这可能会导致延迟激增。如果您想保持稳定的性能，建议永久禁用系统 swap，但可能在内存偏小时触发 OOM 问题。如果想避免此类 OOM 问题，则可只将 swap 优先级调低，但不做永久关闭。
+将 TiDB 使用的内存换出 (swapped out) 到磁盘后再换入 (swapped back in)，可能会导致延迟激增。为保持稳定的性能，建议永久禁用系统 swap。但如果主机内存偏小，禁用 swap 可能更容易触发内存不足 (out-of-memory, OOM) 问题。请根据内存容量和延迟要求，选择以下方案之一：
 
-- 开启并使用 swap 可能会引入性能抖动问题，对于低延迟、稳定性要求高的数据库服务，建议永久关闭操作系统层 swap。要永久关闭 swap，可使用以下方法：
+- 方案一：禁用 swap，适用于对延迟敏感的工作负载。
 
-    - 在操作系统初始化阶段，不单独划分 swap 分区盘。
-    - 如果在操作系统初始化阶段，已经单独划分了 swap 分区盘，并且启用了 swap，则使用以下命令进行关闭：
+    1. 安装操作系统时，不创建 swap 分区或 swap 文件。如果已经启用 swap，请先确认可用内存足以容纳已换出的数据，再执行以下命令禁用：
 
         ```bash
-        echo "vm.swappiness = 0">> /etc/sysctl.conf
-        sysctl -p
-        swapoff -a && swapon -a
+        swapoff -a
         ```
 
-- 如果主机内存偏小，关闭系统 swap 可能会更容易触发 OOM 问题，可参考以如下方法将 swap 优先级调低，但不做永久关闭：
+    2. 为防止系统启动时启用 swap，请删除或注释掉 `/etc/fstab` 中的所有 swap 条目。
+
+        在使用 `systemd-gpt-auto-generator` 的主机上，即使 `/etc/fstab` 中没有对应条目，与根分区位于同一磁盘上的 GPT swap 分区也可能被自动启用。在这些主机上，执行以下命令列出 swap 单元文件：
+
+        ```bash
+        systemctl list-unit-files --type=swap
+        ```
+
+        对每个需要永久禁用的 swap 单元，执行以下命令以防止自动启用。将 `<swap-unit>` 替换为输出中的实际单元名称，例如 `dev-sda2.swap`：
+
+        ```bash
+        systemctl mask <swap-unit>
+        ```
+
+        更多信息，请参阅 [systemd-gpt-auto-generator](https://www.freedesktop.org/software/systemd/man/latest/systemd-gpt-auto-generator.html) 和 [systemctl mask](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html)。
+
+    3. 禁用 swap 后，以及下次重启后，分别执行 `cat /proc/swaps` 进行验证。如果 swap 已禁用，输出应仅包含表头行。
+
+- 方案二：保留 swap，并降低内核使用 swap 的倾向，适用于主机内存较小的场景。
+
+    设置 `vm.swappiness=0` 可降低内核使用 swap 的倾向。此设置不会禁用 swap：内核在内存紧张时仍可能使用 swap。执行以下命令，将设置保存到 `/etc/sysctl.conf` 并使其立即生效：
 
     ```bash
     echo "vm.swappiness = 0">> /etc/sysctl.conf
@@ -138,14 +155,19 @@ TiDB 的部分操作需要向服务器写入临时文件，因此需要确保运
     >
     > 如果业务中可能存在针对大对象的 DDL 操作，推荐为 [`temp-dir`](/tidb-configuration-file.md#temp-dir-从-v630-版本开始引入) 配置独立文件系统及更大的临时空间。
 
+    以下示例假设 TiDB 以 `tidb` 用户和用户组运行，且该用户和用户组已在各 TiDB 目标节点上存在。如果使用其他账户，请相应替换命令中的用户和用户组，并与拓扑配置中的 `global.user` 和 `global.group` 保持一致。
+
+    如果依赖 TiUP 自动创建运行账户，请在 `tiup cluster deploy` 完成后、首次执行 `tiup cluster start` 前执行以下目录创建和权限设置命令。
+
     ```shell
-    sudo mkdir -p /data/tidb-deploy/tempdir
+    sudo install -d -o tidb -g tidb -m 700 /data/tidb-deploy/tempdir
     ```
 
-    如果目录 `/data/tidb-deploy/tempdir` 已经存在，需确保有写入权限。
+    如果目录 `/data/tidb-deploy/tempdir` 已经存在，请将其所有权授予运行 TiDB 的用户，并移除其他用户的访问权限：
 
     ```shell
-    sudo chmod -R 777 /data/tidb-deploy/tempdir
+    sudo chown -R tidb:tidb /data/tidb-deploy/tempdir
+    sudo chmod -R u=rwX,go= /data/tidb-deploy/tempdir
     ```
 
     > **注意：**
@@ -513,10 +535,27 @@ sudo systemctl enable ntpd.service
 
         2. 创建新的 tuned 策略。
 
+            先通过本机 `man tuned.conf` 确认自定义策略的默认目录。如果在 `/etc/tuned/tuned-main.conf` 中显式设置了 `profile_dirs`，则以该配置指定的搜索目录为准。根据实际的自定义策略目录，选择下面对应的一组命令执行。如果本机使用其他目录，请将命令中的 `/etc/tuned/` 或 `/etc/tuned/profiles/` 替换为该目录。
+
+            > **注意：**
+            >
+            > TuneD 从 v2.23.0 起将自定义策略的默认目录改为 `/etc/tuned/profiles/`，但部分发行版（例如 RHEL 9、Rocky Linux 9）仍使用 `/etc/tuned/`。因此，不能仅根据 TuneD 版本号选择目录。
+
+            如果自定义策略目录为 `/etc/tuned/`：
+
             ```bash
-            mkdir /etc/tuned/balanced-tidb-optimal/
+            mkdir -p /etc/tuned/balanced-tidb-optimal/
             vi /etc/tuned/balanced-tidb-optimal/tuned.conf
             ```
+
+            如果自定义策略目录为 `/etc/tuned/profiles/`：
+
+            ```bash
+            mkdir -p /etc/tuned/profiles/balanced-tidb-optimal/
+            vi /etc/tuned/profiles/balanced-tidb-optimal/tuned.conf
+            ```
+
+            将以下内容写入 `tuned.conf` 并保存：
 
             ```
             [main]
@@ -534,6 +573,12 @@ sudo systemctl enable ntpd.service
             ```
 
             `include=balanced` 表示在现有的 balanced 策略基础上添加操作系统优化配置。
+
+            保存配置后，执行以下命令，确认列表中包含 `balanced-tidb-optimal`。如果未出现，请检查 `tuned.conf` 是否保存在实际策略搜索目录下。
+
+            ```bash
+            tuned-adm list
+            ```
 
         3. 应用新的 tuned 策略。
 
@@ -785,7 +830,7 @@ sudo yum -y install numactl
 1. 使用 TiUP 安装 TiDB 集群，参考[使用 TiUP 部署 TiDB 集群](/production-deployment-using-tiup.md)完成 `tidb-test` 集群的部署。如果本地已有集群，可跳过这一步。
 
     ```bash
-    tiup cluster deploy tidb-test v6.1.0 ./topology.yaml --user root [-p] [-i /home/root/.ssh/gcp_rsa]
+    tiup cluster deploy tidb-test {{{ .tidb-version }}} ./topology.yaml --user root [-p] [-i /home/root/.ssh/gcp_rsa]
     ```
 
 2. 执行 `tiup cluster exec` 命令，以 `sudo` 权限在 `tidb-test` 集群所有目标主机上安装 NUMA。

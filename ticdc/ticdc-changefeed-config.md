@@ -144,6 +144,13 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 
 - `ignore-update-new-value-expr = "gender = 'male'"` 表示过滤掉新值 `gender = 'male'` 的 `UPDATE` DML。
 
+##### `ignore-update-only-columns` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+
+- 该配置项是一个列名数组，仅适用于 Kafka 下游。
+- `ignore-update-only-columns = ["version", "updated_at"]` 表示当一条 `UPDATE` DML 仅变更 `version`、`updated_at` 中的一个或多个列时，过滤掉该事件。如果该事件还变更了列表之外的列，TiCDC 会将该事件发送到下游。
+- 如果发生值变更的列包含主键列或唯一键列，则无论该列是否在列表中，TiCDC 都不会过滤该事件。
+- 对于非 Kafka 下游，TiCDC 接受该配置，但不会根据该配置过滤事件。
+
 ### scheduler
 
 #### `enable-table-across-nodes`
@@ -154,7 +161,7 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 - `enable-table-across-nodes` 开启后，有两种分配模式：
 
     1. 按 Region 的数量分配，即每个 TiCDC 节点处理 Region 的个数基本相等。当某个表 Region 个数大于 [`region-threshold`](#region-threshold) 值时，会将表分配到多个节点处理。
-    2. 按写入的流量分配，即每个 TiCDC 节点处理 Region 总修改行数基本相当。只有当表中每分钟修改行数超过 `write-key-threshold` 值时，该表才会生效。
+    2. 按写入流量分配，即让每个 TiCDC 节点处理的写入负载大致相当。在 [TiCDC 老架构](/ticdc/ticdc-classic-architecture.md)中，该模式使用上游 PD Region 的 `written_keys` 统计信息；在 [TiCDC 新架构](/ticdc/ticdc-architecture.md)中，该模式使用 Sink DML event 的每秒字节数。只有当表的写入流量超过 `write-key-threshold` 值时，该模式才会生效。
 
   两种方式配置一种即可生效，当 `region-threshold` 和 `write-key-threshold` 同时配置时，TiCDC 将优先采用按流量分配的模式，即 `write-key-threshold`。
 
@@ -172,7 +179,11 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 
 #### `write-key-threshold`
 
-- 默认值：`0`，代表默认不会采用流量的分配模式
+- 默认值：`0`，表示默认不根据写入流量拆分表同步任务。
+- 在 [TiCDC 新架构](/ticdc/ticdc-architecture.md)中，该参数用于设置按表的写入流量拆分表同步任务的阈值。表的写入流量根据 Sink 已完成写入的 DML 事件的估算大小计算，单位为字节/秒。建议保持默认值 `0`。
+    - 当 `scheduler.enable-table-across-nodes = true` 时，如果将 `scheduler.write-key-threshold` 设置为大于 `0` 且小于 `10485760` 的值，TiCDC 会自动将其调整为 `10485760`，即使用 10 MiB/s 作为写入流量阈值。
+    - 当 `scheduler.enable-table-across-nodes = true` 时，如果将 `scheduler.write-key-threshold` 设置为大于或等于 `10485760` 的值，TiCDC 使用配置值作为写入流量阈值。
+- 在 [TiCDC 老架构](/ticdc/ticdc-classic-architecture.md)中，该值表示老架构拆表时使用的上游 PD Region `written_keys` 统计阈值。
 
 ### sink
 
@@ -346,6 +357,24 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 
 - 是否输出行数据更改前的值。关闭后，UPDATE 事件不会输出 "before" 字段的数据。
 - 默认值：`true`
+
+##### `include-start-ts` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+
+- 控制 Debezium JSON DML 消息是否包含 `source.start_ts`（源事务的原始 PD TSO）。
+- 默认值：`false`
+- 需要使用 [TiCDC 新架构](/ticdc/ticdc-architecture.md)。该参数仅对 `protocol = "debezium"` 的 MQ sink 生效。在其他协议（包括 `debezium-avro`）中开启该选项会被拒绝。
+- 你也可以设置等价的 URI 参数 `debezium-include-start-ts`。显式指定的 URI 参数优先于该配置项，包括使用 `debezium-include-start-ts=false` 覆盖 `[sink.debezium] include-start-ts = true`。
+- 关于消息格式和消费者精度要求，请参考 [TiCDC Debezium Protocol](/ticdc/ticdc-debezium.md#包含事务开始-tso)。
+
+#### sink.simple
+
+##### `include-start-ts` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+
+- 控制 Simple JSON DML 消息是否包含顶层字段 `startTs`（源事务的原始 PD TSO）。
+- 默认值：`false`
+- 需要使用 [TiCDC 新架构](/ticdc/ticdc-architecture.md)。该参数仅对使用 `protocol = "simple"` 和 JSON 编码的 MQ sink 生效。在其他协议或 `encoding-format = "avro"` 下开启该选项会被拒绝。
+- 显式指定的 URI 参数 `simple-include-start-ts` 优先于该配置项，包括使用 `simple-include-start-ts=false` 覆盖 `[sink.simple] include-start-ts = true`。
+- 配置示例和整数精度要求详见 [TiCDC Simple Protocol](/ticdc/ticdc-simple-protocol.md#包含事务开始-tso)。
 
 ### consistent
 

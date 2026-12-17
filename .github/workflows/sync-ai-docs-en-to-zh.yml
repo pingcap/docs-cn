@@ -1,9 +1,5 @@
 name: Sync AI Docs from EN to ZH
 
-concurrency:
-  group: sync-ai-docs-en-to-zh
-  cancel-in-progress: true
-
 on:
   schedule:
     - cron: "0 0 * * 4" # Runs at 08:00 every Thursday (Beijing time, UTC+8)
@@ -29,33 +25,36 @@ on:
         options:
           - incremental
           - full
-      ai_provider:
-        description: "AI provider to use for translation"
-        required: false
-        type: choice
-        options:
-          - azure
-          - deepseek
-          - gemini
-          - openai
-        default: azure
+
+permissions: {}
 
 env:
+  PRODUCT: TiDB
   DOCS_CN_BASE: release-8.5
   SOURCE_REPO: pingcap/docs
   SOURCE_BRANCH: release-8.5
   TERMS_BRANCH: master
   AI_TRANSLATOR_REPO: qiancai/ai-markdown-translator
-  AI_TRANSLATOR_REF: main
+  AI_TRANSLATOR_REF: 1820d8fb8d76aaccb0c4cdeea2785987e14439a9 # main
   SOURCE_FOLDER: ai
   SOURCE_TOC_FILE: TOC-ai.md
   # Manual all-updated runs use the same global cursor behavior as scheduled runs.
   COMMIT_SYNC_RUN_TYPE: ${{ (github.event_name == 'schedule' || inputs.translation_scope == 'Translate all updated files') && 'schedule' || 'workflow_dispatch' }}
 
 jobs:
+  authorize:
+    uses: ./.github/workflows/authorize-privileged-workflow.yml
+    permissions:
+      actions: read
+
   translate:
-    if: github.repository == 'pingcap/docs-cn'
-    runs-on: ubuntu-latest
+    needs: authorize
+    # A partial rerun can reuse a successful gate from an earlier attempt.
+    if: needs.authorize.outputs.attempt == github.run_attempt
+    concurrency:
+      group: sync-ai-docs-en-to-zh
+      cancel-in-progress: true
+    runs-on: ubuntu-24.04
 
     permissions:
       contents: write
@@ -90,14 +89,15 @@ jobs:
               ;;
           esac
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         name: Checkout docs-cn
         with:
           ref: ${{ env.DOCS_CN_BASE }}
           path: docs-cn
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         name: Checkout docs-cn tools from master
         with:
           repository: pingcap/docs-cn
@@ -107,7 +107,7 @@ jobs:
           sparse-checkout: scripts/resolve-ai-docs-source-files.py
           sparse-checkout-cone-mode: false
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         name: Checkout docs source branch
         with:
           repository: ${{ env.SOURCE_REPO }}
@@ -116,7 +116,7 @@ jobs:
           fetch-depth: 500
           persist-credentials: false
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         name: Checkout docs terms branch
         with:
           repository: ${{ env.SOURCE_REPO }}
@@ -124,7 +124,7 @@ jobs:
           path: docs-terms
           persist-credentials: false
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         name: Checkout ai-markdown-translator
         with:
           repository: ${{ env.AI_TRANSLATOR_REPO }}
@@ -132,19 +132,30 @@ jobs:
           path: ai-markdown-translator
           persist-credentials: false
 
-      - uses: actions/setup-python@v6
+      - name: Checkout translation dependency lock
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          path: workflow-dependencies
+          sparse-checkout: scripts/ai-translator-requirements.lock
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         name: Setup Python
         with:
-          python-version: "3.9"
+          python-version: "3.9.25"
           cache: pip
-          cache-dependency-path: ai-markdown-translator/scripts/requirements.txt
+          cache-dependency-path: workflow-dependencies/scripts/ai-translator-requirements.lock
 
       - name: Install dependencies
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --upgrade pip
-          pip install -r ai-markdown-translator/scripts/requirements.txt
+          python -m pip install \
+            --require-hashes \
+            --only-binary=:all: \
+            -r workflow-dependencies/scripts/ai-translator-requirements.lock
 
       - name: Resolve commit range
         id: commits
@@ -168,8 +179,8 @@ jobs:
           cursor_source_branch="${cursor_values[1]:-}"
           base_ref="${cursor_values[2]:-}"
 
-          if [ -z "${base_ref}" ]; then
-            echo "latest_translation_commit.json does not contain a source sha" >&2
+          if [[ ! "${base_ref}" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "latest_translation_commit.json must contain a full source commit SHA" >&2
             exit 1
           fi
 
@@ -250,9 +261,6 @@ jobs:
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          DEEPSEEK_API_TOKEN: ${{ secrets.DEEPSEEK_API_TOKEN }}
-          GEMINI_API_TOKEN: ${{ secrets.GEMINI_API_TOKEN }}
-          OPENAI_API_TOKEN: ${{ secrets.OPENAI_API_TOKEN }}
           AZURE_OPENAI_KEY: ${{ secrets.AZURE_OPENAI_KEY }}
           OPENAI_BASE_URL: ${{ secrets.AZURE_OPENAI_BASE_URL }}
           SOURCE_REPO: ${{ env.SOURCE_REPO }}
@@ -271,7 +279,7 @@ jobs:
           TARGET_REF: ${{ env.DOCS_CN_BASE }}
           PREFER_LOCAL_TARGET_FOR_READ: "true"
           TARGET_REPO_PATH: ${{ github.workspace }}/docs-cn
-          AI_PROVIDER: ${{ inputs.ai_provider || 'azure' }}
+          AI_PROVIDER: azure
           TERMS_PATH: ${{ github.workspace }}/docs-terms/resources/terms.md
           FAIL_ON_TRANSLATION_ERROR: "true"
           SKIP_TRANSLATING_AI_DOCS_TO_ZH: "false"
@@ -327,7 +335,7 @@ jobs:
 
       - name: Create PR
         if: always() && steps.changes.outputs.has_changes == 'true'
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
           path: docs-cn
           token: ${{ github.token }}

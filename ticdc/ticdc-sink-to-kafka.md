@@ -66,7 +66,7 @@ Sink URI 用于指定 TiCDC 目标系统的连接信息，遵循以下格式：
 --sink-uri="kafka://127.0.0.1:9092/topic-name?protocol=canal-json&kafka-version=2.4.0&partition-num=6&max-message-bytes=67108864&replication-factor=1"
 ```
 
-URI 中可配置的的参数如下：
+URI 中可配置的参数如下：
 
 | 参数               | 描述                                                         |
 | :------------------ | :------------------------------------------------------------ |
@@ -77,13 +77,15 @@ URI 中可配置的的参数如下：
 | `kafka-version`      | 下游 Kafka 版本号。该值需要与下游 Kafka 的实际版本保持一致。 |
 | `kafka-client-id`    | 指定同步任务的 Kafka 客户端的 ID（可选，默认值为 `TiCDC_sarama_producer_同步任务的 ID`）。 |
 | `partition-num`      | 下游 Kafka partition 数量（可选，不能大于实际 partition 数量，否则创建同步任务会失败，默认值 `3`）。|
-| `max-message-bytes`  | Open Protocol Message 的大小阈值（可选，默认值 `10 MB`，最大值为 `100 MB`）。实际生效规则参见[控制 Message 中的 Event 数量和大小](/ticdc/ticdc-open-protocol.md#控制-message-中的-event-数量和大小)。|
+| `max-message-bytes`  | 消息大小阈值（可选，默认值 `10 MB`，最大值为 `100 MB`）。从 v8.5.9 开始，Kafka Sink 使用从 Kafka Topic 或 broker 读取的消息大小限制作为单条消息的发送上限，该参数用于控制 Open Protocol 批量编码时的 Message 大小阈值，并在无法读取 Kafka 配置时作为本地消息大小限制。实际生效规则参见[Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)和[控制 Message 中的 Event 数量和大小](/ticdc/ticdc-open-protocol.md#控制-message-中的-event-数量和大小)。|
 | `max-batch-size` | Open Protocol Message 最多包含的 Row Changed Event 数量（可选，默认值 `16`）。详细说明参见[控制 Message 中的 Event 数量和大小](/ticdc/ticdc-open-protocol.md#控制-message-中的-event-数量和大小)。|
 | `replication-factor` | Kafka 消息保存副本数（可选，默认值 `1`），需要大于等于 Kafka 中 [`min.insync.replicas`](https://kafka.apache.org/33/documentation.html#brokerconfigs_min.insync.replicas) 的值。 |
 | `required-acks`      | 在 `Produce` 请求中使用的配置项，用于告知 broker 需要收到多少副本确认后才进行响应。可选值有：`0`（`NoResponse`：不发送任何响应，只有 TCP ACK），`1`（`WaitForLocal`：仅等待本地提交成功后再响应）和 `-1`（`WaitForAll`：等待所有同步副本提交后再响应。最小同步副本数量可通过 broker 的 [`min.insync.replicas`](https://kafka.apache.org/33/documentation.html#brokerconfigs_min.insync.replicas) 配置项进行配置）。（可选，默认值为 `-1`）。                      |
 | `compression`        | 设置发送消息时使用的压缩算法（可选值为 `none`、`lz4`、`gzip`、`snappy` 和 `zstd`，默认值为 `none`）。注意 Snappy 压缩文件必须遵循[官方 Snappy 格式](https://github.com/google/snappy)。不支持其他非官方压缩格式。|
 | `auto-create-topic` | 当传入的 `topic-name` 在 Kafka 集群不存在时，TiCDC 是否要自动创建该 topic（可选，默认值 `true`）。 |
 | `enable-tidb-extension` | 可选，默认值是 `false`。当输出协议为 `canal-json` 时，如果该值为 `true`，TiCDC 会发送 [WATERMARK 事件](/ticdc/ticdc-canal-json.md#watermark-event)，并在 Kafka 消息中添加 TiDB 扩展字段。从 6.1.0 开始，该参数也可以和输出协议 `avro` 一起使用。如果该值为 `true`，TiCDC 会在 Kafka 消息中添加[三个 TiDB 扩展字段](/ticdc/ticdc-avro-protocol.md#tidb-扩展字段)。|
+| `debezium-include-start-ts` | 可选，默认值为 `false`。需要使用 TiCDC 新架构和 `protocol=debezium`。开启后，Debezium JSON DML 消息包含 `source.start_ts`（源事务的 TSO）。显式指定的 URI 参数优先于 `[sink.debezium] include-start-ts`，包括使用 `false` 覆盖 `true`。在其他协议（包括 `debezium-avro`）中开启该选项会被拒绝。详见 [TiCDC Debezium Protocol](/ticdc/ticdc-debezium.md#包含事务开始-tso)。 |
+| `simple-include-start-ts` | 可选，默认值为 `false`。需要使用 TiCDC 新架构、`protocol=simple` 和 JSON 编码。开启后，DML 消息包含顶层整数字段 `startTs`（源事务的 TSO）。显式指定的 URI 参数优先于 `[sink.simple] include-start-ts`，包括使用 `false` 覆盖 `true`。在其他协议或 `encoding-format=avro` 下开启该选项会被拒绝。详见 [TiCDC Simple Protocol](/ticdc/ticdc-simple-protocol.md#包含事务开始-tso)。 |
 | `enable-tls` | 连接下游 Kafka 实例是否使用 TLS（可选，默认值 `false`）。 |
 | `ca`       | 连接下游 Kafka 实例所需的 CA 证书文件路径（可选）。 |
 | `cert`     | 连接下游 Kafka 实例所需的证书文件路径（可选）。 |
@@ -267,10 +269,14 @@ Topic 表达式的基本规则为 `[prefix]{schema}[middle][{table}][suffix]`，
 
 例如，对于 `matcher = ['test.*'], topic = {schema}_{table}` 这样的 dispatchers 配置，DDL 事件分发情况如下：
 
-- 若 DDL 事件中涉及单张表，则将 DDL 事件原样发送到相应的 topic 中。
+- 若 DDL 事件中涉及单张表，则将该 DDL 事件发送到相应的 topic 中。
     - 对于 DDL 事件 `drop table test.table1`，该事件会被发送到名为 `test_table1` 的 topic 中。
 - 若 DDL 事件中涉及多张表（`rename table` / `drop table` / `drop view` 都可能涉及多张表），则将单个 DDL 事件拆分为多个发送到相应的 topic 中。
     - 对于 DDL 事件 `rename table test.table1 to test.table10, test.table2 to test.table20`，则将 `rename table test.table1 to test.table10` 的 DDL 事件发送到名为 `test_table1` 的 topic 中，将 `rename table test.table2 to test.table20` 的 DDL 事件发送到名为 `test.table2` 的 topic 中。
+
+DDL 消息中的 SQL 文本可能经过格式化或重建。在新架构中，单表 `ALTER TABLE ... RENAME` 语句会被改写为带完整库表名的 `RENAME TABLE` 语句。新架构拆分多表 `RENAME TABLE` 语句后，每条 SQL 语句都以分号结尾。消费者解析时需支持这些 SQL 形式。
+
+多表 Rename 拆分后不保证上游原始 DDL 语句的原子性。互换表名时，消费者需按正确顺序处理所有相关的重命名步骤。详情参见 [Rename table 类型的 DDL 注意事项](/ticdc/ticdc-ddl.md#rename-table-类型的-ddl-注意事项) 和 [DDL SQL 文本的处理](/ticdc/ticdc-ddl.md#ddl-sql-文本的处理)。
 
 ### Partition 分发器
 
@@ -348,7 +354,7 @@ column-selectors = [
 
 ## 横向扩展大单表的负载到多个 TiCDC 节点
 
-该功能可以按照大单表的数据量和每分钟的修改行数将表的同步范围切分为多个，并使各个范围之间所同步的数据量和修改行数基本相同。该功能将这些范围分布到多个 TiCDC 节点进行同步，使得多个 TiCDC 节点可以同时同步大单表。该功能可以解决以下两个问题：
+该功能可以将大单表的同步范围切分为多个，并分发到多个 TiCDC 节点并行同步。启用该功能后，TiCDC 可以根据表的 Region 数量拆分同步范围；当 `write-key-threshold` 大于 `0` 时，也可以根据写入流量拆分同步范围。在 TiCDC 老架构中，`write-key-threshold` 使用上游 PD Region 的 `written_keys` 统计信息；在 TiCDC 新架构中，`write-key-threshold` 使用 Sink DML event 的每秒字节数。该功能可以解决以下两个问题：
 
 - 单个 TiCDC 节点不能及时同步大单表。
 - TiCDC 节点之间资源（CPU、内存等）消耗不均匀。
@@ -365,14 +371,16 @@ column-selectors = [
 enable-table-across-nodes = true
 # 打开该功能后，该功能只对 Region 个数大于 `region-threshold` 值的表生效。对于 TiCDC 新架构，该参数默认值为 `10000`；对于 TiCDC 老架构，该参数默认值为 `100000`。
 region-threshold = 10000
-# 打开该功能后，该功能会对每分钟修改行数大于 `write-key-threshold` 值的表生效。
+# 打开该功能后，该功能会对写入流量大于 `write-key-threshold` 值的表生效。
 # 注意：
-# * 该参数默认值为 0，代表该功能默认不会按表的修改行数来切分表的同步范围。
-# * 你可以根据集群负载来配置该参数，如 30000，代表当表每分钟的更新行数超过 30000 时，该功能将会切分表的同步范围。
+# * 该参数默认值为 0，表示默认关闭按流量切分表同步范围的模式。
+# * 在 TiCDC 老架构中，`write-key-threshold` 使用上游 PD Region 的 `written_keys` 统计信息。
+# * 在 TiCDC 新架构中，`write-key-threshold` 的单位是 Sink DML event 的每秒字节数。如果设置了大于 0 且小于 10485760（10 MiB）的值，TiCDC 会自动将其调整为 10485760，因此不要直接沿用老架构中的取值。
+# * 在 TiCDC 新架构中，10485760（10 MiB）是不需要再被自动调整的最小正值。
 # * 当 `region-threshold` 和 `write-key-threshold` 同时配置时，
-#   TiCDC 将优先检查修改行数是否大于 `write-key-threshold`，
+#   TiCDC 将优先检查写入流量是否大于 `write-key-threshold`，
 #   如果不超过，则再检查 Region 个数是否大于 `region-threshold`。
-write-key-threshold = 30000
+write-key-threshold = 10485760
 ```
 
 一个表包含的 Region 个数可用如下 SQL 查询：
@@ -390,11 +398,13 @@ Kafka 会限制每个 Topic 可以接收的消息大小。目标 Topic 当前生
 | Kafka Topic [`max.message.bytes`](https://kafka.apache.org/43/configuration/topic-configs/#topicconfigs_max.message.bytes) | 为指定 Topic 设置消息大小限制，覆盖 broker 的默认值。 |
 | Kafka broker [`message.max.bytes`](https://kafka.apache.org/43/configuration/broker-configs/#brokerconfigs_message.max.bytes) | Topic 未设置 `max.message.bytes` 时使用的默认值。 |
 
-Kafka Sink 启动时会读取目标 Topic 当前生效的消息大小限制，用于在发送前判断消息是否过大。如果编码后的单条消息超过该限制且未配置大消息处理，Kafka Sink 会返回 `ErrMessageTooLarge`。处理方法参见[Kafka Sink 返回 `ErrMessageTooLarge` 时，如何处理？](/ticdc/troubleshoot-ticdc.md#kafka-sink-返回-errmessagetoolarge-时如何处理)。
+从 v8.5.9 开始，Kafka Sink 在启动或重建时会读取默认 Topic 当前生效的消息大小限制（Topic 未设置时读取 broker 的 `message.max.bytes`），并将其作为单条消息的发送上限。编码后的单条消息超过该限制且未配置大消息处理时，Kafka Sink 会返回 `ErrMessageTooLarge`。处理方法参见[Kafka Sink 返回 `ErrMessageTooLarge` 时，如何处理？](/ticdc/troubleshoot-ticdc.md#kafka-sink-返回-errmessagetoolarge-时如何处理)。
+
+如果配置了 [Topic 分发器](/ticdc/ticdc-sink-to-kafka.md#topic-分发器)，数据可能发送到其他 Topic；默认 Topic 和实际接收消息的 Topic 都必须允许该消息大小。从 v8.5.9 开始，Sink URI 中的 `max-message-bytes` 用于控制 Open Protocol 批量编码时的 Message 大小阈值，实际阈值不超过 Kafka 的消息大小限制。
 
 > **注意：**
 >
-> 如果 Kafka Sink 因 Kafka ACL 等原因无法读取 Topic 或 broker 的消息大小配置，会使用 changefeed 的 `max-message-bytes` 作为本地消息大小限制。如果该值与 Kafka 实际生效的限制不一致，Kafka Sink 可能无法准确判断消息能否发送，调大 Kafka 的限制后也可能无法自动恢复。请确保 changefeed 使用的 Kafka 账号具有读取 Topic 和 broker 配置的权限；如果无法授予该权限，需要设置 changefeed 的 `max-message-bytes` 与 Kafka 的消息大小限制一致。
+> 从 v8.5.9 开始，如果 Kafka Sink 因 Kafka ACL 等原因无法读取 Topic 或 broker 的消息大小配置，会使用 changefeed 的 `max-message-bytes` 作为本地消息大小限制。如果该值与 Kafka 实际生效的限制不一致，Kafka Sink 可能无法准确判断消息能否发送，调大 Kafka 的限制后也可能无法自动恢复。请确保 changefeed 使用的 Kafka 账号具有读取 Topic 和 broker 配置的权限；如果无法授予该权限，需要设置 changefeed 的 `max-message-bytes` 与 Kafka 的消息大小限制一致。
 
 ## 处理超过 Kafka Topic 限制的消息
 

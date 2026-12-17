@@ -10,7 +10,7 @@ summary: TiDB 文档中心为您提供丰富的操作指南和参考资料，助
 
 <DocHomeSection label="TiDB" anchor="tidb" id="tidb">
 
-TiDB 是平凯星辰公司自主设计、研发的开源分布式关系型数据库，是一款同时支持在线事务处理与在线分析处理 (Hybrid Transactional and Analytical Processing, HTAP) 的融合型分布式数据库产品，具备水平扩容或者缩容、金融级高可用、实时 HTAP、云原生的分布式数据库、兼容 MySQL 协议和 MySQL 生态等重要特性，支持在本地和云上部署。
+TiDB 是 {{{ .company }}} 公司自主设计、研发的开源分布式关系型数据库，是一款同时支持在线事务处理与在线分析处理 (Hybrid Transactional and Analytical Processing, HTAP) 的融合型分布式数据库产品，具备水平扩容或者缩容、金融级高可用、实时 HTAP、云原生的分布式数据库、兼容 MySQL 协议和 MySQL 生态等重要特性，支持在本地和云上部署。
 
 <DocHomeCardContainer>
 
@@ -105,12 +105,6 @@ TiDB Cloud 核心特性与应用场景简介
 <DocHomeCard href="https://pingkai.cn/tidbcommunity/forum" label="Ask TiDB User Group" icon="global-tidb-asktug">
 
 互助交流，有问有答
-
-</DocHomeCard>
-
-<DocHomeCard href="https://ossinsight.io/" label="OSS Insight" icon="global-tidb-ossinsight">
-
-一款由 TiDB Cloud 驱动的强大有趣的洞察工具，帮您深入分析 GitHub 仓库
 
 </DocHomeCard>
 

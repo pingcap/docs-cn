@@ -60,7 +60,7 @@ TiCDC 新架构通过将整体架构拆分成有状态和无状态的两部分�
 启用后，TiCDC 会自动将满足以下任一条件的表拆分并分发到多个节点并行执行同步，从而提升同步效率与资源利用率：
 
 - 表的 Region 数超过配置的阈值（默认 `10000`，可通过 `scheduler.region-threshold` 调整）。
-- 表的写入流量超过配置的阈值（默认未开启，可通过 `scheduler.write-key-threshold` 设置）。
+- 表的 Sink DML event 吞吐量超过配置的阈值（默认未开启，可通过 `scheduler.write-key-threshold` 设置，单位为每秒字节数）。
 
 > **注意：**
 >
@@ -74,7 +74,52 @@ TiCDC 新架构通过将整体架构拆分成有状态和无状态的两部分�
 
 - [`scheduler.region-threshold`](/ticdc/ticdc-changefeed-config.md#region-threshold)：默认值为 `10000`。当表的 Region 数量超过该阈值时，TiCDC 会对该表执行拆分。对于 Region 数量较少但表整体写入流量较高的场景，可以适当降低该值。该参数必须大于或等于 `scheduler.region-count-per-span`，否则可能导致任务频繁调度，并增加同步延迟。
 - [`scheduler.region-count-per-span`](/ticdc/ticdc-changefeed-config.md#region-count-per-span-从-v854-版本开始引入)：默认值为 `100`。在 Changefeed 初始化阶段，满足拆分条件的表会按照该参数进行拆分。拆分后，每个子表最多包含 `region-count-per-span` 个 Region。
-- [`scheduler.write-key-threshold`](/ticdc/ticdc-changefeed-config.md#write-key-threshold)：默认值为 `0`（表示关闭）。当表的 Sink 写入流量超过该阈值时，TiCDC 会触发拆分。建议保持默认值 `0`。
+- [`scheduler.write-key-threshold`](/ticdc/ticdc-changefeed-config.md#write-key-threshold)：用于设置按表的写入流量拆分表同步任务的阈值，默认值为 `0`（表示不根据写入流量拆分表同步任务）。表的写入流量根据 Sink 已完成写入的 DML 事件的估算大小计算，单位为字节/秒。建议保持默认值 `0`。
+    - 当 `scheduler.enable-table-across-nodes = true` 时，如果将 `scheduler.write-key-threshold` 设置为大于 `0` 且小于 `10485760` 的值，TiCDC 会自动将其调整为 `10485760`，即使用 10 MiB/s 作为写入流量阈值。
+    - 当 `scheduler.enable-table-across-nodes = true` 时，如果将 `scheduler.write-key-threshold` 设置为大于或等于 `10485760` 的值，TiCDC 使用配置值作为写入流量阈值。
+
+## Storage Sink 文件名变更和消费说明
+
+从 v8.5.5 起，切换至 TiCDC 新架构并且开启表级任务拆分后，对于 [Storage Sink](/ticdc/ticdc-sink-to-cloud-storage.md)，记录数据变更的文件名格式将从 `CDC{num}.{extension}` 变更为 `CDC_{uuid}_{num}.{extension}`，Index 文件名格式将从 `CDC.index` 变更为 `CDC_{uuid}.index`。其中，`uuid` 用于标识表拆分后的子同步任务，`num` 表示文件序号。
+
+- 数据变更记录路径
+
+    ```
+    {scheme}://{prefix}/{schema}/{table}/{table-version-separator}/{partition-separator}/{date-separator}/CDC_{uuid}_{num}.{extension}
+    ```
+
+- Index 文件路径
+
+    ```
+    {scheme}://{prefix}/{schema}/{table}/{table-version-separator}/{partition-separator}/{date-separator}/meta/CDC_{uuid}.index
+    ```
+
+开启表级任务拆分后，在 `{schema}/{table}/{table-version-separator}/` 目录下，同一张表可能存在多个 `uuid` 不同、序号相同的数据文件。例如：
+
+```
+├── metadata
+└── test
+    ├── tbl_1
+    │   ├── 437752935075545091
+    │   │   ├── CDC_11_000001.json
+    │   │   ├── CDC_11_000002.json
+    │   │   ├── CDC_22_000001.json
+    │   │   └── meta
+    │   │       ├── CDC_11.index
+    │   │       └── CDC_22.index
+    │   ├── 437752935075546092
+    │   │   ├── CDC_33_000001.json
+    │   │   ├── CDC_44_000001.json
+    │   │   └── meta
+    │   │       ├── CDC_33.index
+    │   │       └── CDC_44.index
+```
+
+由于多个子同步任务并行写文件，可能会出现某个数据文件尚未完全写入就被下游读取的情况，导致这部分数据未被成功读取。为了避免这种情况，编写下游消费程序时，请按照以下顺序读取数据：
+
+1. 读取各个子同步任务对应的 `meta/CDC_{uuid}.index` 文件（例如，`CDC_11.index`），获取当前已经写入完成的文件名（例如，`CDC_11_000002.json`）。
+2. 依次读取与该 Index 文件对应的 `uuid` 相同，且文件序号小于或等于该文件名中序号的文件（例如，`CDC_11_000001.json` 和 `CDC_11_000002.json`）。
+3. 从所有子任务的文件中读取 DML 事件后，将 DML 事件按 `commit-ts` 排序，然后按排序后的顺序在下游处理。
 
 ## 兼容性说明
 
@@ -86,37 +131,20 @@ TiCDC 新架构除以下特殊说明外，其余部分与老架构完全兼容�
 
 ### DDL 同步行为变更
 
-- TiCDC 老架构不支持同步互换表名的 DDL（例如 `RENAME TABLE a TO c, b TO a, c TO b;`），TiCDC 新架构已支持此类 DDL 的同步。
+TiCDC 新老架构在 `RENAME` DDL 的同步行为上有以下差异：
 
-- TiCDC 新架构统一并简化了 Rename DDL 的过滤规则。
+- **互换表名**：对于使用中间表名来交换两个表名的 DDL（例如 `RENAME TABLE a TO c, b TO a, c TO b;`），老架构不支持同步，新架构支持同步。同步时，必须保留所有相互依赖的重命名步骤。
+- **表过滤**：两种架构均以旧表名是否匹配过滤规则决定是否同步 Rename。旧表名不匹配而新表名匹配时，Changefeed 会报错并停止同步。对于多表 Rename，老架构还要求目标库位于同步范围内；新架构按各个重命名步骤分别判断。例如，当 `filter.rules = ['test.t*']` 时，新架构可以同步 `RENAME TABLE test.t1 TO ignore.t1, test.t2 TO test.t22;`，随后停止同步改名后的 `ignore.t1`。详情参见 [Rename table 类型的 DDL 注意事项](/ticdc/ticdc-ddl.md#rename-table-类型的-ddl-注意事项)。
 
-    - 在 TiCDC 老架构中，过滤逻辑如下
+### DDL SQL 文本差异
 
-        - 单表 Rename：仅要求旧表名符合过滤规则即可同步。
-        - 多表 Rename：必须所有旧表名和新表名均符合过滤规则，才会同步。
+TiCDC 同步到下游的 DDL SQL 文本不保证与上游原语句或老架构输出逐字一致。新架构会将单表 Rename 统一重建为带完整库表名的 `RENAME TABLE`，并在拆分多表 Rename 和批量建表事件时为每条子语句添加尾部分号。视图、跨库 `CREATE TABLE ... LIKE ...`、匿名索引和表路由等场景也可能发生 SQL 改写。
 
-    - 在新架构中，无论单表还是多表 Rename，只要语句中的旧表名符合过滤规则，该 DDL 即会被同步。
-
-        以下面的过滤规则为例：
-
-        ```toml
-        [filter]
-        rules = ['test.t*']
-        ```
-
-        - 在 TiCDC 老架构中：对于单表 Rename，如 `RENAME TABLE test.t1 TO ignore.t1`，因旧表名 `test.t1` 匹配规则，会被同步。对于多表 Rename，如 `RENAME TABLE test.t1 TO ignore.t1, test.t2 TO test.t22;`，由于新表名 `ignore.t1` 不匹配规则，不会被同步。
-        - 在 TiCDC 新架构中：由于 `RENAME TABLE test.t1 TO ignore.t1` 和 `RENAME TABLE test.t1 TO ignore.t1, test.t2 TO test.t22;` 中的旧表名均匹配规则，这两条 DDL 均会被同步。
+如果下游消费者需要解析 DDL SQL，或者升级时需要比较新老架构输出，请参见 [DDL SQL 文本的处理](/ticdc/ticdc-ddl.md#ddl-sql-文本的处理)。
 
 ## 使用限制
 
-目前，TiCDC 新架构已完整实现旧架构的全部功能，但其中部分功能尚未经过全面的测试验证。为确保系统稳定性，暂不建议在核心生产环境中使用以下功能：
-
-- [Syncpoint](/ticdc/ticdc-upstream-downstream-check.md)
-- [Redo Log](/ticdc/ticdc-sink-to-mysql.md#灾难场景的最终一致性复制)
-- [Pulsar Sink](/ticdc/ticdc-sink-to-pulsar.md)
-- [Storage Sink](/ticdc/ticdc-sink-to-cloud-storage.md)
-
-此外，TiCDC 新架构目前暂不支持将大事务拆分为多个批次同步至下游，因此在处理超大事务时仍存在 OOM 风险，请在使用前评估相关影响。
+TiCDC 新架构目前暂不支持将大事务拆分为多个批次同步至下游，因此在处理超大事务时仍存在 OOM 风险，请在使用前评估相关影响。
 
 ## 升级指南
 
@@ -152,7 +180,7 @@ cdc_servers:
 spec:
   ticdc:
     baseImage: pingcap/ticdc
-    version: v8.5.4
+    version: v{{{ .ticdc-version }}}
     replicas: 3
     config:
       newarch = true
@@ -176,10 +204,10 @@ spec:
 
     离线包下载链接格式为 `https://tiup-mirrors.pingcap.com/cdc-${version}-${os}-${arch}.tar.gz`。其中，`${version}` 为 TiCDC 版本号（版本号信息可参考 [TiCDC 新架构版本发布列表](https://github.com/pingcap/ticdc/releases)），`${os}` 为你的操作系统，`${arch}` 为组件运行的平台（`amd64` 或 `arm64`）。
 
-    例如，可以使用以下命令下载 Linux 系统 x86-64 架构的 TiCDC v8.5.4-release.1 的离线包：
+    例如，可以使用以下命令下载 Linux 系统 x86-64 架构的 TiCDC v{{{ .ticdc-version }}} 离线包：
 
     ```shell
-    wget https://tiup-mirrors.pingcap.com/cdc-v8.5.4-release.1-linux-amd64.tar.gz
+    wget https://tiup-mirrors.pingcap.com/cdc-v{{{ .ticdc-version }}}-linux-amd64.tar.gz
     ```
 
 3. 如果集群中已经有 Changefeed，请参考[停止同步任务](/ticdc/ticdc-manage-changefeed.md#停止同步任务)暂停所有的 Changefeed 同步任务。例如：
@@ -192,7 +220,7 @@ spec:
 4. 使用 [`tiup cluster patch`](/tiup/tiup-component-cluster-patch.md) 命令将下载的 TiCDC 二进制文件动态替换到你的 TiDB 集群中：
 
     ```shell
-    tiup cluster patch <cluster-name> ./cdc-v8.5.4-release.1-linux-amd64.tar.gz -R cdc --overwrite
+    tiup cluster patch <cluster-name> ./cdc-v{{{ .ticdc-version }}}-linux-amd64.tar.gz -R cdc --overwrite
     ```
 
 5. 通过 [`tiup cluster edit-config`](/tiup/tiup-component-cluster-edit-config.md) 命令更新 TiCDC 配置以启用 TiCDC 新架构：
@@ -227,7 +255,7 @@ spec:
     spec:
       ticdc:
         baseImage: pingcap/ticdc
-        version: v8.5.4-release.1
+        version: v{{{ .ticdc-version }}}
         replicas: 3
         config:
           newarch = true
@@ -246,7 +274,7 @@ spec:
         /cdc cli changefeed pause --server=http://127.0.0.1:8301 --changefeed-id <changefeed-name>
         ```
 
-    2. 修改集群配置文件中 TiCDC 组件的镜像版本为新架构版本。
+    2. 修改集群配置文件中 TiCDC 组件的镜像版本为新架构版本，并设置 `newarch = true`。
 
         ```shell
         kubectl edit tc ${cluster_name} -n ${namespace}
@@ -256,8 +284,10 @@ spec:
         spec:
           ticdc:
             baseImage: pingcap/ticdc
-            version: v8.5.4-release.1
+            version: v{{{ .ticdc-version }}}
             replicas: 3
+            config:
+              newarch = true
         ```
 
         ```shell

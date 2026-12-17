@@ -51,11 +51,11 @@ Open Protocol 可将一个或多个 Row Changed Event 编码为一条 Message。
 | 参数 | 作用 |
 | --- | --- |
 | `max-batch-size` | 每条 Message 最多包含的 Row Changed Event 数量，默认值为 `16`。 |
-| `max-message-bytes` | 控制 Message 的大小阈值。 |
+| `max-message-bytes` | 控制批量编码后的 Message 大小阈值；实际阈值不超过 Kafka 的消息大小限制。 |
 
-Kafka Sink 会比较 changefeed 中配置的 `max-message-bytes` 与 Kafka 允许的消息大小限制，并使用其中的较小值作为实际阈值，避免批量编码后的 Message 超过 Kafka 允许的大小。Kafka 消息大小限制的确定方式参见[Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
+从 v8.5.9 开始，Kafka Sink 在启动或重建时会读取默认 Kafka Topic 的消息大小限制（Topic 未设置时读取 broker 的消息大小限制），并将其作为单条消息的发送上限；changefeed 的 `max-message-bytes` 用于控制批量编码后的 Message 大小阈值，且不会超过 Kafka 的消息大小限制。如果 Kafka Sink 无法读取 Kafka 配置，则使用 `max-message-bytes` 作为本地消息大小限制。Kafka 消息大小限制的确定方式参见[Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
 
-当 Message 中的 Row Changed Event 数量已经达到 `max-batch-size`，或者继续加入下一个 Row Changed Event 会使 Message 超过实际生效的大小阈值时，后续 Row Changed Event 会被写入一条新的 Message。
+当 Message 中的 Row Changed Event 数量已经达到 `max-batch-size`，或者继续加入下一个 Row Changed Event 会使 Message 超过 `max-message-bytes` 与 Kafka 消息大小限制中的较小值时，后续 Row Changed Event 会被写入一条新的 Message。
 
 ## Event 格式定义
 

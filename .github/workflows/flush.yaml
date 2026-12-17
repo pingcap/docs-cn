@@ -5,31 +5,50 @@ on:
   schedule:
     - cron: "0 0 * * 0" # auto flush pdf on sunday
 
+permissions:
+  contents: read
+
 jobs:
+  authorize:
+    uses: ./.github/workflows/authorize-privileged-workflow.yml
+    permissions:
+      actions: read
+
   flush-pdf:
+    needs: authorize
+    # A partial rerun can reuse a successful gate from an earlier attempt.
+    if: needs.authorize.outputs.attempt == github.run_attempt
     name: Flush PDF
     runs-on: ubuntu-latest
-    env:
-      TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
-      TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
       - name: Set up Python environment
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
           architecture: 'x64'
 
       - name: Install Tencent Cloud CLI
-        run: pip3 install tccli
+        run: pip3 install tccli==3.1.194.1
 
-      - name: Download PDF list
+      - name: Print PDF list
+        run: cat resources/cdnfresh.txt
+
+      - name: Validate PDF purge URLs
         run: |
-          curl https://raw.githubusercontent.com/pingcap/docs-cn/master/resources/cdnfresh.txt --output cdnfresh.txt
-          cat cdnfresh.txt
+          jq -nRe '
+            [inputs | select(length > 0)]
+            | if length > 0 and all(.[]; test("\\Ahttps://docs-download\\.pingcap\\.com/pdf/[A-Za-z0-9][A-Za-z0-9._-]*\\.pdf\\z"))
+              then . else error("Invalid PDF purge URL list") end
+          ' < resources/cdnfresh.txt > cdnfresh.json
 
       - name: Refresh URLs
+        env:
+          TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
+          TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
         run: |
-          cat cdnfresh.txt | jq -nR '[inputs | select(length>0)]' | tee cdnfresh.json
           tccli cdn PurgeUrlsCache --Urls "$(cat cdnfresh.json)" | tee result.json
           task_id="$(cat result.json | jq .TaskId)"
           if [ -z "${task_id}" ]; then

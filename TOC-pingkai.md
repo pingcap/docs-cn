@@ -440,7 +440,6 @@
   - [高并发写入场景最佳实践](/best-practices/high-concurrency-best-practices.md)
   - [海量 Region 集群调优最佳实践](/best-practices/massive-regions-best-practices.md)
   - [PD 调度策略最佳实践](/best-practices/pd-scheduling-best-practices.md)
-  - [只读存储节点最佳实践](/best-practices/readonly-nodes.md)
   - [HAProxy 最佳实践](/best-practices/haproxy-best-practices.md)
   - [Grafana 监控最佳实践](/best-practices/grafana-monitor-best-practices.md)
   - [三节点混合部署最佳实践](/best-practices/three-nodes-hybrid-deployment.md)
@@ -489,6 +488,7 @@
         - [tiup cluster clean](/tiup/tiup-component-cluster-clean.md)
         - [tiup cluster deploy](/tiup/tiup-component-cluster-deploy.md)
         - [tiup cluster destroy](/tiup/tiup-component-cluster-destroy.md)
+        - [tiup cluster detach-grafana](/tiup/tiup-component-cluster-detach-grafana.md)
         - [tiup cluster disable](/tiup/tiup-component-cluster-disable.md)
         - [tiup cluster display](/tiup/tiup-component-cluster-display.md)
         - [tiup cluster edit-config](/tiup/tiup-component-cluster-edit-config.md)
@@ -1116,6 +1116,7 @@
   - [版本周期支持策略](https://pingkai.cn/tidb-release-support-policy)
   - [TiDB 离线包](/binary-package.md)
   - v8.5
+    - [8.5.8](/releases/release-8.5.8.md)
     - [8.5.7](/releases/release-8.5.7.md)
     - [8.5.6](/releases/release-8.5.6.md)
     - [8.5.5](/releases/release-8.5.5.md)
@@ -1139,6 +1140,7 @@
   - v7.6
     - [7.6.0-DMR](/releases/release-7.6.0.md)
   - v7.5
+    - [7.5.8](/releases/release-7.5.8.md)
     - [7.5.7](/releases/release-7.5.7.md)
     - [7.5.6](/releases/release-7.5.6.md)
     - [7.5.5](/releases/release-7.5.5.md)
