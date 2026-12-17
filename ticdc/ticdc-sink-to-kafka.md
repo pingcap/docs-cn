@@ -77,8 +77,8 @@ URI 中可配置的参数如下：
 | `kafka-version`      | 下游 Kafka 版本号。该值需要与下游 Kafka 的实际版本保持一致。 |
 | `kafka-client-id`    | 指定同步任务的 Kafka 客户端的 ID（可选，默认值为 `TiCDC_sarama_producer_同步任务的 ID`）。 |
 | `partition-num`      | 下游 Kafka partition 数量（可选，不能大于实际 partition 数量，否则创建同步任务会失败，默认值 `3`）。|
-| `max-message-bytes`  | 消息大小阈值（可选，默认值 `10 MB`，最大值为 `100 MB`）。从 v8.5.9 开始，Kafka Sink 使用从 Kafka Topic 或 broker 读取的消息大小限制作为单条消息的发送上限，该参数用于控制 Open Protocol 批量编码时的 Message 大小阈值，并在无法读取 Kafka 配置时作为本地消息大小限制。实际生效规则参见[Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)和[控制 Message 中的 Event 数量和大小](/ticdc/ticdc-open-protocol.md#控制-message-中的-event-数量和大小)。|
-| `max-batch-size` | Open Protocol Message 最多包含的 Row Changed Event 数量（可选，默认值 `16`）。详细说明参见[控制 Message 中的 Event 数量和大小](/ticdc/ticdc-open-protocol.md#控制-message-中的-event-数量和大小)。|
+| `max-message-bytes` | Open Protocol 批量编码时每条 Message 的大小阈值（可选，默认值 `10 MB`，最大值为 `100 MB`）。从 v8.5.9 开始，TiCDC 新架构使用 Kafka 的消息大小限制判断单条消息是否超限；老架构及此前版本的新架构仍同时受本参数限制。实际生效规则参见[控制 Message 中的 Event 数量和大小](/ticdc/ticdc-open-protocol.md#控制-message-中的-event-数量和大小)。 |
+| `max-batch-size` | 从 v4.0.9 开始引入。每条 Open Protocol Message 最多包含的 Row Changed Event 数量（可选，默认值 `16`）。详细说明参见[控制 Message 中的 Event 数量和大小](/ticdc/ticdc-open-protocol.md#控制-message-中的-event-数量和大小)。 |
 | `replication-factor` | Kafka 消息保存副本数（可选，默认值 `1`），需要大于等于 Kafka 中 [`min.insync.replicas`](https://kafka.apache.org/33/documentation.html#brokerconfigs_min.insync.replicas) 的值。 |
 | `required-acks`      | 在 `Produce` 请求中使用的配置项，用于告知 broker 需要收到多少副本确认后才进行响应。可选值有：`0`（`NoResponse`：不发送任何响应，只有 TCP ACK），`1`（`WaitForLocal`：仅等待本地提交成功后再响应）和 `-1`（`WaitForAll`：等待所有同步副本提交后再响应。最小同步副本数量可通过 broker 的 [`min.insync.replicas`](https://kafka.apache.org/33/documentation.html#brokerconfigs_min.insync.replicas) 配置项进行配置）。（可选，默认值为 `-1`）。                      |
 | `compression`        | 设置发送消息时使用的压缩算法（可选值为 `none`、`lz4`、`gzip`、`snappy` 和 `zstd`，默认值为 `none`）。注意 Snappy 压缩文件必须遵循[官方 Snappy 格式](https://github.com/google/snappy)。不支持其他非官方压缩格式。|
@@ -391,20 +391,20 @@ SELECT COUNT(*) FROM INFORMATION_SCHEMA.TIKV_REGION_STATUS WHERE DB_NAME="databa
 
 ## Kafka 消息大小限制
 
-Kafka 会限制每个 Topic 可以接收的消息大小。目标 Topic 当前生效的限制由以下配置决定：
+Kafka 会限制每个 Topic 可以接收的单条消息大小。目标 Topic 实际生效的消息大小限制由以下配置决定：
 
 | 参数 | 作用 |
 | --- | --- |
-| Kafka Topic [`max.message.bytes`](https://kafka.apache.org/43/configuration/topic-configs/#topicconfigs_max.message.bytes) | 为指定 Topic 设置消息大小限制，覆盖 broker 的默认值。 |
-| Kafka broker [`message.max.bytes`](https://kafka.apache.org/43/configuration/broker-configs/#brokerconfigs_message.max.bytes) | Topic 未设置 `max.message.bytes` 时使用的默认值。 |
+| Kafka Topic [`max.message.bytes`](https://kafka.apache.org/43/configuration/topic-configs/#topicconfigs_max.message.bytes) | 为指定的 Topic 设置可接收的最大消息大小。针对该 Topic，该值将优先于 broker 的 `message.max.bytes` 值生效。 |
+| Kafka broker [`message.max.bytes`](https://kafka.apache.org/43/configuration/broker-configs/#brokerconfigs_message.max.bytes) | 当 Topic 未显式设置 `max.message.bytes` 的值时，broker 的 `message.max.bytes` 值将作为该 Topic 可接收的最大消息大小。 |
 
-从 v8.5.9 开始，Kafka Sink 在启动或重建时会读取默认 Topic 当前生效的消息大小限制（Topic 未设置时读取 broker 的 `message.max.bytes`），并将其作为单条消息的发送上限。编码后的单条消息超过该限制且未配置大消息处理时，Kafka Sink 会返回 `ErrMessageTooLarge`。处理方法参见[Kafka Sink 返回 `ErrMessageTooLarge` 时，如何处理？](/ticdc/troubleshoot-ticdc.md#kafka-sink-返回-errmessagetoolarge-时如何处理)。
+从 v8.5.9 开始，使用[新架构](/ticdc/ticdc-architecture.md)的 TiCDC 会在 Kafka Sink 启动或重建时读取默认 Topic 当前生效的消息大小限制（Topic 未设置时读取 broker 的 `message.max.bytes`），并将其作为单条消息的发送上限。编码后的单条消息超过该限制且未配置 `large-message-handle-option` 时，Kafka Sink 会返回 `ErrMessageTooLarge`。处理方法参见[Kafka Sink 返回 `ErrMessageTooLarge` 时，如何处理？](/ticdc/troubleshoot-ticdc.md#kafka-sink-返回-errmessagetoolarge-时如何处理)。
 
-如果配置了 [Topic 分发器](/ticdc/ticdc-sink-to-kafka.md#topic-分发器)，数据可能发送到其他 Topic；默认 Topic 和实际接收消息的 Topic 都必须允许该消息大小。从 v8.5.9 开始，Sink URI 中的 `max-message-bytes` 用于控制 Open Protocol 批量编码时的 Message 大小阈值，实际阈值不超过 Kafka 的消息大小限制。
+如果配置了 [Topic 分发器](/ticdc/ticdc-sink-to-kafka.md#topic-分发器)，数据可能发送到其他 Topic；默认 Topic 和实际接收消息的 Topic 都必须允许该消息大小。从 v8.5.9 开始，使用新架构的 TiCDC 中，Sink URI 中的 `max-message-bytes` 用于控制 Open Protocol 批量编码时的 Message 大小阈值，实际阈值不超过 Kafka 的消息大小限制。
 
 > **注意：**
 >
-> 从 v8.5.9 开始，如果 Kafka Sink 因 Kafka ACL 等原因无法读取 Topic 或 broker 的消息大小配置，会使用 changefeed 的 `max-message-bytes` 作为本地消息大小限制。如果该值与 Kafka 实际生效的限制不一致，Kafka Sink 可能无法准确判断消息能否发送，调大 Kafka 的限制后也可能无法自动恢复。请确保 changefeed 使用的 Kafka 账号具有读取 Topic 和 broker 配置的权限；如果无法授予该权限，需要设置 changefeed 的 `max-message-bytes` 与 Kafka 的消息大小限制一致。
+> 从 v8.5.9 开始，使用新架构的 TiCDC 中，如果 Kafka Sink 因 Kafka ACL 等原因无法读取 Topic 或 broker 的消息大小配置，会使用 changefeed 的 `max-message-bytes` 作为本地消息大小限制。此时，如果 `max-message-bytes` 与 Kafka 实际生效的限制不一致，Kafka Sink 可能无法准确判断消息能否发送，调大 Kafka 的限制后也可能无法自动恢复。请确保 changefeed 使用的 Kafka 账号具有读取 Topic 和 broker 配置的权限；如果无法授予该权限，请将 changefeed 的 `max-message-bytes` 设置为与 Kafka 实际生效的消息大小限制一致。
 
 ## 处理超过 Kafka Topic 限制的消息
 
