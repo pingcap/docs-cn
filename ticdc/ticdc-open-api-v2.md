@@ -28,7 +28,7 @@ TiCDC 提供 OpenAPI 功能，你可以通过 OpenAPI v2 对 TiCDC 集群进行�
 - [驱逐 owner 节点](#驱逐-owner-节点)
 - [动态调整 TiCDC Server 日志级别](#动态调整-ticdc-server-日志级别)
 
-所有 API 的请求体与返回值统一使用 JSON 格式数据。请求如果成功，则统一返回 `200 OK`。本文档以下部分描述当前提供的 API 的具体使用方法。
+所有 API 的请求体均使用 JSON 格式，返回值默认使用 JSON 格式。[查询特定同步任务](#查询特定同步任务)接口还支持通过 `Accept` 请求头指定返回 TOML 格式。请求如果成功，则统一返回 `200 OK`。本文档以下部分描述当前提供的 API 的具体使用方法。
 
 在下文的示例描述中，假设 TiCDC server 的监听 IP 地址为 `127.0.0.1`，端口为 `8300`。在启动 TiCDC server 时，可以通过 `--addr=ip:port` 指定 TiCDC 绑定的 IP 地址和端口。
 
@@ -756,7 +756,7 @@ curl -X GET http://127.0.0.1:8300/api/v2/changefeeds?state=normal
 
 | 请求头名称 | 说明 |
 |:----------|:-----|
-| `Accept` | 响应格式。从 v8.5.9 开始，该接口支持返回 TOML 格式的响应。将该请求头设置为 `application/toml` 时，接口返回 TOML 格式的响应。如果不设置该请求头或将其设置为 `application/json`，接口返回 JSON 格式的响应。（可选） |
+| `Accept` | 响应格式。从 v8.5.9 和 v9.0.0 开始，[TiCDC 新架构](/ticdc/ticdc-architecture.md)支持通过该接口返回 TOML 格式的响应。将该请求头设置为 `application/toml` 时，接口返回 TOML 格式的响应。如果不设置该请求头或将其设置为 `application/json`，接口返回 JSON 格式的响应。（可选） |
 
 ### 使用样例
 
@@ -778,7 +778,9 @@ curl -X GET http://127.0.0.1:8300/api/v2/changefeeds/test1
 curl -X GET -H "Accept: application/toml" http://127.0.0.1:8300/api/v2/changefeeds/test1
 ```
 
-如果请求成功，响应头为 `Content-Type: application/toml; charset=utf-8`。TiCDC 以 TOML 格式返回 changefeed 的详细信息，字段名采用 kebab-case。
+如果请求成功，响应头为 `Content-Type: application/toml; charset=utf-8`。TiCDC 以 TOML 格式返回同步任务的详细信息。字段名通常采用 kebab-case（例如 `sink-uri`）。如果同步任务存在运行错误，`[error]` 表中的字段名为 `Time`、`Addr`、`Code` 和 `Message`。
+
+同步任务的配置位于 `[config]` 表及其子表中。部分时长字段以字符串形式返回，例如 `sync-point-interval = "10m0s"`。
 
 ## 查询特定同步任务是否完成
 
