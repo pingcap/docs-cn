@@ -92,6 +92,14 @@ aliases: ['/docs-cn/dev/system-tables/system-table-overview/','/docs-cn/dev/refe
 * [`tidb_mdl_view`](/mysql-schema/mysql-schema-tidb-mdl-view.md)：元数据锁视图。用于查看当前被阻塞的 DDL 语句的相关信息。另请参阅[元数据锁](/metadata-lock.md)。
 * `tidb_mdl_info`：TiDB 内部使用的表，用于在各个节点之间同步元数据锁的相关信息。
 
+## 物化视图相关系统表
+
+* `tidb_mview_refresh_info`：每个物化视图当前的刷新调度信息，供自动刷新调度器内部使用。
+* `tidb_mlog_purge_info`：每个物化视图日志当前的清理调度信息，供自动清理调度器内部使用。
+* [`tidb_mview_refresh_hist`](/mysql-schema/mysql-schema-tidb-mview-refresh-hist.md)：物化视图的刷新历史记录。
+* [`tidb_mview_refresh_alert`](/mysql-schema/mysql-schema-tidb-mview-refresh-alert.md)：每个物化视图当前的刷新告警级别。
+* [`tidb_mlog_purge_hist`](/mysql-schema/mysql-schema-tidb-mlog-purge-hist.md)：物化视图日志的清理历史记录。
+
 ## DDL 相关系统表
 
 * `tidb_ddl_history` 记录了 DDL 语句的历史记录

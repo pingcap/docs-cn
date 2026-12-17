@@ -350,6 +350,18 @@ TiDB 兼容 MySQL 的错误码，在大多数情况下，返回和 MySQL 一样�
 
     执行 `IMPORT INTO` 时，TiDB 会对当前环境进行检查，比如检查下游表是否为空等。请根据具体的错误提示进行处理。
 
+* Error Number: 8182
+
+    错误信息以 `materialized view advisory lock conflict:` 开头。
+
+    物化视图维护操作遇到咨询锁冲突或并发日志表结构变更。请等待冲突操作完成后重试。详情参见[物化视图故障排查](/materialized-views.md#故障排查)。
+
+* Error Number: 8183
+
+    源日志缺失，或当前输入日志与已登记的基线不同，导致物化视图 `FAST` 刷新无法使用输入日志。
+
+    请确认所需源日志存在，并通过支持的 `COMPLETE` 刷新方法重建基线，然后重试 `FAST` 刷新。详情参见[物化视图故障排查](/materialized-views.md#故障排查)。
+
 * Error Number: 8200
 
     尚不支持的 DDL 语法。请参考[与 MySQL DDL 的兼容性](/mysql-compatibility.md#ddl-的限制)。

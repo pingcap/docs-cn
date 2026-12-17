@@ -3386,6 +3386,102 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 - 这个变量用来设置低精度 TSO 特性中使用的缓存 Timestamp 的更新时间间隔，单位为毫秒。
 - 该变量只在低精度 TSO 特性 [`tidb_low_resolution_tso`](#tidb_low_resolution_tso) 启用时有效。
 
+### `tidb_mview_maintain_isolation_read_engines`
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：字符串型
+- 默认值：TiDB 配置中 [`isolation-read.engines`](/tidb-configuration-file.md#isolation-read) 的值。
+- 可选值：`tikv`、`tiflash` 和 `tidb` 的任意组合。
+- 该变量指定物化视图内部维护会话可以用于读取数据的存储引擎。
+
+### `tidb_mview_maintain_mem_quota`
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：整数型
+- 默认值：`2147483648` (2 GiB)
+- 范围：`[-1, 9223372036854775807]`
+- 单位：字节
+- 该变量设置物化视图内部维护会话的内存配额。当值大于 `0` 且小于 `128` 时，TiDB 会将其调整为 `128` 并返回警告。
+
+### `tidb_mview_maintain_import_disk_quota`
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：字符串型
+- 默认值：`""`
+- 该变量设置物化视图初始构建时传递给 `IMPORT INTO` 操作的磁盘配额。请将该变量设置为带单位的正数，例如 `100GiB`。当值为空时，TiDB 不会向 `IMPORT INTO` 显式传递磁盘配额。
+
+### `tidb_mview_maintain_import_threads`
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：整数型
+- 默认值：`0`
+- 范围：`[0, 256]`
+- 单位：线程
+- 该变量设置物化视图初始构建时传递给 `IMPORT INTO` 操作的线程数。值为 `0` 表示 TiDB 不会向 `IMPORT INTO` 显式传递线程数。
+
+### `tidb_mview_refresh_hist_time`
+
+- 作用域：GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：整数型
+- 默认值：`168` （7 天）
+- 范围：`[1, 8760]`
+- 单位：小时
+- 该变量设置 [`mysql.tidb_mview_refresh_hist`](/mysql-schema/mysql-schema-tidb-mview-refresh-hist.md#历史记录保留策略) 中记录的保留时间。TiDB 会定期删除已停止运行刷新任务的过期记录。当表中记录超过 1,000,000 行时，清理过程还会删除较早的非运行中任务记录，因此记录可能在配置的保留时间到期前被删除。
+
+### `tidb_mview_task_max`
+
+- 作用域：GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：整数型
+- 默认值：`0`
+- 范围：`[0, 256]`
+- 该变量设置每个 TiDB 服务器上后台物化视图刷新任务和物化视图日志清理任务的总并发上限。值为 `0` 时，使用 Go 运行时的 `GOMAXPROCS` 值，最小值为 `2`。值为 `1` 时，有效上限也为 `2`，因为刷新和清理任务各至少需要一个执行槽位。
+- TiDB 根据 [`tidb_mview_task_refresh_ratio`](#tidb_mview_task_refresh_ratio) 在刷新和清理任务之间分配该上限。配置示例参见[配置后台维护](/materialized-views.md#配置后台维护)。
+
+### `tidb_mview_task_refresh_ratio`
+
+- 作用域：GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：浮点型
+- 默认值：`0.6`
+- 范围：`(0, 1)`
+- 该变量设置分配给后台物化视图刷新任务的 [`tidb_mview_task_max`](#tidb_mview_task_max) 比例。TiDB 将有效总并发度与该比例的乘积四舍五入为最接近的整数，然后进行调整，确保刷新和清理任务各至少具有一个执行槽位。剩余槽位分配给物化视图日志清理任务。
+- 例如，当有效总并发度为 `10` 且该变量为 `0.6` 时，TiDB 允许每个 TiDB 服务器最多同时运行 `6` 个刷新任务和 `4` 个清理任务。
+
+### `tidb_mview_task_threshold_cpu`
+
+- 作用域：GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：浮点型
+- 默认值：`0.8`
+- 范围：`[0, 1]`
+- 该变量设置启动后台物化视图刷新、物化视图日志清理及日志统计信息收集任务的 CPU 使用率阈值。当 TiDB 进程的 CPU 使用率达到或超过该阈值时，TiDB 会暂停启动新任务。使用率相对于进程可用的 CPU 容量计算。默认值 `0.8` 表示 80% 使用率。
+- 值为 `0` 时禁用 CPU 检查。已运行的任务会继续执行。CPU 使用率低于阈值且[内存检查](#tidb_mview_task_threshold_memory)也允许执行时，TiDB 会恢复启动任务。
+
+### `tidb_mview_task_threshold_memory`
+
+- 作用域：GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：浮点型
+- 默认值：`0.8`
+- 范围：`[0, 1]`
+- 该变量设置启动后台物化视图刷新、物化视图日志清理及日志统计信息收集任务的内存使用率阈值。该比例为 TiDB 实例堆内存使用量除以主机或容器可用总内存。当内存使用率达到或超过该阈值时，TiDB 会暂停启动新任务。默认值 `0.8` 表示 80% 使用率。
+- 值为 `0` 时禁用内存检查。已运行的任务会继续执行。内存使用率低于阈值且 [CPU 检查](#tidb_mview_task_threshold_cpu)也允许执行时，TiDB 会恢复启动任务。
+
 ### `tidb_nontransactional_ignore_error` <span class="version-mark">从 v6.1.0 版本开始引入</span>
 
 - 作用域：SESSION | GLOBAL
@@ -3394,6 +3490,92 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 - 类型：布尔型
 - 默认值：`OFF`
 - 这个变量用来设置是否在非事务语句中立刻返回错误。当设为 `OFF` 时，在碰到第一个报错的 batch 时，非事务 DML 语句即中止，取消其后的所有 batch，返回错误。当设为 `ON` 时，当某个 batch 执行报错时，其后的 batch 会继续执行，直到所有 batch 执行完毕，返回结果时把这些错误合并后返回。
+
+### `tidb_mlog_auto_analyze_ratio`
+
+- 作用域：GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：浮点型
+- 默认值：`10`
+- 范围：`[0.00001, 18446744073709551615]`
+- 该变量设置自动收集物化视图日志统计信息的修改比例阈值。对于已分析过的日志，当上次分析后的修改次数除以上次分析记录的行数所得比例大于该值时，TiDB 会调度分析。如果上次分析的行数不可用或为零，TiDB 会改用当前估算行数。
+- 默认值 `10` 表示修改次数必须超过行数的 10 倍。较小的值会使统计信息收集更频繁。TiDB 会跳过估算行数少于 1,000 的物化视图日志。对于从未分析过的日志，只要达到此最小行数即可进行初次分析，不受比例限制。详情参见[收集物化视图日志统计信息](/materialized-views.md#收集物化视图日志统计信息)。
+
+### `tidb_mlog_log_slow_purge`
+
+- 作用域：GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：布尔型
+- 默认值：`OFF`
+- 该变量控制 TiDB 是否在慢查询日志中记录物化视图日志清理语句。
+
+### `tidb_mlog_purge_batch_size`
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：整数型
+- 默认值：`10000`
+- 范围：`[1, 1000000]`
+- 单位：行
+- 该变量设置 `PURGE MATERIALIZED VIEW LOG` 语句每批删除的物化视图日志最大行数。
+
+### `tidb_mlog_purge_delete_tiflash_threads`
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：整数型
+- 默认值：`0`
+- 范围：`[0, 256]`
+- 单位：线程
+- 该变量设置物化视图日志清理过程中 `DELETE` 语句使用的 TiFlash 线程数。值为 `0` 时，使用 [`tidb_max_tiflash_threads`](/system-variables.md#tidb_max_tiflash_threads-从-v610-版本开始引入) 的当前值。
+
+### `tidb_mlog_purge_hist_time`
+
+- 作用域：GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：整数型
+- 默认值：`168` （7 天）
+- 范围：`[1, 8760]`
+- 单位：小时
+- 该变量设置 [`mysql.tidb_mlog_purge_hist`](/mysql-schema/mysql-schema-tidb-mlog-purge-hist.md#历史记录保留策略) 中记录的保留时间。TiDB 会定期删除已停止运行清理任务的过期记录。当表中记录超过 1,000,000 行时，清理过程还会删除较早的非运行中任务记录，因此记录可能在配置的保留时间到期前被删除。
+- 该变量控制清理任务历史记录的保留时间。要清理物化视图日志数据，请使用 [`PURGE MATERIALIZED VIEW LOG`](/sql-statements/sql-statement-purge-materialized-view-log.md) 或配置清理计划。
+
+### `tidb_mlog_purge_min_rate`
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：整数型
+- 默认值：`2000`
+- 范围：`[1, 2147483647]`
+- 单位：行/秒
+- 该变量设置物化视图日志自适应清理限速的目标删除速率下限。TiDB 根据待清理行数和配置的删除时间预算计算目标速率。如果计算值低于该变量的值，则使用该变量的值作为目标速率。
+- 增大该值可能使积压量较小的清理任务更快地删除行，并消耗更多资源。当积压量较大、需要更高速率才能在截止时间前完成时，减小该值不会降低目标速率。计算方法参见[清理限速](/materialized-views.md#清理限速)。
+
+### `tidb_mlog_purge_rate_budget_ratio`
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：浮点型
+- 默认值：`0.5`
+- 范围：`(0, 1]`
+- 该变量设置从当前时间到清理截止时间之间的可用时间中，用作初始删除时间预算的比例。例如，默认值 `0.5` 表示使用一半的可用时间删除待清理行。
+- 较小的值会缩短删除时间预算，提高计算出的目标删除速率，并可能增加资源消耗。较大的值会提供更多删除时间，降低计算出的目标速率。计算方法参见[清理限速](/materialized-views.md#清理限速)。
+
+### `tidb_mview_enable`
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：布尔型
+- 默认值：`OFF`
+- 该变量控制是否允许执行 [`CREATE MATERIALIZED VIEW`](/sql-statements/sql-statement-create-materialized-view.md) 和 [`CREATE MATERIALIZED VIEW LOG`](/sql-statements/sql-statement-create-materialized-view-log.md) 语句。
 
 ### `tidb_max_auto_analyze_time` <span class="version-mark">从 v6.1.0 版本开始引入</span>
 
@@ -4313,7 +4495,7 @@ mysql> desc select count(distinct a) from test.t;
 - 适用场景：`ORDER BY ... LIMIT` 的排序列为较长字符串且仅建立了前缀索引时，如需减少 TopN 排序开销时，可以通过将该变量设置为 `COST` 并在查询中指定 `USE INDEX` 或 `FORCE INDEX` Hint 以应用 partial order TopN 优化。
 
     - 该变量默认值为 `DISABLE`，代表关闭 partial order TopN 优化。此时，优化器将直接使用常规的全局排序 TopN 方式。
-   - 如需强制应用 partial order TopN 优化，请将该变量设置为 `COST` 并在查询中通过 `USE INDEX` 或 `FORCE INDEX` Hint 指定满足条件的索引。如果指定的索引不满足该优化的前置条件（例如 `ORDER BY` 与索引前缀不匹配，或者查询中存在不支持的排序形式），即使该变量设置为 `COST` 也可能无法应用该优化，执行计划会退化为常规的 TopN 方式。
+    - 如需强制应用 partial order TopN 优化，请将该变量设置为 `COST` 并在查询中通过 `USE INDEX` 或 `FORCE INDEX` Hint 指定满足条件的索引。如果指定的索引不满足该优化的前置条件（例如 `ORDER BY` 与索引前缀不匹配，或者查询中存在不支持的排序形式），即使该变量设置为 `COST` 也可能无法应用该优化，执行计划会退化为常规的 TopN 方式。
 
     > **注意：**
     >
