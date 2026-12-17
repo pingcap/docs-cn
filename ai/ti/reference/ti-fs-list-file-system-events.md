@@ -133,9 +133,9 @@ JSON 输出包含 `file_system_id`、`events`、`total` 以及可选的 `next_be
 
 文本输出会显示 `TIME`、`TYPE`、`STATUS`、`AUTHOR` 和 `SUMMARY` 列、事件计数，以及在存在时显示下一页游标。
 
-该日志记录上述管理操作。读操作、Token 刷新以及在事件开始前就被拒绝的请求不会被记录。[应用日志（Journal）](/tidb-cloud-filesystem/use-filesystem-journals.md)包含由你的应用程序或代理写入的条目，与此日志分开。
+该日志记录上述管理操作。读操作、Token 刷新以及在事件开始前就被拒绝的请求不会被记录。[应用日志（Journal）](https://docs.pingcap.com/zh/tidbcloud-filesystem/use-filesystem-journals/)包含由你的应用程序或代理写入的条目，与此日志分开。
 
 ## 相关文档 {#related-documentation}
 
-- [在 TiDB Cloud Filesystem 中管理文件系统](/tidb-cloud-filesystem/manage-filesystem-resources.md)
+- [在 TiDB Cloud Filesystem 中管理文件系统](https://docs.pingcap.com/zh/tidbcloud-filesystem/manage-filesystem-resources/)
 - [TiDB Cloud Filesystem CLI 命令参考](/ai/ti/reference/ti-filesystem.md)
