@@ -79,7 +79,7 @@ sync-diff-inspector 需要具备特定的数据库权限以获取表结构信息
 
 sync-diff-inspector 的配置总共分为五个部分：
 
-- Global config：通用配置，包括校验的线程数量、是否输出修复 SQL、是否比对数据、是否对日志脱敏、是否跳过校验上游或下游不存在的表等。
+- Global config：通用配置，包括数据校验线程数、是否输出修复 SQL、是否比对数据、是否对日志进行脱敏处理，以及是否跳过对上游或下游不存在的表的校验等。
 - Datasource config：配置上下游数据库实例。
 - Routes：上游多表名通过正则匹配下游单表名的规则。**（可选）**
 - Task config：配置校验哪些表，如果有的表在上下游有一定的映射关系或者有一些特殊要求，则需要对指定的表进行配置。
@@ -202,9 +202,9 @@ collation = ""
 
 从 v8.5.9 和 v9.0.0 开始，sync-diff-inspector 默认启用日志脱敏。将顶层配置项 `redact-info-log` 设置为 `false`，或传入 `--redact-info-log=false`，即可禁用该功能。显式指定的命令行参数值会覆盖配置文件中的设置。
 
-启用日志脱敏后，sync-diff-inspector 会将敏感日志字段替换为 `?`。这包括 SQL 语句及其参数、行值、chunk 和直方图边界、配置转储、列元信息以及比对错误。SQL 文本可能包含已配置 `range` 中的字面量，列定义可能包含默认值、生成列表达式以及 enum 或 set 字面量。发送到数据库的查询、checkpoint 以及生成的修复 SQL 会保留原始值。控制台和报告中的错误仍会包含连接地址和文件路径。其他错误附加说明和携带数据的消息会被替换为 `details redacted`。
+启用日志脱敏后，sync-diff-inspector 会将日志中包含敏感信息的字段替换为 `?`。这包括 SQL 语句及其参数、行数据、chunk 和直方图边界、配置转储、列元信息以及比对过程中产生的错误。SQL 文本可能包含已配置 `range` 中的字面量，列定义可能包含默认值、生成列表达式以及 enum 或 set 字面量。发送到数据库的查询、checkpoint 以及生成的修复 SQL 会保留原始值。控制台和报告中的错误仍会包含连接地址和文件路径。错误中的其他补充说明以及包含数据的消息会被替换为 `details redacted`。
 
-如果配置文件存在语法错误，sync-diff-inspector 将无法从该文件中读取 `redact-info-log`。此时可在命令行传入 `--redact-info-log=false`，以显示配置解析错误的详细信息。
+如果配置文件存在语法错误，sync-diff-inspector 将无法通过解析该文件获取 `redact-info-log` 的设置。此时可在命令行传入 `--redact-info-log=false`，以显示配置解析错误的详细信息。
 
 ## 运行 sync-diff-inspector
 

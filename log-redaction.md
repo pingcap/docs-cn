@@ -5,13 +5,13 @@ summary: 了解 TiDB 各组件中的日志脱敏。
 
 # 日志脱敏
 
-TiDB 组件可能会将敏感的用户数据写入日志。从 v8.5.9 和 v9.0.0 开始，支持的组件默认启用日志脱敏。现有 TiDB 集群在升级后会保留已存储的 [`tidb_redact_log`](/system-variables.md#tidb_redact_log) 值。TiCDC 日志脱敏仅在 [TiCDC 新架构](/ticdc/ticdc-architecture.md)中受支持。
+TiDB 组件可能会将用户敏感数据写入日志。从 v8.5.9 和 v9.0.0 开始，支持的组件默认启用日志脱敏。现有 TiDB 集群在升级后会保留已存储的 [`tidb_redact_log`](/system-variables.md#tidb_redact_log) 值。TiCDC 日志脱敏仅在 [TiCDC 新架构](/ticdc/ticdc-architecture.md)中受支持。
 
 ## TiDB 组件日志脱敏
 
 从 v8.5.9 和 v9.0.0 开始，新集群默认将 [`tidb_redact_log`](/system-variables.md#tidb_redact_log) 设为 `ON`，因此 TiDB 日志中的用户数据会被替换为 `?`。对于现有集群，升级后会保留集群中已存储的值。在 v8.5.9 和 v9.0.0 之前，默认值为 `OFF`。
 
-要隐藏日志中的用户数据，请将 `tidb_redact_log` 设为 `ON`。要在保留原始值的同时标记用户数据，请将其设为 `MARKER`。要禁用日志脱敏，请将其设为 `OFF`。
+要隐藏日志中的用户数据，请将 `tidb_redact_log` 设为 `ON`。要标记用户数据并保留其原始值，请将其设为 `MARKER`。要禁用日志脱敏，请将其设为 `OFF`。
 
 可以通过 `set` 语法，设置全局系统变量 `tidb_redact_log`，示例如下：
 
@@ -97,8 +97,8 @@ TSO 和 Scheduling 服务在其配置文件中对 `security.redact-info-log` 使
 
 ## DM-worker 组件日志脱敏
 
-从 v8.5.9 和 v9.0.0 开始，[`redact-info-log`](/dm/dm-worker-configuration-file.md#redact-info-log-从-v859-和-v900-版本开始引入) 默认值为 `true`。此时 DM-worker 会将日志中的敏感信息（包括详细的查询参数）替换为 `?`。将其设为 `false`，或传入 `--redact-info-log=false`，可禁用日志脱敏。显式指定的命令行参数值会覆盖配置文件。该配置项和参数在 v8.5.9 和 v9.0.0 中引入。
+从 v8.5.9 和 v9.0.0 开始，[`redact-info-log`](/dm/dm-worker-configuration-file.md#redact-info-log-从-v859-和-v900-版本开始引入) 默认值为 `true`。此时 DM-worker 会将日志中的敏感信息（包括详细的查询参数）替换为 `?`。将其设为 `false`，或传入 `--redact-info-log=false`，可禁用日志脱敏。显式指定的命令行参数值会覆盖配置文件。该配置项和命令行参数从 v8.5.9 和 v9.0.0 开始提供。
 
 ## sync-diff-inspector 日志脱敏
 
-从 v8.5.9 和 v9.0.0 开始，顶层配置项 `redact-info-log` 和 `--redact-info-log` 参数默认值为 `true`。此时 sync-diff-inspector 会将敏感日志字段替换为 `?`，包括 SQL 语句及其参数、行值、chunk 和 histogram 边界、配置转储、列元信息以及对比错误。发送到数据库的查询、checkpoint 以及生成的修复 SQL 会保留原始值。控制台和报告中的错误仍会包含连接地址和文件路径。其他错误附加说明和携带数据的消息会被替换为 `details redacted`。将 `redact-info-log` 设为 `false`，或传入 `--redact-info-log=false`，可禁用日志脱敏。显式指定的命令行参数值会覆盖配置文件。如果配置文件存在语法错误，请在命令行中传入 `--redact-info-log=false` 以显示解析错误详情。更多信息，参见 [sync-diff-inspector 用户文档](/sync-diff-inspector/sync-diff-inspector-overview.md#日志脱敏-v859-和-v900-新增)。
+从 v8.5.9 和 v9.0.0 开始，顶层配置项 `redact-info-log` 和 `--redact-info-log` 参数默认值为 `true`。此时 sync-diff-inspector 会将日志中包含敏感信息的字段替换为 `?`，包括 SQL 语句及其参数、行数据、chunk 和 histogram 边界、配置转储、列元信息以及比对过程中产生的错误。发送到数据库的查询、checkpoint 以及生成的修复 SQL 会保留原始值。控制台和报告中的错误仍会包含连接地址和文件路径。错误中的其他补充说明以及包含数据的消息会被替换为 `details redacted`。将 `redact-info-log` 设为 `false`，或传入 `--redact-info-log=false`，可禁用日志脱敏。显式指定的命令行参数值会覆盖配置文件。如果配置文件存在语法错误，请在命令行中传入 `--redact-info-log=false` 以显示解析错误详情。更多信息，参见 [sync-diff-inspector 用户文档](/sync-diff-inspector/sync-diff-inspector-overview.md#日志脱敏-v859-和-v900-新增)。
