@@ -57,7 +57,7 @@ TiDB Lightning 的配置文件分为“全局”和“任务”两种类别，�
     - `false`：即只输出和导入有关的日志，不会输出依赖的其他组件的日志。
     - `true`：既输出和导入相关的日志，也输出依赖的其他组件的日志，并开启 GRPC debug，可用于问题诊断。
 
-### security
+### security {#global-security}
 
 #### `redact-info-log`
 
@@ -615,7 +615,7 @@ TiDB Lightning 的配置文件分为“全局”和“任务”两种类别，�
 ### tidb.security
 
 - 指定证书和密钥用于 TLS 连接 MySQL。
-- 默认值：[`security`](#security-1) 部分的副本。
+- 默认值：[`security`](#security) 部分的副本。
 
 #### `ca-path`
 
