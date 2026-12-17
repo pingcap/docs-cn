@@ -113,9 +113,9 @@ Kafka Topic 的 `max.message.bytes` 限制接收的记录批次（record batch�
 1. 根据错误信息确认待发送消息的大小。
 2. 将默认 Topic 和所有可能接收消息的 Topic 的 `max.message.bytes` 调整为不小于该消息大小。
 
-无需修改 changefeed 的 `max-message-bytes`。Kafka Sink 重建后会重新读取 Kafka 当前生效的消息大小限制，changefeed 随后会自动恢复同步。
+无需修改 changefeed 的 `max-message-bytes`。Kafka Sink 重建后会重新读取 Kafka 当前生效的消息大小限制，changefeed 会自动重试并恢复同步；如果 changefeed 因重试超时进入 `failed` 状态，需要执行 `cdc cli changefeed resume` 恢复任务。
 
-如果 changefeed 未自动恢复，请确认其使用的 Kafka 账号具有读取 Topic 和 broker 配置的权限。如果 Kafka Sink 因权限等原因无法读取配置，会使用 changefeed 的 `max-message-bytes` 作为本地消息大小限制，此时还需要将 `max-message-bytes` 设置为不小于待发送消息的大小，或授予读取配置的权限。更多信息参见[Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
+如果 changefeed 在重试过程中未自动恢复，请确认其使用的 Kafka 账号具有读取 Topic 和 broker 配置的权限。如果 Kafka Sink 因权限等原因从 Topic 和 broker 均无法读取消息大小配置，会使用 changefeed 的 `max-message-bytes` 作为本地消息大小限制，此时还需要将 `max-message-bytes` 设置为不小于待发送消息的大小，或授予读取配置的权限。更多信息参见[Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
 
 **使用老架构的 TiCDC，或使用新架构的 TiCDC v8.5.9 之前版本**：
 
@@ -153,7 +153,7 @@ bin/kafka-configs.sh --bootstrap-server localhost:9092 \
 
 如果通过 broker 的 `message.max.bytes` 调整默认限制，还需要确保 broker 的 `replica.fetch.max.bytes` 和消费者的 `fetch.message.max.bytes` 不小于对应的消息大小限制，否则副本同步或消费可能失败。
 
-对于老架构、v8.5.9 之前的新架构，或新架构因权限等原因无法读取 Kafka 配置的情况，需要修改 changefeed 的 Sink URI。`--sink-uri` 接收完整 URI，更新时需要保留原有的协议、认证和其他参数。以下示例将 `max-message-bytes` 设置为 `10485760`；实际使用时请替换为确定的目标值。
+对于老架构、v8.5.9 之前的新架构，或新架构因权限等原因无法读取 Kafka 消息大小配置的情况，需要修改 changefeed 的 Sink URI。`--sink-uri` 接收完整 URI，更新时需要保留原有的协议、认证和其他参数。以下示例将 `max-message-bytes` 设置为 `10485760`；实际使用时请替换为确定的目标值。
 
 若 changefeed 正在运行，先暂停任务，再查询并确认其状态为 `stopped`。若任务已处于 `stopped` 或 `failed` 状态，可直接执行更新命令。
 
