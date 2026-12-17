@@ -93,7 +93,7 @@ TiDB MCP Server 默认使用 STDIO，因此你无需提前启动独立的 server
       }
       ```
 
-### Server-Sent Events（SSE）mode
+### Server-Sent Events（SSE）模式
 
 MCP 规范已弃用 HTTP+SSE，转而推荐使用 streamable HTTP。TiDB MCP Server 仍然支持 SSE，但对于新的远程部署，如果你的 MCP client 支持 streamable HTTP，建议使用它。
 
@@ -137,7 +137,7 @@ MCP 规范已弃用 HTTP+SSE，转而推荐使用 streamable HTTP。TiDB MCP Ser
     }
     ```
 
-### Streamable HTTP mode
+### Streamable HTTP 模式
 
 要在 MCP client 中以 streamable HTTP 模式设置 TiDB MCP Server，请按照以下步骤操作：
 
@@ -169,7 +169,7 @@ MCP 规范已弃用 HTTP+SSE，转而推荐使用 streamable HTTP。TiDB MCP Ser
 
     默认的 streamable HTTP 端点为 `http://127.0.0.1:8000/mcp`。
 
-6. 在 AI 应用的 `mcpServers` 配置文件 section 中添加 `TiDB` MCP server 配置。
+6. 在 AI 应用配置文件的 `mcpServers` 部分中添加 `TiDB` MCP server 配置。
 
     ```json
     {

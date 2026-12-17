@@ -5,7 +5,7 @@ summary: 轮转一个文件系统访问令牌，并一次性返回其替换后�
 
 # ti fs refresh-file-system-token
 
-轮转提供的 owner 或 scoped 文件系统 Token，并一次性返回其替换值。Token ID 和权限保持不变。默认情况下，认证变更传播后，旧值将停止生效，这个过程大约需要 10 秒。使用 `--grace` 可在你修改应用以使用新 Token 时，让旧 Token 值继续可用。
+轮转提供的文件系统所有者 Token 或范围受限 Token，并一次性返回其替换值。Token ID 和权限保持不变。默认情况下，认证变更传播后，旧值将停止生效，这个过程大约需要 10 秒。使用 `--grace` 可在你修改应用以使用新 Token 时，让旧 Token 值继续可用。
 
 > **Warning:**
 >
@@ -108,7 +108,7 @@ ti fs refresh-file-system-token
 
 刷新本地存储的 Token 时，`ti` 会自动更新本地凭证。如果你通过 `TI_FS_TOKEN` 或 `--fs-token` 提供 Token，则必须自行更新该来源。该命令不会更新外部 Secret 管理器或其他应用持有的凭证。
 
-## 在宽限期内修改应用
+## 在宽限期内修改应用 {#update-applications-during-the-grace-period}
 
 在宽限期内，应用可以使用旧 Token 值或新 Token 值，且权限相同。请在刷新命令返回的 `previous_expires_at` 截止时间之前完成以下步骤：
 
@@ -116,7 +116,7 @@ ti fs refresh-file-system-token
 2. 修改每个使用旧 Token 的应用、脚本或 CI 作业。例如，替换其 `TI_FS_TOKEN` 值。对于仅在启动时读取凭证的进程，请重启。
 3. 验证这些应用可以使用新值访问其所需路径。截止时间过后，旧值将不再生效。
 
-后续刷新命令请使用新值。在宽限期内，使用旧值刷新会因 `token refresh conflict` 而失败。请等待应用切换到新值后再再次刷新：再次刷新会使第一次宽限期保留的较旧值失效。
+后续刷新命令请使用新值。在宽限期内，使用旧值刷新会因 `token refresh conflict` 而失败。请等待应用切换到新值后再刷新：再次刷新会使第一次宽限期保留的较旧值失效。
 
 旧值会在 `previous_expires_at` 自动停止生效。不要运行 `delete-file-system-token` 来停用它：两个值共享同一个 Token ID，因此这样也会回收新值。禁用该 Token 也会在截止时间之前同时阻止这两个值。认证变更传播大约需要 10 秒。
 
