@@ -780,7 +780,7 @@ curl -X GET -H "Accept: application/toml" http://127.0.0.1:8300/api/v2/changefee
 
 如果请求成功，响应头为 `Content-Type: application/toml; charset=utf-8`。TiCDC 以 TOML 格式返回同步任务的详细信息。字段名通常采用 kebab-case（例如 `sink-uri`）。如果同步任务存在运行错误，`[error]` 表中的字段名为 `Time`、`Addr`、`Code` 和 `Message`。
 
-同步任务的配置位于 `[config]` 表及其子表中。部分时长字段以字符串形式返回，例如 `sync-point-interval = "10m0s"`。
+同步任务的配置位于 `[config]` 表及其子表中。部分时长字段以可读字符串形式返回，例如 `sync-point-interval = "10m0s"`。时间字段的类型有所不同：`checkpoint-time` 以带引号的字符串形式返回，例如 `"2026-06-30 10:20:30.000"`；`create-time` 则以不带引号的 TOML 日期时间格式返回。
 
 ## 查询特定同步任务是否完成
 
