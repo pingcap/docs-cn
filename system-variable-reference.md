@@ -2939,6 +2939,15 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [系统变量](/system-variables.md#tidb_opt_enable_non_eval_scalar_subquery-从-v730-版本开始引入)
 - [TiDB 7.3.0 Release Notes](/releases/release-7.3.0.md)
 
+### tidb_opt_enable_skip_scan
+
+引用该变量的文档：
+
+- [Optimizer Hints](/optimizer-hints.md)
+- [Skip Scan](/skip-scan.md)
+- [聚合查询的执行计划](/explain-aggregation.md#skip-scan)
+- [系统变量](/system-variables.md#tidb_opt_enable_skip_scan)
+
 ### tidb_opt_fix_control
 
 引用该变量的文档：
