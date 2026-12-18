@@ -161,6 +161,33 @@ SELECT * FROM t2;
 5 rows in set (0.00 sec)
 ```
 
+## 复用重复的子表达式
+
+如果 `ON DUPLICATE KEY UPDATE` 子句中的多个列使用相同的复杂条件来判断是否更新，可以开启系统变量 [`tidb_enable_on_duplicate_expression_reuse`](/system-variables.md#tidb_enable_on_duplicate_expression_reuse)，减少生成执行计划的开销。该优化默认关闭。
+
+例如，以下语句使用 `SET_VAR` Hint 仅对当前 `INSERT` 语句开启该优化。发生主键冲突时，只有传入的版本号大于或等于现有版本号且记录未锁定，才更新价格、库存和版本号。TiDB 在生成执行计划时可以复用三个 `IF()` 中相同的判断条件。
+
+{{< copyable "sql" >}}
+
+```sql
+CREATE TABLE products (
+    id INT PRIMARY KEY,
+    ver INT NOT NULL,
+    locked INT NOT NULL,
+    price DECIMAL(10, 2),
+    stock INT
+);
+
+INSERT INTO products VALUES (1, 2, 0, 10.00, 50);
+
+INSERT /*+ SET_VAR(tidb_enable_on_duplicate_expression_reuse=ON) */
+INTO products VALUES (1, 3, 0, 12.00, 40)
+ON DUPLICATE KEY UPDATE
+    price = IF(VALUES(ver) >= ver AND locked = 0, VALUES(price), price),
+    stock = IF(VALUES(ver) >= ver AND locked = 0, VALUES(stock), stock),
+    ver = IF(VALUES(ver) >= ver AND locked = 0, VALUES(ver), ver);
+```
+
 ## MySQL 兼容性
 
 `INSERT` 语句与 MySQL 完全兼容。如发现任何兼容性差异，请尝试 [TiDB 支持资源](/support.md)。
