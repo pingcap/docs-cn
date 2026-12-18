@@ -82,6 +82,28 @@ BEGIN /*T! PESSIMISTIC */;
 
 - 支持 `FOR UPDATE OF TABLES` 语法，对于存在多表 join 的语句，只对 `OF TABLES` 中包含的表关联的行进行悲观锁加锁操作。
 
+## 共享锁读
+
+在 TiDB Classic 上启用 `tidb_enable_select_for_share` 后，多个事务可以同时读取相同的行，并阻止其他事务修改这些行。启用前，请确认集群满足[升级要求](/system-variables.md#tidb_enable_select_for_share)。
+
+假设表 `t` 的主键为 `id`，以下事务会对 `id = 1` 的行加共享锁，直到事务提交。
+
+```sql
+SET SESSION tidb_enable_select_for_share = ON;
+BEGIN PESSIMISTIC;
+SELECT * FROM t WHERE id = 1 FOR SHARE;
+COMMIT;
+```
+
+`FOR SHARE` 读取最新已提交的数据。在访问路径和隔离级别相同的情况下，`FOR SHARE` 与 `FOR UPDATE` 锁定相同的行，但加的是共享锁。多个事务可以同时持有同一行的共享锁。默认情况下，其他事务执行与之冲突的 `FOR UPDATE`、`UPDATE` 或 `DELETE` 时，需要等待共享锁释放。`LOCK IN SHARE MODE` 等同于不带其他选项的 `FOR SHARE`。
+
+- 使用 `BEGIN PESSIMISTIC` 开启悲观事务，或设置 `tidb_txn_mode = 'pessimistic'` 后开启事务。共享锁读仅支持 `REPEATABLE READ` 和 `READ COMMITTED` 隔离级别。在乐观事务中执行共享锁读会返回错误 `1235`。跳过隔离级别检查并使用 `SERIALIZABLE` 时，执行共享锁读也会返回该错误。开启自动提交且未显式开启事务时，单独执行 `SELECT ... FOR SHARE` 不会对行加锁。
+- 共享锁读只需要 `SELECT` 权限。`FOR UPDATE` 和被提升为 `FOR UPDATE` 的 `FOR SHARE` 还要求对要加锁的表具有 `UPDATE`、`DELETE` 或 `LOCK TABLES` 权限之一。如果目标数据库已通过 `ALTER DATABASE ... READ ONLY = 1` 设为只读，未获只读限制豁免的用户执行加锁读时会收到错误 `3989`。
+- 同一事务随后执行 `FOR UPDATE` 或写入该行时，TiDB 会在其他事务释放该行的共享锁后，将本事务的共享锁升级为排他锁。如果一个事务正在等待升级，另一个事务也申请升级同一行的共享锁，TiDB 会回滚后者并返回死锁错误 `1213`。如果升级时共享锁已丢失，TiDB 会回滚该事务并返回错误 `9015`。这两种情况下都需要重试整个事务。
+- 事务获取共享锁后，TiDB 会对该事务禁用公平锁、单阶段提交 (1PC) 和异步提交 (Async Commit)。Pipelined DML 不支持共享锁。
+
+要查看哪些事务正在等待加锁或升级锁，可查询 [`INFORMATION_SCHEMA.DATA_LOCK_WAITS`](/information-schema/information-schema-data-lock-waits.md) 表的 `REQUESTED_LOCK_MODE` 列。
+
 ## 和 MySQL InnoDB 的差异
 
 1. 有些 `WHERE` 子句中使用了 range，TiDB 在执行这类 DML 语句和 `SELECT FOR UPDATE` 语句时，不会阻塞 range 内并发的 DML 语句的执行。
@@ -109,11 +131,7 @@ BEGIN /*T! PESSIMISTIC */;
 
     产生这一行为是因为 TiDB 当前不支持 _gap locking_（间隙锁）。
 
-2. TiDB 不支持 `SELECT LOCK IN SHARE MODE`。
-
-    TiDB 默认不支持 `SELECT LOCK IN SHARE MODE` 语法。可以通过启用 [`tidb_enable_noop_functions`](/system-variables.md#tidb_enable_noop_functions-从-v40-版本开始引入) 来兼容 `SELECT LOCK IN SHARE MODE` 语法。此时，该语法的效果和没有加锁一样，不会阻塞其他事务的读写。
-
-    从 v8.3.0 版本开始，TiDB 支持通过启用 [`tidb_enable_shared_lock_promotion`](/system-variables.md#tidb_enable_shared_lock_promotion-从-v830-版本开始引入) 系统变量使 `SELECT LOCK IN SHARE MODE` 语句产生加锁行为。但需要注意，此时加的锁并不是真正的共享锁，而是与 `SELECT FOR UPDATE` 一致，实际加的是排他锁。如果你需要兼容 `SELECT LOCK IN SHARE MODE` 语法的同时，希望与写入相互阻塞、避免读期间数据被并行的写入事务修改，可考虑启用该变量。该变量无论 [`tidb_enable_noop_functions`](/system-variables.md#tidb_enable_noop_functions-从-v40-版本开始引入) 配置如何都会生效。
+2. 默认情况下，使用 `FOR SHARE` 或 `LOCK IN SHARE MODE` 会报错。要使用[共享锁读](#共享锁读)，请启用 [`tidb_enable_select_for_share`](/system-variables.md#tidb_enable_select_for_share)。
 
 3. DDL 可能会导致悲观事务提交失败。
 
@@ -127,7 +145,7 @@ BEGIN /*T! PESSIMISTIC */;
 
     自动提交的 `SELECT FOR UPDATE` 语句不会等锁。
 
-6. 对语句中 `EMBEDDED SELECT` 读到的相关数据不会加锁。
+6. TiDB 不会自动锁定语句中嵌入的 `SELECT`（如 `INSERT ... SELECT`、`UPDATE`、`DELETE` 或加锁 `SELECT` 中的子查询）所读取的行。要锁定这些行，请在内层 `SELECT` 中指定加锁子句。
 
 7. 垃圾回收 (GC) 不会影响到正在执行的事务，但悲观事务的执行时间仍有上限，默认为 1 小时，可通过 TiDB 配置文件 `[performance]` 类别下的 `max-txn-ttl` 修改。
 

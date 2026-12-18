@@ -22,6 +22,7 @@ DESC data_lock_waits;
 | CURRENT_HOLDING_TRX_ID | bigint(21) unsigned | NO   |      | NULL    |       |
 | SQL_DIGEST             | varchar(64)         | YES  |      | NULL    |       |
 | SQL_DIGEST_TEXT        | text                | YES  |      | NULL    |       |
+| REQUESTED_LOCK_MODE    | varchar(4)          | YES  |      | NULL    |       |
 +------------------------+---------------------+------+------+---------+-------+
 ```
 
@@ -33,6 +34,7 @@ DESC data_lock_waits;
 * `CURRENT_HOLDING_TRX_ID`：当前持有锁的事务 ID，即 `start_ts`。
 * `SQL_DIGEST`：当前正在等锁的事务中被阻塞的 SQL 语句的 Digest。
 * `SQL_DIGEST_TEXT`：当前正在等锁的事务中被阻塞的 SQL 语句的归一化形式，即去除了参数和格式的 SQL 语句。与 `SQL_DIGEST` 对应。
+* `REQUESTED_LOCK_MODE`：等锁事务请求的锁模式。`S` 表示共享锁，`X` 表示排他锁，`S->X` 表示从共享锁升级为排他锁。旧版本 TiKV 未上报锁模式或 TiDB 在本地处理锁冲突时，该列为 `NULL`。
 
 > **警告：**
 >
@@ -81,6 +83,7 @@ select * from information_schema.data_lock_waits\G
 CURRENT_HOLDING_TRX_ID: 426790590082449409
             SQL_DIGEST: 38b03afa5debbdf0326a014dbe5012a62c51957f1982b3093e748460f8b00821
        SQL_DIGEST_TEXT: update `t` set `v` = `v` + ? where `id` = ?
+   REQUESTED_LOCK_MODE: X
 1 row in set (0.01 sec)
 ```
 
