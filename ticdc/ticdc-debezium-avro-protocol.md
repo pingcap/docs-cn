@@ -5,7 +5,7 @@ summary: 了解如何配置 TiCDC 使用 Debezium Avro 协议将变更事件发�
 
 # TiCDC Debezium Avro Protocol
 
-从 v8.5.9 开始，[new architecture TiCDC](/ticdc/ticdc-architecture.md) 支持使用结合了 Debezium 风格变更事件语义与 Confluent Avro wire format 的 Debezium Avro 协议，将 TiDB 变更发送到 Kafka。
+从 v8.5.9 开始，[TiCDC 新架构](/ticdc/ticdc-architecture.md)支持使用结合了 Debezium 风格变更事件语义与 Confluent Avro wire format 的 Debezium Avro 协议，将 TiDB 变更发送到 Kafka。
 
 在该协议中，TiCDC 仍会生成 Debezium envelope 字段，例如 `before`、`after`、`source`、`op` 和 `ts_ms`，但消息字节会使用 Avro binary 编码，schema id 由 Schema Registry 管理。
 
@@ -28,7 +28,7 @@ cdc cli changefeed create \
 
 `--schema-registry` 的值支持 `https` 协议和 `username:password` 认证。用户名和密码必须进行 URL 编码。例如，`--schema-registry=https://username:password@schema-registry-uri.com`。
 
-> **Note:**
+> **注意：**
 >
 > Debezium Avro 使用 Schema Registry 的 topic-name subject 行为。一个 Kafka topic 只能包含一张表的数据。你需要配置 topic dispatcher，将每张表路由到独立的 topic。
 
@@ -215,19 +215,19 @@ Debezium Avro 不依赖下游消费 DDL 事件。当表结构发生变化时，T
 
 如果 Schema Registry 中的 schema 兼容性检查失败，changefeed 会进入错误状态。
 
-关于操作细节，请参见 [TiCDC Avro Protocol - DDL events and schema changes](/ticdc/ticdc-avro-protocol.md#ddl-events-and-schema-changes)。
+关于操作细节，请参见 [TiCDC Avro Protocol - DDL events and schema changes](/ticdc/ticdc-avro-protocol.md#ddl-事件与-schema-变更)。
 
 ## 数据类型映射
 
 Debezium Avro 遵循 Debezium 风格的类型语义，TiCDC 特有的行为由 Avro 选项控制，例如 decimal 和 unsigned bigint 的处理方式。
 
-有关精确的数据类型映射细节及差异，请参见 [TiCDC Debezium Protocol - Data type mapping](/ticdc/ticdc-debezium.md#data-type-mapping)。
+有关精确的数据类型映射细节及差异，请参见 [TiCDC Debezium Protocol 数据类型映射](/ticdc/ticdc-debezium.md#数据类型映射)。
 
 ## Consumer 实现
 
 使用与 Confluent 兼容的 Avro 反序列化器和 Schema Registry API 来解码消息负载。
 
-更多详情，请参见 [TiCDC Avro Protocol - Consumer implementation](/ticdc/ticdc-avro-protocol.md#consumer-implementation)。
+更多详情，参见 [TiCDC Avro Protocol 消费者实现](/ticdc/ticdc-avro-protocol.md#消费者实现)。
 
 ## 兼容性
 
