@@ -1746,7 +1746,7 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 > - 对于新创建的集群，默认值为 ON。对于升级版本的集群，如果升级前是 v5.0 以下版本，升级后默认值为 `OFF`。
 > - 启用该参数仅意味着一阶段提交成为可选的事务提交模式，实际由 TiDB 自行判断选择最合适的提交模式进行事务提交。
 
-### `tidb_enable_adaptive_limit_scan` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
+### `tidb_enable_adaptive_limit_scan` <span class="version-mark">从 v8.5.9 版本开始引入</span>
 
 - 作用域：SESSION | GLOBAL
 - 是否持久化到集群：是
