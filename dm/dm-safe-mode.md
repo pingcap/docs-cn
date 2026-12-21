@@ -91,7 +91,7 @@ mysql-instances:
 
 > **警告：**
 >
-> 该功能为实验特性。常见的外键复制场景已经过验证，但测试覆盖范围有限。在生产环境中使用前，请先验证你的迁移场景。该功能的行为和限制可能会在后续版本中发生变化。实验性标签描述的是验证成熟度，而不是支持响应时间或 bug 修复承诺。有关支持的场景和限制的更多信息，请参见 [DM 兼容性目录](/dm/dm-compatibility-catalog.md#外键-cascade-操作)。如果发现 bug，请在 GitHub 上提 [issue](https://github.com/pingcap/tiflow/issues) 反馈。
+> 该功能为实验特性。常见的外键复制场景已经过验证，但测试覆盖范围有限。在生产环境中使用前，请先验证你的迁移场景。该功能的行为和限制可能会在后续版本中发生变化。实验性标签描述的是验证成熟度，而不是支持响应时间或 bug 修复承诺。有关支持的场景和限制的更多信息，参见 [DM 兼容性目录](/dm/dm-compatibility-catalog.md#外键-cascade-操作)。如果发现 bug，请在 GitHub 上提 [issue](https://github.com/pingcap/tiflow/issues) 反馈。
 
 当你启用安全模式并在下游任务会话中设置 `foreign_key_checks=1` 时，`UPDATE` 语句默认的 `DELETE` + `REPLACE` 改写方式可能会在子表行上触发非预期的 `ON DELETE CASCADE` 效果。从 v8.5.6 起，DM 引入以下改进来解决此问题。
 
