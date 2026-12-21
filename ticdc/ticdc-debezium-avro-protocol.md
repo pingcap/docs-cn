@@ -233,4 +233,4 @@ Debezium Avro 遵循 Debezium 风格的类型语义，TiCDC 特有的行为由 A
 
 Schema Evolution 兼容性由 Schema Registry 策略决定。不兼容的 schema 变更可能导致 changefeed 停止。
 
-更多详情，请参见 [TiCDC Avro Protocol - Compatibility](/ticdc/ticdc-avro-protocol.md#compatibility)。
+更多详情，请参见 [TiCDC Avro Protocol 兼容性说明](/ticdc/ticdc-avro-protocol.md#兼容性说明)。
