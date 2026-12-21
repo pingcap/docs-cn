@@ -91,6 +91,7 @@
       - [refresh-file-system-token](/ai/ti/reference/ti-fs-refresh-file-system-token.md)
       - [list-file-systems](/ai/ti/reference/ti-fs-list-file-systems.md)
       - [describe-file-system](/ai/ti/reference/ti-fs-describe-file-system.md)
+      - [list-file-system-events](/ai/ti/reference/ti-fs-list-file-system-events.md)
       - [describe-file-system-extract-configuration](/ai/ti/reference/ti-fs-describe-file-system-extract-configuration.md)
       - [update-file-system-extract-configuration](/ai/ti/reference/ti-fs-update-file-system-extract-configuration.md)
       - [describe-file-system-embedding-configuration](/ai/ti/reference/ti-fs-describe-file-system-embedding-configuration.md)
