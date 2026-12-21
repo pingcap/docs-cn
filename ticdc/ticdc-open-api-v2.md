@@ -167,6 +167,9 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
           ],
           "ignore_update_new_value_expr": "string",
           "ignore_update_old_value_expr": "string",
+          "ignore_update_only_columns": [
+            "string"
+          ],
           "matcher": [
             "string"
           ]
@@ -290,6 +293,7 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
 | `ignore_sql`                   | `STRING ARRAY` 类型，如 `["^drop", "add column"]` 表示过滤掉以 `DROP` 开头或者包含 `ADD COLUMN` 的 DDL。（非必选） |
 | `ignore_update_new_value_expr` | `STRING ARRAY` 类型，如 `"gender = 'male'"` 表示过滤掉新值 `gender = 'male'` 的 UPDATE DML。（非必选）          |
 | `ignore_update_old_value_expr` | `STRING ARRAY` 类型，如 `"age < 18"` 表示过滤掉旧值 `age < 18` 的 UPDATE DML。（非必选）                        |
+| `ignore_update_only_columns`   | `STRING ARRAY` 类型，从 v8.5.9 版本开始引入，仅适用于 Kafka 下游。如果 UPDATE 事件中发生值变更的列全部包含在该数组中，则过滤掉该事件，例如 `["version", "updated_at"]`。（非必选） |
 | `matcher`                      | `STRING ARRAY` 类型，是一个白名单，如 `["test.worker"]`，表示该过滤规则只应用于 `test` 库中的 `worker` 表。（非必选）             |
 
 `mounter` 参数说明如下：
@@ -315,6 +319,7 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
 | `cloud_storage_config`        | storage sink 配置。（非必选）                                                                              |
 | `open`                        | Open Protocol 配置。（非必选）                                                                             |
 | `debezium`                    | Debezium Protocol 配置。（非必选）                                                                             |
+| `simple` | Simple 协议配置。（非必选） |
 
 `sink.column_selectors` 是一个数组，元素参数说明如下：
 
@@ -371,6 +376,13 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
 | 参数名                | 说明                                                                 |
 |:-------------------|:-------------------------------------------------------------------|
 | `output_old_value` | `BOOLEAN` 类型，是否输出行数据更改前的值。默认值为 `true`。关闭后，Update 事件不会输出 "before" 字段的数据。 |
+| `include_start_ts` | `BOOLEAN` 类型，默认值为 `false`。需要使用 TiCDC 新架构和 `protocol=debezium` 的 MQ sink。开启后，Debezium JSON DML 消息包含 `source.start_ts`。显式指定的 URI 参数 `debezium-include-start-ts` 优先于该配置项，包括使用 `false` 覆盖 `true`。在其他协议（包括 `debezium-avro`）中开启该选项会被拒绝。 |
+
+`sink.simple` 参数说明如下：
+
+| 参数名 | 说明 |
+|:-------|:-----|
+| `include_start_ts` | `BOOLEAN` 类型，默认值为 `false`。需要使用 TiCDC 新架构，以及 `protocol=simple` 和 JSON 编码的 MQ sink。开启后，DML 消息包含顶层整数字段 `startTs`。显式指定的 URI 参数 `simple-include-start-ts` 优先于该配置项，包括使用 `false` 覆盖 `true`。在其他协议或 `encoding-format=avro` 下开启该选项会被拒绝。 |
 
 ### 使用样例
 
@@ -413,6 +425,9 @@ curl -X POST -H "Content-type: application/json" http://127.0.0.1:8300/api/v2/ch
           ],
           "ignore_update_new_value_expr": "string",
           "ignore_update_old_value_expr": "string",
+          "ignore_update_only_columns": [
+            "string"
+          ],
           "matcher": [
             "string"
           ]
@@ -598,6 +613,9 @@ curl -X DELETE http://127.0.0.1:8300/api/v2/changefeeds/test1
           ],
           "ignore_update_new_value_expr": "string",
           "ignore_update_old_value_expr": "string",
+          "ignore_update_only_columns": [
+            "string"
+          ],
           "matcher": [
             "string"
           ]

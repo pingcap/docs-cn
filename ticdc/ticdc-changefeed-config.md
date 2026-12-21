@@ -144,6 +144,13 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 
 - `ignore-update-new-value-expr = "gender = 'male'"` 表示过滤掉新值 `gender = 'male'` 的 `UPDATE` DML。
 
+##### `ignore-update-only-columns` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+
+- 该配置项是一个列名数组，仅适用于 Kafka 下游。
+- `ignore-update-only-columns = ["version", "updated_at"]` 表示当一条 `UPDATE` DML 仅变更 `version`、`updated_at` 中的一个或多个列时，过滤掉该事件。如果该事件还变更了列表之外的列，TiCDC 会将该事件发送到下游。
+- 如果发生值变更的列包含主键列或唯一键列，则无论该列是否在列表中，TiCDC 都不会过滤该事件。
+- 对于非 Kafka 下游，TiCDC 接受该配置，但不会根据该配置过滤事件。
+
 ### scheduler
 
 #### `enable-table-across-nodes`
@@ -350,6 +357,24 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 
 - 是否输出行数据更改前的值。关闭后，UPDATE 事件不会输出 "before" 字段的数据。
 - 默认值：`true`
+
+##### `include-start-ts` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+
+- 控制 Debezium JSON DML 消息是否包含 `source.start_ts`（源事务的原始 PD TSO）。
+- 默认值：`false`
+- 需要使用 [TiCDC 新架构](/ticdc/ticdc-architecture.md)。该参数仅对 `protocol = "debezium"` 的 MQ sink 生效。在其他协议（包括 `debezium-avro`）中开启该选项会被拒绝。
+- 你也可以设置等价的 URI 参数 `debezium-include-start-ts`。显式指定的 URI 参数优先于该配置项，包括使用 `debezium-include-start-ts=false` 覆盖 `[sink.debezium] include-start-ts = true`。
+- 关于消息格式和消费者精度要求，请参考 [TiCDC Debezium Protocol](/ticdc/ticdc-debezium.md#包含事务开始-tso)。
+
+#### sink.simple
+
+##### `include-start-ts` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+
+- 控制 Simple JSON DML 消息是否包含顶层字段 `startTs`（源事务的原始 PD TSO）。
+- 默认值：`false`
+- 需要使用 [TiCDC 新架构](/ticdc/ticdc-architecture.md)。该参数仅对使用 `protocol = "simple"` 和 JSON 编码的 MQ sink 生效。在其他协议或 `encoding-format = "avro"` 下开启该选项会被拒绝。
+- 显式指定的 URI 参数 `simple-include-start-ts` 优先于该配置项，包括使用 `simple-include-start-ts=false` 覆盖 `[sink.simple] include-start-ts = true`。
+- 配置示例和整数精度要求详见 [TiCDC Simple Protocol](/ticdc/ticdc-simple-protocol.md#包含事务开始-tso)。
 
 ### consistent
 
