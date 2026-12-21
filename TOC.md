@@ -92,6 +92,7 @@
       - [TiCDC Canal-JSON Protocol](/ticdc/ticdc-canal-json.md)
       - [TiCDC CSV Protocol](/ticdc/ticdc-csv.md)
       - [TiCDC Debezium Protocol](/ticdc/ticdc-debezium.md)
+      - [TiCDC Debezium Avro Protocol](/ticdc/ticdc-debezium-avro-protocol.md)
       - [TiCDC Open Protocol](/ticdc/ticdc-open-protocol.md)
       - [TiCDC Simple Protocol](/ticdc/ticdc-simple-protocol.md)
     - [TiCDC Open API v2](/ticdc/ticdc-open-api-v2.md)
