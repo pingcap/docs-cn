@@ -1,11 +1,11 @@
 ---
 title: SCHEMATA_EXTENSIONS
-summary: 了解如何查询 `SCHEMATA_EXTENSIONS` 表，以检查当前 TiDB 用户可见数据库的数据库级别只读设置。
+summary: 了解如何查询 `SCHEMATA_EXTENSIONS` 表，以检查当前 TiDB 用户可见数据库的数据库级只读设置。
 ---
 
 # SCHEMATA_EXTENSIONS
 
-`SCHEMATA_EXTENSIONS` 表提供当前用户可见数据库的[数据库级只读模式](/database-read-only.md)。
+`SCHEMATA_EXTENSIONS` 表提供当前用户可见数据库的[数据库级只读模式](/database-read-only.md)设置。
 
 | 列 | 类型 | 描述 |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ WHERE SCHEMA_NAME = 'app';
 +--------------+-------------+-------------+
 ```
 
-`OPTIONS` 描述的是数据库级别设置。它不表示是否启用了集群范围的只读限制。
+`OPTIONS` 描述的是数据库级设置。它不表示是否启用了集群范围的只读限制。
 
 ## 另请参阅
 

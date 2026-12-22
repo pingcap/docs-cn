@@ -62,7 +62,7 @@ ALTER DATABASE app READ ONLY = 0;
 
 ## 事务行为
 
-启用只读模式时，TiDB 会等待现有事务完成，这些事务包括已经访问过该数据库中表的事务，也包括其他节点上的读事务。只读设置传播完成后，除非用户被显式授予了 `RESTRICTED_REPLICA_WRITER_ADMIN`（直接授予或通过当前激活的角色授予），否则 TiDB 会拒绝新事务中的写入。该限制在切换完成后仍然有效。在 TiDB 等待期间，现有事务仍然可以对它们在切换前已访问过的表执行普通写入。在将切换视为完成之前，请等待 `ALTER DATABASE ... READ ONLY = 1` 执行完成。
+启用只读模式时，TiDB 会等待现有事务完成，这些事务包括已经访问过该数据库中表的事务，也包括其他节点上的读事务。只读设置传播完成后，除非用户被显式授予了 `RESTRICTED_REPLICA_WRITER_ADMIN`（直接授予或通过当前激活的角色授予），否则 TiDB 会拒绝新事务中的写入。该限制在切换完成后仍然有效。在 TiDB 等待期间，现有事务仍然可以对它们在切换前已访问过的表执行普通写入。`ALTER DATABASE ... READ ONLY = 1` 执行完成后，才能认为切换已结束。
 
 如果现有事务阻止该语句完成，请等待这些事务结束，或使用 [`ADMIN CANCEL DDL JOBS`](/sql-statements/sql-statement-admin-cancel-ddl.md) 取消该 DDL。如果 `ALTER DATABASE ... READ ONLY = 1` 语句失败或被取消，TiDB 会回滚只读设置。关闭只读模式时，TiDB 无需等待现有事务完成。
 
@@ -83,9 +83,9 @@ ALTER DATABASE app READ ONLY = 0;
 | 临时表 | 创建和写入都会受到限制，包括对现有本地临时表的写入。 |
 | TTL 删除 | 无法删除只读数据库中的行。 |
 
-跨数据库检查会覆盖写入目标、外键级联以及表移动涉及的两个数据库。允许从只读数据库读取，同时向可写数据库写入。
+跨数据库检查涵盖写入目标、外键级联以及表移动涉及的两个数据库。允许从只读数据库读取，同时向可写数据库写入。
 
-如果将 [`RESTRICTED_REPLICA_WRITER_ADMIN`](/privilege-management.md#dynamic-privileges) 显式授予某个用户或当前激活的角色，则可以绕过只读限制。但仍然需要对应操作本身所需的权限。仅有 `SUPER` 并不足够。预处理执行时会重新检查当前的绕过权限和角色。
+如果将 [`RESTRICTED_REPLICA_WRITER_ADMIN`](/privilege-management.md#dynamic-privileges) 显式授予某个用户或当前激活的角色，则可以绕过只读限制。但仍然需要对应操作本身所需的权限。仅有 `SUPER` 并不足够。预处理语句执行时会重新检查当前的绕过权限和角色。
 
 ## 兼容性和限制
 
@@ -99,11 +99,11 @@ ALTER DATABASE app READ ONLY = 0;
 
 | 工具 | 行为 |
 | --- | --- |
-| TiDB Lightning | 如果你使用 `local` backend 向现有表导入数据，即使数据库为只读，TiDB Lightning 仍可直接写入 TiKV。在依赖数据库保持不变之前，你必须先完成或取消这些物理导入。对于逻辑导入，TiDB 会强制执行 SQL 写入限制。 |
+| TiDB Lightning | 如果你使用 `local` 后端向现有表导入数据，即使数据库为只读，TiDB Lightning 仍可直接写入 TiKV。在依赖数据库保持不变之前，你必须先完成或取消这些物理导入。对于逻辑导入，TiDB 会强制执行 SQL 写入限制。 |
 | BR 和 SQL `BACKUP` / `RESTORE` | 如果你需要在向现有数据库恢复期间及恢复后阻止普通写入，则必须先启用只读模式，并在开始恢复前等待 `ALTER DATABASE ... READ ONLY = 1` 执行完成。BR 和 SQL `RESTORE` 仍然可以向该只读数据库恢复表和序列。在快照恢复期间，新创建的数据库会继承备份中的只读设置，而现有数据库会保留其当前设置。PITR 也会保留现有目标数据库的当前设置，这可能与所选时间点的源设置不同。如果目标数据库是可写的，则用户可能会在只读保护生效前向已恢复的表写入。恢复后，你应检查 `INFORMATION_SCHEMA.SCHEMATA_EXTENSIONS`。 |
 | Dumpling | 你可以使用 Dumpling 导出只读数据库。如果你回放导出的 `CREATE DATABASE` 语句，其中的 `/* READ ONLY = 1 */` 注释不会启用只读模式。如有需要，你必须单独启用只读模式。 |
-| TiCDC | TiCDC 不会将数据库只读 DDL 复制到 MySQL 下游数据库。如有需要，你需要单独管理下游的只读设置。 |
-| DM | 如果 DM 因无法解析上游 `ALTER DATABASE ... READ ONLY` 语句而暂停，你可以跳过该语句以恢复复制。如果下游数据库是只读的，除非 DM 的复制用户具有只读绕过权限，否则 TiDB 会拒绝来自 DM 的写入。 |
+| TiCDC | TiCDC 不会将数据库只读 DDL 同步到 MySQL 下游数据库。如有需要，你需要单独管理下游的只读设置。 |
+| DM | 如果 DM 因无法解析上游 `ALTER DATABASE ... READ ONLY` 语句而暂停，你可以跳过该语句以恢复同步。如果下游数据库是只读的，除非 DM 的同步用户具有只读绕过权限，否则 TiDB 会拒绝来自 DM 的写入。 |
 
 ## 另请参阅
 

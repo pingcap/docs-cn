@@ -58,7 +58,7 @@ SHOW CREATE SCHEMA IF NOT EXISTS test;
 1 row in set (0.00 sec)
 ```
 
-启用[数据库级只读模式](/database-read-only.md)后，输出中会包含 `/* READ ONLY = 1 */`。这是一个普通的 SQL 注释。执行返回的 `CREATE DATABASE` 语句不会启用只读模式；请单独使用 [`ALTER DATABASE ... READ ONLY = 1`](/sql-statements/sql-statement-alter-database.md#read-only-setting)。
+启用[数据库级只读模式](/database-read-only.md)后，输出中会包含 `/* READ ONLY = 1 */`。这是一个普通的 SQL 注释。执行返回的 `CREATE DATABASE` 语句不会启用只读模式；请单独使用 [`ALTER DATABASE ... READ ONLY = 1`](/sql-statements/sql-statement-alter-database.md#只读设置)。
 
 ## MySQL 兼容性
 
