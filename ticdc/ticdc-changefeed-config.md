@@ -44,6 +44,10 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
     - `"throughput"`：使用默认的复制模式。
     - `"low-latency"`：启用低延迟模式（实验特性）。使用限制、预期收益和配置示例请参考 [TiCDC 低延迟模式](/ticdc/ticdc-low-latency.md)。
 
+> **警告：**
+>
+> 该功能目前为实验特性，不建议在生产环境中使用。该功能可能会在未事先通知的情况下发生变化或删除。如果发现 bug，请在 GitHub 上提 [issue](https://github.com/pingcap/ticdc/issues) 反馈。
+
 ### `memory-quota`
 
 - 指定该 Changefeed 在 Capture Server 中内存配额的上限。对于超额使用部分，会在运行中被 Go runtime 优先回收。
