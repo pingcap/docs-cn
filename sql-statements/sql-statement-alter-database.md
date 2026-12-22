@@ -6,7 +6,7 @@ aliases: ['/docs-cn/dev/sql-statements/sql-statement-alter-database/','/docs-cn/
 
 # ALTER DATABASE
 
-`ALTER DATABASE` 用于指定或修改数据库的默认字符集和排序规则，或者更改其只读设置。`ALTER SCHEMA` 跟 `ALTER DATABASE` 操作效果一样。
+`ALTER DATABASE` 用于指定或修改数据库的默认字符集和排序规则，或者更改其只读设置。`ALTER SCHEMA` 与 `ALTER DATABASE` 等效。
 
 ## 语法图
 
@@ -24,13 +24,13 @@ DatabaseOption ::=
 
 ## 只读设置
 
-使用 `READ ONLY = 1` 启用数据库级只读模式。使用 `READ ONLY = 0` 或 `READ ONLY = DEFAULT` 恢复写访问。等号是可选的。如果省略数据库名称，该语句将应用于当前数据库。
+使用 `READ ONLY = 1` 启用数据库级只读模式。使用 `READ ONLY = 0` 或 `READ ONLY = DEFAULT` 将数据库恢复为可写状态。等号是可选的。如果省略数据库名称，该语句将应用于当前数据库。
 
-更改该设置需要拥有数据库上的 `ALTER` 权限。系统数据库不能设置为只读。启用只读模式时，TiDB 会等待所有 TiDB 节点上已访问该数据库的现有事务结束。
+要更改只读设置，你需要对目标数据库拥有 `ALTER` 权限。系统数据库不能设置为只读。启用只读模式时，TiDB 会等待所有 TiDB 节点上已访问该数据库的现有事务结束。
 
 请将 `READ ONLY` 与其他数据库选项分开指定。`CREATE DATABASE` 不支持该选项。
 
-关于写限制、权限和操作限制，请参阅[数据库级只读模式](/database-read-only.md)。
+有关写入限制、权限要求和操作限制的详细信息，请参阅[数据库级只读模式](/database-read-only.md)。
 
 ## 示例
 
@@ -54,7 +54,7 @@ Query OK, 0 rows affected (0.00 sec)
 ALTER DATABASE test READ ONLY = 1;
 ```
 
-恢复写访问：
+将数据库恢复为可写状态：
 
 ```sql
 ALTER DATABASE test READ ONLY = DEFAULT;
@@ -62,7 +62,7 @@ ALTER DATABASE test READ ONLY = DEFAULT;
 
 ## MySQL 兼容性
 
-`READ ONLY` 选项与 MySQL 8.0 一样，接受 `0`、`1` 和 `DEFAULT`。但是，TiDB 还会限制只读数据库中的本地临时表，并且可能在 `PREPARE` 期间拒绝写语句。更多信息，请参阅[兼容性和限制](/database-read-only.md#兼容性和限制)。
+与 MySQL 8.0 一样，TiDB 的 `READ ONLY` 选项支持 `0`、`1` 和 `DEFAULT`。但是，TiDB 还会限制只读数据库中的本地临时表，并且可能在 `PREPARE` 期间拒绝写语句。更多信息，请参阅[兼容性和限制](/database-read-only.md#兼容性和限制)。
 
 ## 另请参阅
 
