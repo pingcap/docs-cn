@@ -50,7 +50,7 @@ Create Table: CREATE TABLE `t1` (
 
 ## MySQL 兼容性
 
-`SHOW CREATE TABLE` 使用与 MySQL 兼容的语法。TiDB 会为具有策略的列在输出中添加脱敏策略注释。
+`SHOW CREATE TABLE` 使用与 MySQL 兼容的语法。对于绑定了脱敏策略的列，TiDB 会在输出中添加相应的脱敏策略注释。
 
 ## 另请参阅
 

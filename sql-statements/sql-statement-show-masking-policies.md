@@ -15,7 +15,7 @@ ShowMaskingPoliciesStmt ::= 'SHOW' 'MASKING' 'POLICIES' 'FOR' TableName ( 'WHERE
 TableName ::= ( DatabaseName '.' )? Identifier
 ```
 
-可选的 `WHERE` 子句使用输出列来过滤行。如果该表没有匹配的策略，则该语句返回空结果。
+你可以使用可选的 `WHERE` 子句，根据输出列的值筛选结果行。如果该表中没有匹配的策略，语句会返回空结果。
 
 ## 所需权限
 
@@ -29,7 +29,7 @@ TableName ::= ( DatabaseName '.' )? Identifier
 | `Column_name` | 绑定到该策略的列。 |
 | `Expression` | 用于确定脱敏结果的 SQL 表达式。 |
 | `Status` | `ENABLED` 或 `DISABLED`。 |
-| `Function_type` | 对于最外层函数为该脱敏函数的表达式，显示 `MASK_FULL`、`MASK_PARTIAL`、`MASK_NULL` 或 `MASK_DATE`。其他表达式（例如 `CASE`）显示为 `CUSTOM`。 |
+| `Function_type` | 如果表达式的最外层函数是 `MASK_FULL`、`MASK_PARTIAL`、`MASK_NULL` 或 `MASK_DATE`，则显示对应的函数名。其他表达式（例如 `CASE`）显示为 `CUSTOM`。 |
 | `Restrict_on` | 已配置的限制名称，多个名称以逗号分隔；如果策略没有限制，则为 `NONE`。 |
 
 ## 示例

@@ -5,7 +5,7 @@ summary: 了解如何使用 TiDB 脱敏函数来替换整个值、保留选定�
 
 # 脱敏函数 <span class="version-mark">从 v8.5.9 和 v9.0.0 开始引入</span>
 
-你可以在[脱敏策略](/masking-policy.md)中使用脱敏函数，也可以在 SQL 中直接调用它们。当参数类型对函数有效时，`NULL` 参数会产生 `NULL`。
+你可以在[脱敏策略](/masking-policy.md)中使用脱敏函数，也可以在 SQL 中直接调用它们。当参数类型符合函数要求时，传入 `NULL` 会返回 `NULL`。
 
 > **注意：**
 >
@@ -13,7 +13,7 @@ summary: 了解如何使用 TiDB 脱敏函数来替换整个值、保留选定�
 
 ## `MASK_FULL()`
 
-`MASK_FULL(value)` 会根据值的类型替换整个值。
+`MASK_FULL(value)` 会根据输入值的类型将其整体替换为对应的脱敏值。
 
 | 输入类型 | 结果 |
 | --- | --- |
@@ -37,8 +37,8 @@ SELECT MASK_FULL('secret');
 `MASK_PARTIAL(value, preserve_left, preserve_right, mask_char)` 会保留字符串两端指定数量的字符，并用 `mask_char` 替换中间的字符。
 
 - `value` 必须是字符串或二进制字符串。对于字符串，该函数按字符计数；对于二进制字符串，按字节计数。
-- `preserve_left` 和 `preserve_right` 必须是非负整数。如果保留的部分覆盖了整个输入，函数将返回原始值。请选择合适的数量，以确保也能对数据中的较短值进行脱敏。
-- `mask_char` 对于字符串必须恰好包含一个字符，对于二进制字符串必须恰好包含一个字节。
+- `preserve_left` 和 `preserve_right` 必须是非负整数。如果两端需要保留的长度之和大于或等于输入长度，函数会返回原始值。设置保留字符的数量时，也应确保其能对数据中的较短值进行脱敏。
+- 对于字符串，`mask_char` 须为一个字符；对于二进制字符串，则须为一个字节。
 
 ```sql
 SELECT MASK_PARTIAL('13812345678', 3, 4, '*');
@@ -58,9 +58,9 @@ SELECT MASK_NULL(12345);
 
 ## `MASK_DATE()`
 
-`MASK_DATE(value, date_template)` 会替换 `DATE`、`DATETIME` 或 `TIMESTAMP` 值中的组成部分。对于 `DATETIME` 和 `TIMESTAMP`，时间部分会变为午夜零点，结果会保留输入类型和小数秒精度。`MASK_DATE()` 不接受 `TIME` 或 `YEAR` 值。
+`MASK_DATE(value, date_template)` 会替换 `DATE`、`DATETIME` 或 `TIMESTAMP` 值中的年、月或日。对于 `DATETIME` 和 `TIMESTAMP`，时间部分会变为午夜零点，结果会保留输入类型和小数秒精度。`MASK_DATE()` 不接受 `TIME` 或 `YEAR` 值。
 
-`date_template` 由三个以连字符分隔的组成部分构成。使用大写 `Y`、`M` 或 `D` 分别保留年、月或日。使用固定数字可替换某个组成部分。固定数字可以省略前导零。生成的日期必须有效。
+`date_template` 由年、月、日三部分组成，之间用连字符分隔。使用大写 `Y`、`M` 或 `D` 可分别保留输入值中的年、月或日，也可以用固定数值替换对应部分。固定数值可以省略前导零。生成的日期必须有效。
 
 ```sql
 SELECT MASK_DATE(CAST('1990-05-15' AS DATE), 'Y-01-01');
