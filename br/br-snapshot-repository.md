@@ -5,7 +5,7 @@ summary: 了解如何使用 BR 快照备份 Repo Layout 在单个存储路径下
 
 # 快照备份 Repo Layout
 
-本文介绍如何使用 BR 快照备份 repo 布局 (Repo Layout) 在同一个存储路径中创建、恢复和管理多份快照备份。该功能从 v8.5.9 和 v9.0.0 开始引入，目前为实验特性。
+本文介绍如何使用 BR 快照备份 repo 布局 (Repo Layout) 在同一个存储路径中创建、恢复和管理多份快照备份。该功能从 v8.5.9 开始引入，目前为实验特性。
 
 在传统的快照备份布局（`legacy`）下，每次快照备份都需要指定一个全新的空存储目录。在大规模 Amazon S3 等对象存储环境中，向全新前缀集中写入大量 SST 文件容易触发冷前缀（cold prefix）限流或超时；同时，管理多份历史备份也需要手动规划目录和清理过期文件。
 
@@ -62,7 +62,7 @@ repo 路径中的 `<backup-id-hex>` 为 16 位大写十六进制编码（按字�
 
 | 条件 | 说明 |
 | :-- | :-- |
-| 安装兼容版本的 BR | 使用支持 `--storage-layout=repo` 和 `br repo` 子命令的 BR 工具（v8.5.9、v9.0.0 或更高版本；正式发布前可通过 `tiup install br:nightly` 获取开发版本）。安装方法参见[部署和使用 BR](/br/br-use-overview.md#部署和使用-br)。 |
+| 安装兼容版本的 BR | 使用支持 `--storage-layout=repo` 和 `br repo` 子命令的 BR 工具（v8.5.9 或更高版本；正式发布前可通过 `tiup install br:nightly` 获取开发版本）。安装方法参见[部署和使用 BR](/br/br-use-overview.md#部署和使用-br)。 |
 | 准备支持的外部存储 | repo 布局目前支持 Amazon S3（及 S3 兼容存储）、Google Cloud Storage（GCS）和本地/共享文件系统（`local://` 或 `file://`）。详见[使用限制](#使用限制)和[外部存储服务的 URI 格式](/external-storage-uri.md)。 |
 | 安装 `jq`（可选） | 如需在命令行中过滤 `br repo snapshot get --view tables` 输出的 JSON 数据，建议提前安装 `jq`。 |
 
@@ -351,7 +351,7 @@ tiup br repo snapshot delete \
 ## 兼容信息
 
 - **TiKV 与 PD 兼容性**：repo 布局通过 BR 按 store 重写每个备份请求的存储前缀实现数据分片，不要求 TiKV 额外适配新的路径协议；备份 ID 依赖 PD TSO 分配。
-- **BR 版本兼容性**：`--storage-layout` 默认值保持为 `legacy`，现有备份与恢复脚本无需修改即可继续使用。对于已创建的 repo，请统一使用支持 repo 布局的 BR 版本（v8.5.9、v9.0.0 或更高版本）执行备份、恢复、校验和管理操作，避免使用旧版 BR 写入或操作 repo 路径。
+- **BR 版本兼容性**：`--storage-layout` 默认值保持为 `legacy`，现有备份与恢复脚本无需修改即可继续使用。对于已创建的 repo，请统一使用支持 repo 布局的 BR 版本（v8.5.9 或更高版本）执行备份、恢复、校验和管理操作，避免使用旧版 BR 写入或操作 repo 路径。
 - **其他 BR 特性兼容性**：repo 布局兼容 `--use-backupmeta-v2`、外部统计信息备份、断点备份以及 `br operator checksum-as --storage-layout=repo --backup-id "${BACKUP_ID}"` 校验命令。
 
 ## 探索更多
