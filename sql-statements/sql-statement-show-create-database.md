@@ -58,6 +58,8 @@ SHOW CREATE SCHEMA IF NOT EXISTS test;
 1 row in set (0.00 sec)
 ```
 
+启用[数据库级只读模式](/database-read-only.md)后，输出中会包含 `/* READ ONLY = 1 */`。这是一个普通的 SQL 注释。执行返回的 `CREATE DATABASE` 语句不会启用只读模式；请单独使用 [`ALTER DATABASE ... READ ONLY = 1`](/sql-statements/sql-statement-alter-database.md#read-only-setting)。
+
 ## MySQL 兼容性
 
 `SHOW CREATE DATABASE` 语句与 MySQL 完全兼容。如发现任何兼容性差异，请尝试 [TiDB 支持资源](/support.md)。
