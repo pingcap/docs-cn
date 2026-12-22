@@ -7,7 +7,7 @@ summary: 了解如何使用 TiDB 脱敏函数来替换整个值、保留选定�
 
 你可以在[脱敏策略](/masking-policy.md)中使用脱敏函数，也可以在 SQL 中直接调用它们。TiDB 从 v8.5.9 和 v9.0.0 开始支持这些函数。当参数类型对函数有效时，`NULL` 参数会产生 `NULL`。
 
-> **Note:**
+> **注意：**
 >
 > 在 SQL 语句中直接调用脱敏函数只会转换表达式结果；它不会创建或强制执行脱敏策略。
 
@@ -36,9 +36,9 @@ SELECT MASK_FULL('secret');
 
 `MASK_PARTIAL(value, preserve_left, preserve_right, mask_char)` 会保留字符串两端指定数量的字符，并用 `mask_char` 替换中间的字符。
 
-- `value` 必须是字符字符串或二进制字符串。对于字符字符串，该函数按字符计数；对于二进制字符串，按字节计数。
+- `value` 必须是字符串或二进制字符串。对于字符串，该函数按字符计数；对于二进制字符串，按字节计数。
 - `preserve_left` 和 `preserve_right` 必须是非负整数。如果保留的部分覆盖了整个输入，函数将返回原始值。请选择合适的数量，以确保也能对数据中的较短值进行脱敏。
-- `mask_char` 对于字符字符串必须恰好包含一个字符，对于二进制字符串必须恰好包含一个字节。
+- `mask_char` 对于字符串必须恰好包含一个字符，对于二进制字符串必须恰好包含一个字节。
 
 ```sql
 SELECT MASK_PARTIAL('13812345678', 3, 4, '*');
@@ -48,7 +48,7 @@ SELECT MASK_PARTIAL('13812345678', 3, 4, '*');
 
 ## `MASK_NULL()`
 
-`MASK_NULL(value)` 返回 SQL `NULL`。它接受[脱敏策略支持的任何列类型](/masking-policy.md#query-behavior-and-limitations)，包括普通整数类型。
+`MASK_NULL(value)` 返回 SQL `NULL`。它接受[脱敏策略支持的任何列类型](/masking-policy.md#查询行为和限制)，包括普通整数类型。
 
 ```sql
 SELECT MASK_NULL(12345);

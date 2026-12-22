@@ -7,7 +7,7 @@ summary: TiDB 数据库中 ALTER TABLE ... MASKING POLICY 用法概述。
 
 使用 `ALTER TABLE` 可以为表添加、修改、启用、禁用或删除[脱敏策略](/masking-policy.md)。这些操作从 TiDB v8.5.9 和 v9.0.0 开始支持。
 
-## 概要
+## 语法图
 
 ```ebnf+diagram
 AlterTableMaskingPolicyStmt ::= 'ALTER' 'TABLE' TableName MaskingPolicyAlterSpec
@@ -38,9 +38,9 @@ Operation ::= 'INSERT_INTO_SELECT' | 'UPDATE_SELECT' | 'DELETE_SELECT' | 'CTAS'
 | `DISABLE MASKING POLICY` | 停止结果脱敏和操作限制，同时保留策略定义。 | `ALTER MASKING POLICY` |
 | `DROP MASKING POLICY` | 删除策略定义，并停止结果脱敏和操作限制。 | `DROP MASKING POLICY` |
 
-`ADD MASKING POLICY` 与 `CREATE MASKING POLICY` 使用相同的[策略名称、目标列、表达式和默认规则](/sql-statements/sql-statement-create-masking-policy.md#options-and-behavior)。如需使用 `OR REPLACE` 或 `IF NOT EXISTS`，请使用 [CREATE MASKING POLICY](/sql-statements/sql-statement-create-masking-policy.md)。
+`ADD MASKING POLICY` 与 `CREATE MASKING POLICY` 使用相同的[策略名称、目标列、表达式和默认规则](/sql-statements/sql-statement-create-masking-policy.md#选项和行为)。如需使用 `OR REPLACE` 或 `IF NOT EXISTS`，请使用 [CREATE MASKING POLICY](/sql-statements/sql-statement-create-masking-policy.md)。
 
-有关每种限制的作用范围，请参阅[限制读取受保护列的操作](/masking-policy.md#restrict-operations-that-read-protected-columns)。
+有关每种限制的作用范围，请参阅[限制读取受保护列的操作](/masking-policy.md#限制读取受保护列的操作)。
 
 ## 示例
 
@@ -75,7 +75,7 @@ ALTER TABLE masking_alter_demo DROP MASKING POLICY mask_phone;
 
 ## MySQL 兼容性
 
-`ALTER TABLE` 的 masking policy 子句是 TiDB 对 MySQL 语法的扩展。
+`ALTER TABLE` 的脱敏策略子句是 TiDB 对 MySQL 语法的扩展。
 
 ## 另请参阅
 

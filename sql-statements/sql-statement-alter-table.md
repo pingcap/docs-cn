@@ -11,7 +11,7 @@ aliases: ['/docs-cn/dev/sql-statements/sql-statement-alter-table/','/docs-cn/dev
 - [`ADD`](/sql-statements/sql-statement-add-index.md)，[`DROP`](/sql-statements/sql-statement-drop-index.md)，或 [`RENAME`](/sql-statements/sql-statement-rename-index.md) 索引
 - [`ADD`](/sql-statements/sql-statement-add-column.md)，[`DROP`](/sql-statements/sql-statement-drop-column.md)，[`MODIFY`](/sql-statements/sql-statement-modify-column.md) 或 [`CHANGE`](/sql-statements/sql-statement-change-column.md) 列
 - [`COMPACT`](/sql-statements/sql-statement-alter-table-compact.md) 表数据
-- [ALTER TABLE ... MASKING POLICY](/sql-statements/sql-statement-alter-table-masking-policy.md)
+- [添加、修改、启用、禁用或删除脱敏策略](/sql-statements/sql-statement-alter-table-masking-policy.md)
 
 ## 语法图
 
@@ -180,7 +180,7 @@ TiDB 中的 `ALTER TABLE` 语法主要存在以下限制：
 - 不支持空间数据类型。
 - `ALTER TABLE t CACHE | NOCACHE` 不是 MySQL 标准语法，而是 TiDB 扩展功能，参见[缓存表](/cached-tables.md)。
 
-- [ALTER TABLE ... MASKING POLICY](/sql-statements/sql-statement-alter-table-masking-policy.md) 是 TiDB 对 MySQL 语法的扩展。
+- [`ALTER TABLE ... MASKING POLICY`](/sql-statements/sql-statement-alter-table-masking-policy.md) 是 TiDB 对 MySQL 语法的扩展。
 
 其它限制可参考：[TiDB 中 DDL 语句与 MySQL 的兼容性情况](/mysql-compatibility.md#ddl-的限制)。
 

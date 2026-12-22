@@ -7,7 +7,7 @@ summary: TiDB 数据库中 SHOW MASKING POLICIES 用法概述。
 
 `SHOW MASKING POLICIES` 语句列出某个表的已启用和已禁用的[脱敏策略](/masking-policy.md)。该语句从 TiDB v8.5.9 和 v9.0.0 开始支持。
 
-## 语法概要
+## 语法图
 
 ```ebnf+diagram
 ShowMaskingPoliciesStmt ::= 'SHOW' 'MASKING' 'POLICIES' 'FOR' TableName ( 'WHERE' Expression )?
@@ -47,7 +47,7 @@ CREATE MASKING POLICY mask_phone
 SHOW MASKING POLICIES FOR masking_show_demo;
 ```
 
-| Policy_name | Column_name | 表达式 | Status | Function_type | Restrict_on |
+| Policy_name | Column_name | Expression | Status | Function_type | Restrict_on |
 | --- | --- | --- | --- | --- | --- |
 | `mask_phone` | `phone` | ``MASK_FULL(`phone`)`` | `ENABLED` | `MASK_FULL` | `INSERT_INTO_SELECT` |
 
@@ -65,4 +65,4 @@ SHOW MASKING POLICIES FOR masking_show_demo WHERE column_name = 'phone';
 
 - [CREATE MASKING POLICY](/sql-statements/sql-statement-create-masking-policy.md)
 - [ALTER TABLE ... MASKING POLICY](/sql-statements/sql-statement-alter-table-masking-policy.md)
-- [SHOW CREATE TABLE](/sql-statements/sql-statement-show-create-table.md#masking-policy-annotations)
+- [SHOW CREATE TABLE](/sql-statements/sql-statement-show-create-table.md#脱敏策略注释)
