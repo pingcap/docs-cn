@@ -7,6 +7,10 @@ summary: 了解如何为 TiCDC Changefeed 启用低延迟模式，包括使用�
 
 从 v8.5.9 开始，[TiCDC 新架构](/ticdc/ticdc-architecture.md)支持低延迟模式，该模式为实验特性。低延迟模式能够降低复制延迟，不会影响数据复制的正确性。具体的延迟收益取决于实际环境和工作负载。
 
+> **警告：**
+>
+> 该功能目前为实验特性，不建议在生产环境中使用。该功能可能会在未事先通知的情况下发生变化或删除。如果发现 bug，请在 GitHub 上提 [issue](https://github.com/pingcap/ticdc/issues) 反馈。
+
 ## 使用限制
 
 使用低延迟模式时，需要满足以下限制：
