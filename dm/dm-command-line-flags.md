@@ -114,7 +114,7 @@ aliases: ['/docs-cn/tidb-data-migration/dev/command-line-flags/']
 - 默认值为 `"info"`
 - 可选参数
 
-### `--redact-info-log` <span class="version-mark">v8.5.9 和 v9.0.0 新增</span>
+### `--redact-info-log` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
 
 - 控制是否在 DM-worker 中启用日志脱敏。启用后，DM-worker 会将日志中的敏感信息替换为 `?`。
 - 默认值为 `true`
