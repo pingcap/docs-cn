@@ -3,9 +3,9 @@ title: 脱敏函数
 summary: 了解如何使用 TiDB 脱敏函数来替换整个值、保留选定的字符或日期组成部分，以及返回 NULL。
 ---
 
-# 脱敏函数
+# 脱敏函数 <span class="version-mark">从 v8.5.9 和 v9.0.0 开始引入</span>
 
-你可以在[脱敏策略](/masking-policy.md)中使用脱敏函数，也可以在 SQL 中直接调用它们。TiDB 从 v8.5.9 和 v9.0.0 开始支持这些函数。当参数类型对函数有效时，`NULL` 参数会产生 `NULL`。
+你可以在[脱敏策略](/masking-policy.md)中使用脱敏函数，也可以在 SQL 中直接调用它们。当参数类型对函数有效时，`NULL` 参数会产生 `NULL`。
 
 > **注意：**
 >

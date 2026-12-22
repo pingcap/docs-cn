@@ -3,9 +3,9 @@ title: ALTER TABLE ... MASKING POLICY
 summary: TiDB 数据库中 ALTER TABLE ... MASKING POLICY 用法概述。
 ---
 
-# ALTER TABLE ... MASKING POLICY
+# ALTER TABLE ... MASKING POLICY <span class="version-mark">从 v8.5.9 和 v9.0.0 开始引入</span>
 
-使用 `ALTER TABLE` 可以为表添加、修改、启用、禁用或删除[脱敏策略](/masking-policy.md)。这些操作从 TiDB v8.5.9 和 v9.0.0 开始支持。
+使用 `ALTER TABLE` 可以为表添加、修改、启用、禁用或删除[脱敏策略](/masking-policy.md)。
 
 ## 语法图
 

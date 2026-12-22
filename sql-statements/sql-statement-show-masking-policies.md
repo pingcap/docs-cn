@@ -3,9 +3,9 @@ title: SHOW MASKING POLICIES
 summary: TiDB 数据库中 SHOW MASKING POLICIES 用法概述。
 ---
 
-# SHOW MASKING POLICIES
+# SHOW MASKING POLICIES <span class="version-mark">从 v8.5.9 和 v9.0.0 开始引入</span>
 
-`SHOW MASKING POLICIES` 语句列出某个表的已启用和已禁用的[脱敏策略](/masking-policy.md)。该语句从 TiDB v8.5.9 和 v9.0.0 开始支持。
+`SHOW MASKING POLICIES` 语句列出某个表的已启用和已禁用的[脱敏策略](/masking-policy.md)。
 
 ## 语法图
 

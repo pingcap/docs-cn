@@ -3,9 +3,9 @@ title: CREATE MASKING POLICY
 summary: TiDB 数据库中 CREATE MASKING POLICY 用法概述。
 ---
 
-# CREATE MASKING POLICY
+# CREATE MASKING POLICY <span class="version-mark">从 v8.5.9 和 v9.0.0 开始引入</span>
 
-`CREATE MASKING POLICY` 语句用于定义列在查询结果中的显示方式。该策略还可以限制会读取该列的部分选定写操作。此语句从 TiDB v8.5.9 和 v9.0.0 开始支持。
+`CREATE MASKING POLICY` 语句用于定义列在查询结果中的显示方式。该策略还可以限制会读取该列的部分选定写操作。
 
 ## 语法图
 
