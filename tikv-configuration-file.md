@@ -2374,7 +2374,7 @@ Raft Engine 相关的配置项。
 ### `bottommost-level-force` <span class="version-mark">从 v7.5.7 和 v8.5.4 版本开始引入</span>
 
 + 控制是否强制对 RocksDB 最底层文件进行 compaction。
-+ 默认值：`true`
++ 默认值：`false`
 
 ### `mvcc-read-aware-enabled` <span class="version-mark">从 v8.5.6 版本开始引入</span>
 
