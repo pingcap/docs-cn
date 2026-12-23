@@ -47,9 +47,13 @@ CREATE MASKING POLICY mask_phone
 SHOW MASKING POLICIES FOR masking_show_demo;
 ```
 
-| Policy_name | Column_name | Expression | Status | Function_type | Restrict_on |
-| --- | --- | --- | --- | --- | --- |
-| `mask_phone` | `phone` | ``MASK_FULL(`phone`)`` | `ENABLED` | `MASK_FULL` | `INSERT_INTO_SELECT` |
+```text
++-------------+-------------+--------------------+---------+---------------+--------------------+
+| Policy_name | Column_name | Expression         | Status  | Function_type | Restrict_on        |
++-------------+-------------+--------------------+---------+---------------+--------------------+
+| mask_phone  | phone       | MASK_FULL(`phone`) | ENABLED | MASK_FULL     | INSERT_INTO_SELECT |
++-------------+-------------+--------------------+---------+---------------+--------------------+
+```
 
 以下查询仅返回 `phone` 列的策略。
 
