@@ -481,7 +481,9 @@ large-message-handle-option = "handle-key-only"
 }
 ```
 
-Kafka 消费者收到消息之后，首先检查 `onlyHandleKey` 字段。如果该字段存在且为 `true`，表示该消息只包含 Handle Key 的数据。此时，你需要查询上游 TiDB，通过 [`tidb_snapshot` 读取历史数据](/read-historical-data.md)来获取完整的数据。
+Kafka 消费者收到 Canal-JSON 消息之后，首先检查 `onlyHandleKey` 字段。如果该字段存在且为 `true`，表示该消息只包含完整数据的 Handle Key。此时，你需要查询上游 TiDB，通过 [`tidb_snapshot` 读取历史数据](/read-historical-data.md)来获取完整的数据。
+
+当 Kafka 消费者收到 Open Protocol 消息时，会检查消息 key 中的 `ohk` 字段。如果该字段为 `true`，则该消息只包含完整数据的 Handle Key。使用上述相同的方法获取完整数据。
 
 > **警告：**
 >
@@ -571,6 +573,7 @@ Kafka 消费者会收到一条含有大消息在外部存储服务中的地址�
 配置样例如下所示：
 
 ```toml
+[sink]
 protocol = "simple"
 
 [sink.kafka-config.large-message-handle]
