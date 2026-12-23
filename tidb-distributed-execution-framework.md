@@ -36,7 +36,7 @@ TiDB 采用计算存储分离架构，具有出色的扩展性和弹性的扩缩
 
 ## 使用限制
 
-分布式执行框架最多同时调度 16 个任务（包括 [`ADD INDEX`](/sql-statements/sql-statement-add-index.md) 和 [`IMPORT INTO`](/sql-statements/sql-statement-import-into.md)）。
+默认情况下，分布式执行框架在整个集群中最多同时调度 16 个任务（包括 [`ADD INDEX`](/sql-statements/sql-statement-add-index.md) 和 [`IMPORT INTO`](/sql-statements/sql-statement-import-into.md)）。
 
 ## 启用前提
 
@@ -73,6 +73,42 @@ TiDB 采用计算存储分离架构，具有出色的扩展性和弹性的扩缩
     * [`tidb_ddl_reorg_priority`](/system-variables.md#tidb_ddl_reorg_priority)
     * [`tidb_ddl_error_count_limit`](/system-variables.md#tidb_ddl_error_count_limit)
     * [`tidb_ddl_reorg_batch_size`](/system-variables.md#tidb_ddl_reorg_batch_size)：使用默认值即可，建议最大不超过 `1024`。
+
+### 在业务离线期间并发创建索引
+
+从 v9.0.0 开始，在采用 Classic 架构的 TiDB 集群中，使用 DXF 创建索引的并发任务数受 [`tidb_dxf_task_concurrency_limit`](/system-variables.md#tidb_dxf_task_concurrency_limit-从-v900-版本开始引入) 和 [`tidb_ddl_reorg_task_concurrency_limit`](/system-variables.md#tidb_ddl_reorg_task_concurrency_limit-从-v900-版本开始引入) 共同限制。
+
+> **警告：**
+>
+> 仅建议在停止所有业务流量后提高上限。请先确认没有其他 DDL 重组任务或 DXF 任务正在运行或排队。
+
+以下示例使用 16 个可供 DXF 调度的 TiDB 节点，每个节点有 64 个 CPU 核心。先从 `mysql.global_variables` 记录两个上限的原值。没有对应记录的变量按默认值 `0` 处理。
+
+在每个提交任务的专用连接中执行以下语句，重连后也需重新执行。确认每个连接上两个开关的值均为 `1` 后再继续。本例将 [`tidb_max_dist_task_nodes`](/system-variables.md#tidb_max_dist_task_nodes-从-v856-和-v900-版本开始引入) 设为 `1`，每个任务最多使用一个节点。
+
+```sql
+SELECT @@GLOBAL.tidb_ddl_enable_fast_reorg, @@GLOBAL.tidb_enable_dist_task;
+SET SESSION tidb_ddl_reorg_worker_cnt = 16;
+SET SESSION tidb_max_dist_task_nodes = 1;
+```
+
+先试建一个索引，回填时通过 `ADMIN SHOW DDL JOBS` 确认 `COMMENTS` 列同时包含 `ingest` 和 `DXF`。根据 CPU、内存和磁盘使用情况逐步提高两个上限，先调整 DXF，再调整 DDL。
+
+```sql
+SET GLOBAL tidb_dxf_task_concurrency_limit = 64;
+SET GLOBAL tidb_ddl_reorg_task_concurrency_limit = 64;
+```
+
+通过多个连接并发提交不同表的索引创建任务。示例目标为集群并发执行 64 个任务，平均每个节点 4 个，实际分布可能不均。
+
+批量建索引完成或资源紧张时，停止提交新任务并恢复原值。以下示例假设两个原值均为 `0`。
+
+```sql
+SET GLOBAL tidb_ddl_reorg_task_concurrency_limit = 0;
+SET GLOBAL tidb_dxf_task_concurrency_limit = 0;
+```
+
+待所有任务完成且原设置在整个集群生效后，再恢复业务流量。
 
 ## 任务调度
 

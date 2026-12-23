@@ -1643,6 +1643,22 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 * 当全局排序关闭时，同一时刻只有 1 个 TiDB 节点向 TiKV 写入，此时每个 TiKV 节点的最大写入带宽为 `100MiB`。
 * 当全局排序开启时，同一时刻所有 4 个 TiDB 节点都能向 TiKV 写入，此时每个 TiKV 节点的最大写入带宽为 `4 * 100MiB = 400MiB`。
 
+### `tidb_ddl_reorg_task_concurrency_limit` <span class="version-mark">从 v9.0.0 版本开始引入</span>
+
+- 作用域：GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：整数型
+- 默认值：`0`
+- 范围：`[0, 128]`
+- 该变量仅适用于采用 Classic 架构的 TiDB 集群，用于提高集群中并发执行的 DDL 重组任务数上限。本地和分布式索引创建任务都受此上限约束。单个索引创建任务的并发度可通过 [`tidb_ddl_reorg_worker_cnt`](#tidb_ddl_reorg_worker_cnt) 设置。
+- 默认上限取决于 DDL Owner 的可用 CPU 资源，范围为 1 到 10。TiDB 取设置值和默认上限中的较大值。设置为 `0` 可恢复默认上限。
+- 调低上限不会中断正在执行的任务，部分资源可能不会立即释放。
+
+> **警告：**
+>
+> 仅建议在停止所有业务流量后提高该上限。过多的本地索引创建任务可能耗尽 DDL Owner 的会话池，导致 DDL 任务停滞。
+
 ### `tidb_ddl_reorg_worker_cnt`
 
 - 作用域：SESSION | GLOBAL
@@ -1764,6 +1780,22 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 该变量用来设置 DML 语句的执行方式。
     - `"standard"` 表示使用标准的 DML 执行方式，TiDB 事务在提交前缓存在内存中。适用于处理高并发且可能存在冲突的事务场景，为默认推荐使用的执行方式。
     - `"bulk"` 表示使用 Pipelined DML 执行方式，适合于处理因大量数据写入导致 TiDB 内存使用过多的情况。更多信息，请参考 [Pipelined DML](/pipelined-dml.md)。
+
+### `tidb_dxf_task_concurrency_limit` <span class="version-mark">从 v9.0.0 版本开始引入</span>
+
+- 作用域：GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：整数型
+- 默认值：`0`
+- 范围：`[0, 1000]`
+- 该变量仅适用于采用 Classic 架构的 TiDB 集群，用于提高[分布式执行框架 (DXF)](/tidb-distributed-execution-framework.md) 在集群中并发调度的任务数上限。`ADD INDEX` 和 `IMPORT INTO` 等任务共享该上限。
+- DXF 取设置值和默认上限 16 中的较大值。设置为 `0` 可恢复默认上限。调低上限不会中断正在执行的任务。
+- 该变量不会启用 DXF，也不会改变 [`tidb_ddl_reorg_task_concurrency_limit`](#tidb_ddl_reorg_task_concurrency_limit-从-v900-版本开始引入) 控制的 DDL 重组任务数上限。
+
+> **警告：**
+>
+> 仅建议在停止所有业务流量后提高该上限。提高上限可能使排队中的其他任务（如数据导入任务）也开始执行，增加集群负载。
 
 ### `tidb_enable_1pc` <span class="version-mark">从 v5.0 版本开始引入</span>
 
