@@ -5,7 +5,7 @@ summary: TiDB 数据库中 SHOW MASKING POLICIES 用法概述。
 
 # SHOW MASKING POLICIES <span class="version-mark">从 v8.5.9 和 v9.0.0 开始引入</span>
 
-`SHOW MASKING POLICIES` 语句列出某个表的已启用和已禁用的[脱敏策略](/masking-policy.md)。
+`SHOW MASKING POLICIES` 语句列出指定表的所有[脱敏策略](/masking-policy.md)，包括已启用和已禁用的策略。
 
 ## 语法图
 
@@ -15,7 +15,7 @@ ShowMaskingPoliciesStmt ::= 'SHOW' 'MASKING' 'POLICIES' 'FOR' TableName ( 'WHERE
 TableName ::= ( DatabaseName '.' )? Identifier
 ```
 
-你可以使用可选的 `WHERE` 子句，根据输出列的值筛选结果行。如果该表中没有匹配的策略，语句会返回空结果。
+你可以使用 `WHERE` 子句按输出列的值筛选结果行。如果该表中没有匹配的策略，语句会返回空结果。
 
 ## 所需权限
 

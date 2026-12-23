@@ -27,7 +27,7 @@ Operation ::= 'INSERT_INTO_SELECT' | 'UPDATE_SELECT' | 'DELETE_SELECT' | 'CTAS'
 
 ## 操作和权限
 
-执行每种操作都需要拥有目标表的 `ALTER` 权限，以及相应的全局动态权限。`SUPER` 可以满足动态权限要求。每个脱敏策略操作都需要在单独的 `ALTER TABLE` 语句中执行。
+执行每种操作都需要拥有目标表的 `ALTER` 权限，以及相应的全局动态权限。`SUPER` 可以满足动态权限要求。请使用单独的 `ALTER TABLE` 语句执行每一项脱敏策略操作。
 
 | 操作 | 行为 | 动态权限 |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ ALTER TABLE masking_alter_demo
     MODIFY MASKING POLICY mask_phone SET RESTRICT ON (INSERT_INTO_SELECT);
 ```
 
-禁用该策略，重新启用它，然后查看其定义。
+先禁用脱敏策略，再重新启用，然后查看脱敏策略定义。
 
 ```sql
 ALTER TABLE masking_alter_demo DISABLE MASKING POLICY mask_phone;
@@ -67,7 +67,7 @@ ALTER TABLE masking_alter_demo ENABLE MASKING POLICY mask_phone;
 SHOW MASKING POLICIES FOR masking_alter_demo;
 ```
 
-要删除该策略，请使用 `ALTER TABLE ... DROP MASKING POLICY`。
+要删除该脱敏策略，请使用 `ALTER TABLE ... DROP MASKING POLICY`。
 
 ```sql
 ALTER TABLE masking_alter_demo DROP MASKING POLICY mask_phone;
