@@ -408,7 +408,12 @@ tiup br log metadata --storage='s3://backup-101/logbackup?access-key=${access-ke
 
 > **注意：**
 >
+<<<<<<< HEAD
 > 如果 `restore point` 指定 `--full-backup-storage` 为增量备份地址，那么需要保证该备份以及之前的任意增量备份的恢复，均将参数 `--allow-pitr-from-incremental` 设置为 `true`，使增量备份兼容后续的日志备份。
+=======
+> - 如果 `restore point` 指定 `--full-backup-storage` 为增量备份地址，那么要保证该备份以及之前的任意增量备份的恢复，需将参数 `--allow-pitr-from-incremental` 设置为 `true`，以使这些增量备份兼容后续的日志备份。使用 `--rename` 时，`--full-backup-storage` 不支持指定增量备份。
+> - 关于校验和 (checksum) 的配置，参见[校验和配置](/br/br-snapshot-manual.md#校验和)。
+>>>>>>> fe691651ee (br: document restore with --rename (#21936))
 
 执行 `tiup br restore point` 命令，你可以在新集群上进行 PITR，或者只恢复日志备份数据。
 
@@ -427,6 +432,7 @@ Flags:
   --pitr-batch-count uint32    specify the batch count to restore log. (default 8)
   --pitr-batch-size uint32     specify the batch size to retore log. (default 16777216)
   --pitr-concurrency uint32    specify the concurrency to restore log. (default 16)
+  --rename stringArray         rename an exact source schema or table during restore, in source:target form. Restores that write to the same target schema are treated as conflicting by the restore registry: run them serially and let each one finish before the next starts. A schema created for a rename is retained even if the restore ends up dropping every table in it
   --restored-ts string         the point of restore, used for log restore. support TSO or datetime, e.g. '400036290571534337' or '2018-05-11 01:42:23+0800'
   --start-ts string            the start timestamp which log restore from. support TSO or datetime, e.g. '400036290571534337' or '2018-05-11 01:42:23+0800'
 
@@ -552,6 +558,45 @@ tiup br restore point --pd="${PD_IP}:2379" \
 >     - 表 B (table id = 2) 在 `restored-ts` 前的某个时刻，表名不匹配 `--filter` 正则表达式，但在 `restored-ts` 时刻匹配，则 PITR 会恢复这张表。
 >     - 表 C (table id = 3) 在 `restored-ts` 前的某个时刻，表名匹配 `--filter` 正则表达式，但在 `restored-ts` 时刻**不**匹配，则 PITR **不会**恢复这张表。
 > - 你可以使用库表过滤功能在线恢复部分数据。在线恢复过程中，不要创建与恢复对象同名的库表，否则恢复任务会因冲突而失败。在该恢复过程中，由 PITR 创建的表都不可读写，直至恢复完成后，这些表才可正常读写。
+
+### 恢复到不同的库表名
+
+> **警告：**
+>
+> 该功能为实验特性，不建议在生产环境中使用。该功能可能会在未事先通知的情况下发生变化或删除。如果发现 bug，请在 GitHub 上提 [issue](https://github.com/pingcap/tidb/issues) 反馈。
+
+从 TiDB v8.5.9 和 v9.0.0 开始，PITR 支持在恢复时把备份数据中的库表映射到不同的目标库表名。重命名规则、用法以及视图、外键依赖和系统库的限制与[快照恢复的 `--rename`](/br/br-snapshot-manual.md#恢复到不同的库表名) 一致：
+
+- `源库名:目标库名`：把整个源库恢复到目标库。
+- `源库名.源表名:目标库名.目标表名`：把源库中的单张表恢复到目标库或同一库下的另一张表。
+- 一条命令中可以指定多个 `--rename`，且表级规则优先于库级规则。
+- 库表名匹配不区分大小写，重复的源、重复的目标以及多个源对象落到同一个目标都会在恢复开始前报错。
+
+使用 `--rename` 前，请确认以下限制：
+
+- 可以复用已有的目标库，但在首次恢复开始前，目标表必须不存在。即使已有目标表为空，也会因表冲突而恢复失败。
+- 由于 `--rename` 不支持同时恢复系统表，而系统表恢复默认开启，因此必须设置 `--with-sys-table=false`，跳过系统表恢复，且不能同时使用 `--no-schema`。
+- 如果 `--full-backup-storage` 指向增量备份，即使设置了 `--allow-pitr-from-incremental=true`，也不能使用 `--rename`。
+
+以下示例只恢复 `rename_source` 库，将其中的 `orders` 表恢复为 `archive.orders_backup`，其余表恢复到 `restored_schema` 库：
+
+```shell
+tiup br restore point \
+    --pd "${PD_IP}:2379" \
+    --storage 's3://backup-101/logbackup?access-key=${ACCESS-KEY}&secret-access-key=${SECRET-ACCESS-KEY}' \
+    --full-backup-storage 's3://backup-101/snapshot-202205120000?access-key=${ACCESS-KEY}&secret-access-key=${SECRET-ACCESS-KEY}' \
+    --restored-ts "${RESTORED_TS}" \
+    --with-sys-table=false \
+    --filter 'rename_source.*' \
+    --rename 'rename_source:restored_schema' \
+    --rename 'rename_source.orders:archive.orders_backup'
+```
+
+如果你的 PITR 流程包含多次恢复（例如先恢复到时间点 T1，之后只恢复 T1 到 T2 的日志），每次恢复都必须携带同一组 `--rename` 规则。BR 会把规则记录在恢复 checkpoint 和 PITR ID Map 中。如果后续恢复修改或省略了这些规则，BR 会在校验 checkpoint 或前次 PITR ID Map 时中断恢复，分别报错 `restore rename rules do not match the log restore checkpoint` 或 `restore rename rules do not match the previous PiTR ID map`。
+
+> **注意：**
+>
+> 即使通过 `--rename` 新建的库中的表都被映射到其他库，新建的库也会保留。
 
 ### 并发恢复操作
 
