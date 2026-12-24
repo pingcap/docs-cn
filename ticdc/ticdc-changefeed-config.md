@@ -36,6 +36,18 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 
 本章节详细介绍了同步任务的配置。
 
+### `performance-mode` <span class="version-mark">从 v8.5.9 版本开始引入</span> {#performance-mode}
+
+- 指定 Changefeed 的性能模式。该配置项仅在 TiCDC 新架构中支持。
+- 默认值：`"throughput"`
+- 可选值：`"throughput"` 和 `"low-latency"`。
+    - `"throughput"`：使用默认的复制模式。
+    - `"low-latency"`：启用低延迟模式（实验特性）。使用限制、预期收益和配置示例请参考 [TiCDC 低延迟模式](/ticdc/ticdc-low-latency.md)。
+
+> **警告：**
+>
+> 该功能目前为实验特性，不建议在生产环境中使用。该功能可能会在未事先通知的情况下发生变化或删除。如果发现 bug，请在 GitHub 上提 [issue](https://github.com/pingcap/ticdc/issues) 反馈。
+
 ### `memory-quota`
 
 - 指定该 Changefeed 在 Capture Server 中内存配额的上限。对于超额使用部分，会在运行中被 Go runtime 优先回收。
@@ -144,6 +156,13 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 
 - `ignore-update-new-value-expr = "gender = 'male'"` 表示过滤掉新值 `gender = 'male'` 的 `UPDATE` DML。
 
+##### `ignore-update-only-columns` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+
+- 该配置项是一个列名数组，仅适用于 Kafka 下游。
+- `ignore-update-only-columns = ["version", "updated_at"]` 表示当一条 `UPDATE` DML 仅变更 `version`、`updated_at` 中的一个或多个列时，过滤掉该事件。如果该事件还变更了列表之外的列，TiCDC 会将该事件发送到下游。
+- 如果发生值变更的列包含主键列或唯一键列，则无论该列是否在列表中，TiCDC 都不会过滤该事件。
+- 对于非 Kafka 下游，TiCDC 接受该配置，但不会根据该配置过滤事件。
+
 ### scheduler
 
 #### `enable-table-across-nodes`
@@ -158,6 +177,7 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 
   两种方式配置一种即可生效，当 `region-threshold` 和 `write-key-threshold` 同时配置时，TiCDC 将优先采用按流量分配的模式，即 `write-key-threshold`。
 
+- 对于 MySQL Changefeed，不能与非空的 [`sink.mysql-config.txn-order-tables`](#txn-order-tables-从-v859-版本开始引入) 同时使用。
 - 默认为 `false`。设置为 `true` 以打开该功能。
 - 默认值：`false`
 
@@ -222,8 +242,11 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 #### `encoder-concurrency`
 
 - 编码数据时所用编码器的线程数。
-- 该参数只有当下游为消息队列时，才会生效。
-- 默认值：`32`
+- 消息队列下游：新老架构均支持配置编码器线程数，默认值为 `32`。
+- 存储服务下游（[TiCDC 老架构](/ticdc/ticdc-classic-architecture.md)）：固定使用 `8` 个编码器线程，不受该参数控制。
+- 存储服务下游（[TiCDC 新架构](/ticdc/ticdc-architecture.md)）：从 v8.5.9 起，支持配置编码器线程数。v8.5.9 之前，固定使用 `8` 个编码器线程；从 v8.5.9 开始，线程数由该参数的配置值决定，默认值为 `32`。
+
+TiCDC 新架构支持该参数后，对于已有存储服务任务中该配置值缺失或为 `0` 的情况，仍使用 `8` 个编码器线程。
 
 #### `enable-kafka-sink-v2`
 
@@ -351,6 +374,24 @@ Info: {"upstream_id":7178706266519722477,"namespace":"default","id":"simple-repl
 - 是否输出行数据更改前的值。关闭后，UPDATE 事件不会输出 "before" 字段的数据。
 - 默认值：`true`
 
+##### `include-start-ts` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+
+- 控制 Debezium JSON DML 消息是否包含 `source.start_ts`（源事务的原始 PD TSO）。
+- 默认值：`false`
+- 需要使用 [TiCDC 新架构](/ticdc/ticdc-architecture.md)。该参数仅对 `protocol = "debezium"` 的 MQ sink 生效。在其他协议（包括 `debezium-avro`）中开启该选项会被拒绝。
+- 你也可以设置等价的 URI 参数 `debezium-include-start-ts`。显式指定的 URI 参数优先于该配置项，包括使用 `debezium-include-start-ts=false` 覆盖 `[sink.debezium] include-start-ts = true`。
+- 关于消息格式和消费者精度要求，请参考 [TiCDC Debezium Protocol](/ticdc/ticdc-debezium.md#包含事务开始-tso)。
+
+#### sink.simple
+
+##### `include-start-ts` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+
+- 控制 Simple JSON DML 消息是否包含顶层字段 `startTs`（源事务的原始 PD TSO）。
+- 默认值：`false`
+- 需要使用 [TiCDC 新架构](/ticdc/ticdc-architecture.md)。该参数仅对使用 `protocol = "simple"` 和 JSON 编码的 MQ sink 生效。在其他协议或 `encoding-format = "avro"` 下开启该选项会被拒绝。
+- 显式指定的 URI 参数 `simple-include-start-ts` 优先于该配置项，包括使用 `simple-include-start-ts=false` 覆盖 `[sink.simple] include-start-ts = true`。
+- 配置示例和整数精度要求详见 [TiCDC Simple Protocol](/ticdc/ticdc-simple-protocol.md#包含事务开始-tso)。
+
 ### consistent
 
 consistent 中的字段用于配置 Changefeed 的数据一致性。详细信息请参考[灾难场景的最终一致性复制](/ticdc/ticdc-sink-to-mysql.md#灾难场景的最终一致性复制)。
@@ -419,6 +460,17 @@ consistent 中的字段用于配置 Changefeed 的数据一致性。详细信息
 - 当单行数据的 Checksum 校验失败时，Changefeed 打印错误行数据相关日志的级别。
 - 默认值：`"warn"` 
 - 可选值：`"warn"`、`"error"`
+
+### sink.mysql-config
+
+以下参数仅在下游为 MySQL 兼容数据库时生效，TiCDC 新架构和老架构均支持。
+
+#### `txn-order-tables` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+
+- 指定需要按上游事务提交顺序同步的表，取值为字符串数组。匹配规则采用[表库过滤语法](/table-filter.md#表库过滤语法)，是否区分大小写由 [`case-sensitive`](#case-sensitive) 控制。
+- 默认值：`[]`，表示不开启该功能。
+- 对匹配的表，TiCDC 保留单表事务的完整性，不拆分单个事务，也不合并多个事务，并按上游事务的提交顺序依次提交到下游。未匹配的表保持原有同步行为。
+- 使用限制和配置示例参见[保持指定表的事务提交顺序](/ticdc/ticdc-sink-to-mysql.md#保持指定表的事务提交顺序)。
 
 ### sink.kafka-config
 
