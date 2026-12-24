@@ -2378,18 +2378,14 @@ Raft Engine 相关的配置项。
 + 最小值：`0`
 + 最大值：`100`
 
-<<<<<<< HEAD
-### `bottommost-level-force` <span class="version-mark">从 v7.5.7 和 v8.5.4 版本开始引入</span>
-=======
 ### `redundant-bytes-threshold` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
 
 + 当此阈值大于 `0` 且单个 Region 的预估可回收空间达到此阈值时，即使冗余 MVCC 数据行或 RocksDB tombstone 的数量和占比均未达到相应阈值，TiKV 也会将该 Region 列为自动 compaction 的候选。
-+ TiKV 对这类 Region 执行自动 compaction 时，即使 [`bottommost-level-force`](#bottommost-level-force-从-v757v854-和-v900-版本开始引入) 为 `false`，也会强制对 RocksDB 最底层文件进行 compaction。
++ TiKV 对这类 Region 执行自动 compaction 时，即使 [`bottommost-level-force`](#bottommost-level-force-从-v757-和-v854-版本开始引入) 为 `false`，也会强制对 RocksDB 最底层文件进行 compaction。
 + 设置为 `"0"` 时，TiKV 不再根据此阈值将 Region 列为候选，也不会因该阈值强制执行最底层 compaction。其他自动 compaction 条件仍然生效，预估可回收空间仍会影响候选 Region 的优先级。
 + 默认值：`"384MiB"`，为 `coprocessor.region-split-size` 默认值的 1.5 倍。修改 `coprocessor.region-split-size` 不会自动调整此阈值。
 
-### `bottommost-level-force` <span class="version-mark">从 v7.5.7、v8.5.4 和 v9.0.0 版本开始引入</span>
->>>>>>> 0092cf77e5 (tikv: document direct I/O for DDL ingest and the auto-compaction byte threshold (#22210))
+### `bottommost-level-force` <span class="version-mark">从 v7.5.7 和 v8.5.4 版本开始引入</span>
 
 + 控制是否强制对 RocksDB 最底层文件进行 compaction。即使此配置项为 `false`，如果 `redundant-bytes-threshold` 大于 `0` 且 Region 的预估可回收空间达到该阈值，TiKV 仍会在自动 compaction 时强制对最底层文件进行 compaction。
 + 默认值：`false`
