@@ -36,6 +36,7 @@ summary: 使用命令行配置 TiDB Lightning。
 | --ca *file* | TLS 连接的 CA 证书路径 | `security.ca-path` |
 | --cert *file* | TLS 连接的证书路径 | `security.cert-path` |
 | --key *file* | TLS 连接的私钥路径 | `security.key-path` |
+| `--redact-info-log=<bool>` | 是否在日志中隐藏敏感信息。从 v8.5.9 和 v9.0.0 开始，默认值为 `true`，并且显式指定的命令行值会覆盖配置文件。设置 `--redact-info-log=false` 可在日志中保留敏感信息。在 v8.5.9 和 v9.0.0 之前，默认值为 `false`。在早于 v8.5.9 和 v9.0.0 的版本中，`--redact-info-log=false` 不会覆盖配置文件中的 `redact-info-log = true`。 | `security.redact-info-log` |
 | --server-mode | 在服务器模式下启动 TiDB Lightning。在此模式下，TiDB Lightning 会等待你通过 HTTP API 提交导入任务，而不是立即开始导入。 | `lightning.server-mode` |
 
 如果同时对命令行参数和配置文件中的对应参数进行更改，命令行参数将优先生效。例如，在 `cfg.toml` 文件中，不管对日志等级做出什么修改，运行 `tiup tidb-lightning -L debug --config cfg.toml` 命令总是将日志级别设置为 “debug”。
