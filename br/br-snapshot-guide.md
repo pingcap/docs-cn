@@ -147,7 +147,7 @@ tiup br restore full \
 
 **恢复到不同的库表名（实验特性）**
 
-从 TiDB v8.5.9 和 v9.0.0 开始，你可以使用 `--rename` 在恢复时修改目标库表名。由于 `--rename` 不支持同时恢复系统表，而系统表恢复默认开启，因此必须同时设置 `--with-sys-table=false`，跳过系统表恢复。
+从 TiDB v8.5.9 开始，你可以使用 `--rename` 在恢复时修改目标库表名。由于 `--rename` 不支持同时恢复系统表，而系统表恢复默认开启，因此必须同时设置 `--with-sys-table=false`，跳过系统表恢复。
 
 ```shell
 tiup br restore full \
