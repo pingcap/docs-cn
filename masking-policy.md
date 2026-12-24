@@ -3,7 +3,7 @@ title: 脱敏策略
 summary: 了解如何在 TiDB 中使用列脱敏策略来控制敏感数据在查询结果中的显示方式、管理脱敏规则以及限制数据复制。
 ---
 
-# 脱敏策略 <span class="version-mark">从 v8.5.9 和 v9.0.0 开始引入</span>
+# 脱敏策略 <span class="version-mark">从 v8.5.9 开始引入</span>
 
 脱敏策略用于控制敏感列值在查询结果中的显示方式。配置了脱敏策略的列称为受保护列。你可以对指定的列值进行整体脱敏、只保留指定字符、返回 `NULL`，或对日期中的年、月、日进行脱敏。脱敏策略还可以根据当前用户或活跃角色来决定是否返回原始值。
 
@@ -189,7 +189,7 @@ SELECT phone FROM masking_demo.contacts;
 ```
 
 ```text
-ERROR 8278 (HY000): Access to masked column 'phone' is blocked by the masking policy RESTRICT ON setting. Contact the policy administrator to check the expression and current user or role.
+ERROR 8277 (HY000): Access to masked column 'phone' is blocked by the masking policy RESTRICT ON setting. Contact the policy administrator to check the expression and current user or role.
 ```
 
 对于受限操作，TiDB 会先根据当前用户或活跃角色判断脱敏策略中的条件是否成立。只有当 TiDB 能够确定策略表达式会直接返回受保护列的原始值时，才允许执行该操作。如果需要根据具体行的数据才能做出判断，或者 TiDB 无法确定策略表达式会直接返回原始值，则会拒绝该操作。

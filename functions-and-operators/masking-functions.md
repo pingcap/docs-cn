@@ -3,7 +3,7 @@ title: 脱敏函数
 summary: 了解如何使用 TiDB 脱敏函数来整体替换某个值、保留指定字符或日期中的年、月、日，或返回 NULL。
 ---
 
-# 脱敏函数 <span class="version-mark">从 v8.5.9 和 v9.0.0 开始引入</span>
+# 脱敏函数 <span class="version-mark">从 v8.5.9 开始引入</span>
 
 你可以在[脱敏策略](/masking-policy.md)中使用脱敏函数，也可以在 SQL 中直接调用它们。当参数类型符合函数要求时，传入 `NULL` 会返回 `NULL`。
 
