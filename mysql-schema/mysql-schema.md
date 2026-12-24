@@ -25,6 +25,10 @@ summary: 了解 TiDB 系统表。
 * `global_priv` 基于证书的认证信息
 * `role_edges` 角色之间的关系信息
 
+## 脱敏策略系统表
+
+* `tidb_masking_policy`：[脱敏策略](/masking-policy.md)的定义和列绑定，包括脱敏表达式、操作限制和策略状态
+
 ## 集群状态系统表
 
 * `tidb` 用于记录 TiDB 的一些全局信息
