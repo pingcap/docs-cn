@@ -2381,8 +2381,8 @@ Raft Engine 相关的配置项。
 
 ### `redundant-bytes-threshold` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
 
-+ 当单个 Region 的预估可回收空间达到此阈值时，即使冗余 MVCC 数据行或 RocksDB tombstone 的数量和占比均未达到相应阈值，TiKV 也会将该 Region 列为自动 compaction 的候选。
-+ 当此阈值大于 0 且 Region 的预估可回收空间达到此阈值时，即使 [`bottommost-level-force`](#bottommost-level-force-从-v757v854-和-v900-版本开始引入) 为 `false`，TiKV 在对该 Region 执行自动 compaction 时也会强制对 RocksDB 最底层文件进行 compaction。
++ 当此阈值大于 `0` 且单个 Region 的预估可回收空间达到此阈值时，即使冗余 MVCC 数据行或 RocksDB tombstone 的数量和占比均未达到相应阈值，TiKV 也会将该 Region 列为自动 compaction 的候选。
++ TiKV 对这类 Region 执行自动 compaction 时，即使 [`bottommost-level-force`](#bottommost-level-force-从-v757v854-和-v900-版本开始引入) 为 `false`，也会强制对 RocksDB 最底层文件进行 compaction。
 + 设置为 `"0"` 时，TiKV 不再根据此阈值将 Region 列为候选，也不会因该阈值强制执行最底层 compaction。其他自动 compaction 条件仍然生效，预估可回收空间仍会影响候选 Region 的优先级。
 + 默认值：`"384MiB"`，为 `coprocessor.region-split-size` 默认值的 1.5 倍。修改 `coprocessor.region-split-size` 不会自动调整此阈值。
 
