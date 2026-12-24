@@ -157,8 +157,8 @@ BACKUP ID           BACKUP TIME (EST.)             STATUS
     ```json
     {
       "cluster-id": 7717234378784252394,
-      "cluster-version": "9.0.0-beta.2",
-      "br-version": "BR\nRelease Version: v9.0.0-beta.2.pre-2818-g4e240b70eb\n...",
+      "cluster-version": "<cluster-version>",
+      "br-version": "BR\nRelease Version: <br-version>\n...",
       "version": 1,
       "start-version": 0,
       "end-version": 471022643179683847,
