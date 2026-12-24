@@ -339,7 +339,11 @@ TiDB Lightning 在处理 SQL 文件时，由于无法对单个文件进行快速
 
 ## Parquet
 
-TiDB Lightning 目前仅支持由 Amazon Aurora、Hive 或 Snowflake 导出快照生成的 Parquet 文件。要识别其在 S3 的文件组织形式，需要使用如下配置匹配到所有的数据文件：
+TiDB Lightning 支持由 Dumpling、Amazon Aurora、Apache Hive 和 Snowflake 生成的 Parquet 文件。要导入由 Dumpling 导出的 Parquet 文件，请使用 v8.5 系列中的 TiDB Lightning v8.5.9 或更高版本，或 v9.0.0 或更高版本。
+
+当你[使用 Dumpling 导出 Parquet 文件](/dumpling-overview.md#导出为-parquet-文件)时，Dumpling 还会将表结构导出为 SQL 文件。你可以使用 TiDB Lightning 将这些表结构文件与 Parquet 数据文件一起导入。
+
+对于由 Amazon Aurora 快照导出到 S3 的 Parquet 文件，请使用如下配置匹配到所有的数据文件：
 
 ```
 [[mydumper.files]]
