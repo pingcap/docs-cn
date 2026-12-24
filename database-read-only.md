@@ -76,7 +76,7 @@ ALTER DATABASE app READ ONLY = 0;
 | --- | --- |
 | 普通 `SELECT`、`SHOW` 和 `USE` | 允许。 |
 | `INSERT`、`REPLACE`、`UPDATE`、`DELETE`、`LOAD DATA` 和 `IMPORT INTO` | 如果目标数据库为只读，TiDB 会拒绝写入。 |
-| 修改只读数据库或其对象（包括表、视图、索引和序列）的 DDL | TiDB 会拒绝此类 DDL，但修改数据库的 `READ ONLY` 设置或压缩 TiFlash 副本的操作除外。 |
+| 修改只读数据库或其对象（包括表、视图、索引和序列）的 DDL | TiDB 会拒绝此类 DDL，但以下两种操作除外：修改数据库的 `READ ONLY` 设置，以及使用 [`ALTER TABLE ... COMPACT`](/sql-statements/sql-statement-alter-table-compact.md) 对 TiFlash 副本进行数据整理。 |
 | 索引维护 | 你不能对只读数据库中的索引执行 `ADMIN RECOVER INDEX` 或 `ADMIN CLEANUP INDEX`。 |
 | 加锁读 | 如果实际需要加锁的对象位于只读数据库中，TiDB 会拒绝该操作。 |
 | `NEXTVAL` 和 `SETVAL` | 你不能对只读数据库中的序列调用这两个函数。 |
@@ -85,7 +85,7 @@ ALTER DATABASE app READ ONLY = 0;
 
 对于跨数据库操作，TiDB 会检查写入目标和外键级联操作。如果你将表从一个数据库移到另一个数据库，TiDB 会检查源数据库和目标数据库。你可以从只读数据库读取数据，同时向可写数据库写入数据。
 
-要绕过只读限制，你或你当前激活的角色必须被显式授予 [`RESTRICTED_REPLICA_WRITER_ADMIN`](/privilege-management.md#dynamic-privileges) 权限。仅有 `SUPER` 权限无法绕过只读限制。你仍须具备执行相应操作所需的权限。执行预处理语句时，TiDB 会重新检查你当前的角色和绕过只读限制的权限。
+要绕过只读限制，你或你当前激活的角色必须被显式授予 [`RESTRICTED_REPLICA_WRITER_ADMIN`](/privilege-management.md#动态权限) 权限。仅有 `SUPER` 权限无法绕过只读限制。你仍须具备执行相应操作所需的权限。执行预处理语句时，TiDB 会重新检查你当前的角色和绕过只读限制的权限。
 
 ## 兼容性和限制
 
