@@ -2307,7 +2307,7 @@ Raft Engine 相关的配置项。
 
 ### `use-direct-io-for-ingest` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
 
-+ 控制 TiKV 是否在 DDL 数据导入时使用直接 I/O。启用后，TiKV 在写入 SST 文件和验证其校验和时会绕过操作系统的页缓存。其他导入和恢复操作不受此配置项影响。
++ 控制 TiKV 是否在 DDL 数据导入时使用直接 I/O。启用后，TiKV 在写入 SST 文件和校验文件完整性时会绕过操作系统的页缓存。其他导入和恢复操作不受此配置项影响。例如，在大表上执行快速加索引操作时，大量读写 SST 文件可能会占用操作系统的页缓存，导致经常访问的数据被移出缓存。后续查询可能需要重新从磁盘读取这些数据，从而增加查询延迟。启用此配置项有助于减少这种影响。
 + 启用前，请确保 TiKV 数据目录所在的文件系统支持直接 I/O（在 Linux 上为 `O_DIRECT`），否则 DDL 数据导入期间的 SST 文件写入会失败。
 + 修改此配置项后，需要重启 TiKV 才能生效。
 + 默认值：`false`
@@ -2382,13 +2382,13 @@ Raft Engine 相关的配置项。
 ### `redundant-bytes-threshold` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
 
 + 当单个 Region 的预估可回收空间达到此阈值时，即使冗余 MVCC 数据行或 RocksDB tombstone 的数量和占比均未达到相应阈值，TiKV 也会将该 Region 列为自动 compaction 的候选。
-+ 对于达到此阈值的 Region，即使 [`bottommost-level-force`](#bottommost-level-force-从-v757v854-和-v900-版本开始引入) 为 `false`，TiKV 也会强制对 RocksDB 最底层文件进行 compaction。
-+ 设置为 `"0"` 时，TiKV 不再按预估可回收空间筛选 Region，其他自动 compaction 条件仍然生效。
-+ 默认值：`"384MiB"`
++ 当此阈值大于 0 且 Region 的预估可回收空间达到此阈值时，即使 [`bottommost-level-force`](#bottommost-level-force-从-v757v854-和-v900-版本开始引入) 为 `false`，TiKV 在对该 Region 执行自动 compaction 时也会强制对 RocksDB 最底层文件进行 compaction。
++ 设置为 `"0"` 时，TiKV 不再根据此阈值将 Region 列为候选，也不会因该阈值强制执行最底层 compaction。其他自动 compaction 条件仍然生效，预估可回收空间仍会影响候选 Region 的优先级。
++ 默认值：`"384MiB"`，为 `coprocessor.region-split-size` 默认值的 1.5 倍。修改 `coprocessor.region-split-size` 不会自动调整此阈值。
 
 ### `bottommost-level-force` <span class="version-mark">从 v7.5.7、v8.5.4 和 v9.0.0 版本开始引入</span>
 
-+ 控制是否强制对 RocksDB 最底层文件进行 compaction。
++ 控制是否强制对 RocksDB 最底层文件进行 compaction。即使此配置项为 `false`，如果 `redundant-bytes-threshold` 大于 `0` 且 Region 的预估可回收空间达到该阈值，TiKV 仍会在自动 compaction 时强制对最底层文件进行 compaction。
 + 默认值：`true`
 
 ### `mvcc-read-aware-enabled` <span class="version-mark">从 v8.5.6 和 v9.0.0 版本开始引入</span>
