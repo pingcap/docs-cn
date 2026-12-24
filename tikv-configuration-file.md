@@ -2389,7 +2389,7 @@ Raft Engine 相关的配置项。
 ### `bottommost-level-force` <span class="version-mark">从 v7.5.7、v8.5.4 和 v9.0.0 版本开始引入</span>
 
 + 控制是否强制对 RocksDB 最底层文件进行 compaction。即使此配置项为 `false`，如果 `redundant-bytes-threshold` 大于 `0` 且 Region 的预估可回收空间达到该阈值，TiKV 仍会在自动 compaction 时强制对最底层文件进行 compaction。
-+ 默认值：`true`
++ 默认值：`false`
 
 ### `mvcc-read-aware-enabled` <span class="version-mark">从 v8.5.6 和 v9.0.0 版本开始引入</span>
 
