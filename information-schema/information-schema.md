@@ -37,6 +37,7 @@ Information Schema 提供了一种查看系统元数据的 ANSI 标准方法。�
 | `REFERENTIAL_CONSTRAINTS`                                                                                                  | 提供有关 `FOREIGN KEY` 约束的信息。                                                          |
 | `ROUTINES`                                                                                                                 | TiDB 未实现，返回零行。                                                           |
 | [`SCHEMATA`](/information-schema/information-schema-schemata.md)                                                           | 提供与 `SHOW DATABASES` 命令类似的信息。                                          |
+| [`SCHEMATA_EXTENSIONS`](/information-schema/information-schema-schemata-extensions.md) | 显示各数据库的只读设置。 |
 | `SCHEMA_PRIVILEGES`                                                                                                        | TiDB 未实现，返回零行。                                                           |
 | `SESSION_STATUS`                                                                                                           | TiDB 未实现，返回零行。                                                           |
 | [`SESSION_VARIABLES`](/information-schema/information-schema-session-variables.md)                                         | 提供与 `SHOW SESSION VARIABLES` 命令类似的功能。                                  |
