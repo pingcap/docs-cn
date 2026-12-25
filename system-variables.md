@@ -1515,6 +1515,8 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 
 > **注意：**
 >
+> * 为用户表添加索引时，如果要关闭索引加速功能并使用 `txn` 回填模式，请先将 `tidb_ddl_enable_fast_reorg` 和 [`tidb_enable_dist_task`](#tidb_enable_dist_task-从-v710-版本开始引入) 都设置为 `OFF`。如果仅将 `tidb_ddl_enable_fast_reorg` 设置为 `OFF`，而 `tidb_enable_dist_task` 仍为 `ON`（默认值），执行 `ALTER TABLE ... ADD INDEX` 或 `CREATE INDEX` 时会报错。
+>
 > * 要使用索引加速功能，你需要提供一个可写且具有足够空余空间的临时路径 [`temp-dir`](/tidb-configuration-file.md#temp-dir-从-v630-版本开始引入)。如果 `temp-dir` 无法使用，TiDB 会退回到非加速的索引创建方式。建议将 `temp-dir` 挂载在 SSD 磁盘上。
 >
 > * 在升级到 v6.5.0 及以上版本时，请确保 TiDB 的 [`temp-dir`](/tidb-configuration-file.md#temp-dir-从-v630-版本开始引入) 路径已正确挂载了 SSD 磁盘，并确保运行 TiDB 的操作系统用户对该目录有读写权限，否则在运行时可能产生不可预知的问题。该参数是 TiDB 的配置参数，设置后需要重启 TiDB 才能生效。因此，在升级前提前进行设置，可以避免再次重启。
@@ -5849,6 +5851,7 @@ Query OK, 0 rows affected, 1 warning (0.00 sec)
 - 范围：`[1, 2147483647]`
 - 单位：秒
 - 这个变量用来设置 `SPLIT REGION` 语句的执行超时时间，默认值是 300 秒，如果超时还未完成，就返回一个超时错误。
+- 对于 [`PRE_SPLIT_REGIONS AUTO`](/sql-statements/sql-statement-add-index.md#自动-region-预切分)，一个 DDL 任务中的所有 `AUTO` 索引默认共享 330 秒的时间预算。该预算由 DDL worker 内部会话中此变量的值（默认 300 秒）和为加载统计信息固定预留的 30 秒组成。在提交 `ADD INDEX` 或 `CREATE INDEX` 的会话中更改此变量不会影响该预算。加载统计信息、切分 Region 以及将其打散都会消耗该预算。
 
 ### `tidb_window_concurrency` <span class="version-mark">从 v4.0 版本开始引入</span>
 
