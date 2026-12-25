@@ -485,6 +485,8 @@ Kafka 消费者收到 Canal-JSON 消息之后，首先检查 `onlyHandleKey` 字
 
 当 Kafka 消费者收到 Open Protocol 消息时，会检查消息 key 中的 `ohk` 字段。如果该字段为 `true`，则该消息只包含完整数据的 Handle Key。使用上述相同的方法获取完整数据。
 
+对于 Canal-JSON 消息，使用 `_tidb.commitTs` 作为 `tidb_snapshot`。对于 Open Protocol 消息，使用消息 key 中的 `ts` 作为 `tidb_snapshot`。如果要读取插入后的数据或更新后的数据，请使用该事务的时间戳；如果要读取删除前的数据或更新前的数据，请使用该时间戳减 1（`commitTs - 1` 或 `ts - 1`）。
+
 > **警告：**
 >
 > 在 Kafka 消费者处理数据并查询 TiDB 时，可能发生数据已经被 GC 的情况。你需要[调整 TiDB 集群的 GC Lifetime 设置](/system-variables.md#tidb_gc_life_time-从-v50-版本开始引入)为一个较大的值，以避免该情况。
