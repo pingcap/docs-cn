@@ -61,7 +61,8 @@ SelectStmtLimit ::=
 | "FETCH" ("FIRST" | "NEXT") LimitOption? ("ROW" | "ROWS") "ONLY" )
 
 SelectLockOpt ::= 
-    ( 'FOR' 'UPDATE' ( 'OF' TableList )? 'NOWAIT'?
+    ( 'FOR' 'UPDATE' ( 'OF' TableList )? ( 'NOWAIT' | 'WAIT' NUM )?
+|   'FOR' 'SHARE' ( 'OF' TableList )? 'NOWAIT'?
 |   'LOCK' 'IN' 'SHARE' 'MODE' )
 
 TableList ::=
@@ -102,7 +103,8 @@ TableSample ::=
 |`LIMIT` | Limit 子句用于限制结果条数。Limit 接受一个或两个数字参数，如果只有一个参数，那么表示返回数据的最大行数；如果是两个参数，那么第一个参数表示返回数据的第一行的偏移量（第一行数据的偏移量是 0），第二个参数指定返回数据的最大条目数。另支持 `FETCH FIRST/NEXT n ROW/ROWS ONLY` 语法，与 `LIMIT n` 效果相同，其中 `n` 可省略，省略时与 `LIMIT 1` 效果相同。|
 |`Window window_definition`| 窗口函数的相关语法，用来进行一些分析型计算的操作，详情可见[窗口函数](/functions-and-operators/window-functions.md)|
 |`FOR UPDATE` | 对查询结果集所有行上锁（对于在查询条件内，但是不在结果集的行，将不会加锁，如事务启动后由其他事务写入的行），以监测其他事务对这些的并发修改。当 TiDB 使用[乐观事务模型](/optimistic-transaction.md)时，语句执行期间不会检测锁，因此，不会像 PostgreSQL 之类的数据库一样，在当前事务结束前阻止其他事务执行 `UPDATE`、`DELETE` 和 `SELECT FOR UPDATE`。在事务的提交阶段 `SELECT FOR UPDATE` 读到的行，也会进行两阶段提交，因此，它们也可以参与事务冲突检测。如发生写入冲突，那么包含 `SELECT FOR UPDATE` 语句的事务会提交失败。如果没有冲突，事务将成功提交，当提交结束时，这些被加锁的行，会产生一个新版本，可以让其他尚未提交的事务，在将来提交时发现写入冲突。当 TiDB 使用[悲观事务模型](/pessimistic-transaction.md)时，其行为与其他数据库基本相同，不一致之处参考[和 MySQL InnoDB 的差异](/pessimistic-transaction.md#和-mysql-innodb-的差异)。TiDB 支持 `FOR UPDATE NOWAIT` 语法，详情可见 [TiDB 中悲观事务模式的行为](/pessimistic-transaction.md#悲观事务模式的行为)。|
-|`LOCK IN SHARE MODE` | TiDB 出于兼容性解析这个语法，但是不做任何处理|
+|`FOR SHARE` | 在 TiDB Classic 上启用 [`tidb_enable_select_for_share`](/system-variables.md#tidb_enable_select_for_share) 后，悲观事务中的[共享锁读](/pessimistic-transaction.md#共享锁读)与 `FOR UPDATE` 锁定相同的行，但加的是共享锁。使用 `OF` 指定要加锁的表名或别名。指定 `NOWAIT` 后，遇到锁冲突时立即返回错误 `3572`。TiDB 不支持 `FOR SHARE SKIP LOCKED` 或 `FOR SHARE WAIT n`。|
+|`LOCK IN SHARE MODE` | 等同于不带 `OF` 和 `NOWAIT` 的 `FOR SHARE`。默认情况下，使用这两个子句都会报错。|
 |`TABLESAMPLE`| 从表中获取一些行的样本数据。|
 
 > **注意：**
