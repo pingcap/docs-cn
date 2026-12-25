@@ -5,7 +5,7 @@ summary: 了解如何使用 TiDB 脱敏函数来整体替换某个值、保留�
 
 # 脱敏函数 <span class="version-mark">从 v8.5.9 开始引入</span>
 
-你可以在[脱敏策略](/masking-policy.md)中使用脱敏函数，也可以在 SQL 中直接调用它们。当参数类型符合函数要求时，传入 `NULL` 会返回 `NULL`。
+你可以在[脱敏策略](/column-masking-policy.md)中使用脱敏函数，也可以在 SQL 中直接调用它们。当参数类型符合函数要求时，传入 `NULL` 会返回 `NULL`。
 
 > **注意：**
 >
@@ -48,7 +48,7 @@ SELECT MASK_PARTIAL('13812345678', 3, 4, '*');
 
 ## `MASK_NULL()`
 
-`MASK_NULL(value)` 返回 SQL `NULL`。它接受[脱敏策略支持的任何列类型](/masking-policy.md#查询行为和限制)，包括普通整数类型。
+`MASK_NULL(value)` 返回 SQL `NULL`。它接受[脱敏策略支持的任何列类型](/column-masking-policy.md#查询行为和限制)，包括普通整数类型。
 
 ```sql
 SELECT MASK_NULL(12345);
@@ -77,5 +77,5 @@ SELECT MASK_DATE(CAST('1990-05-15' AS DATE), 'Y-01-01');
 
 ## 另请参阅
 
-- [脱敏策略](/masking-policy.md)
+- [脱敏策略](/column-masking-policy.md)
 - [CREATE MASKING POLICY](/sql-statements/sql-statement-create-masking-policy.md)

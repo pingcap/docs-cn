@@ -43,7 +43,7 @@ Create Table: CREATE TABLE `t1` (
 
 ## 脱敏策略注释
 
-从 TiDB v8.5.9 开始，`SHOW CREATE TABLE` 会为每个带有[脱敏策略](/masking-policy.md)的列添加一条 SQL 注释。该注释会显示策略名称和状态，例如 ``/* MASKING POLICY `mask_phone` ENABLED */``。执行返回的 `CREATE TABLE` 语句可以重建该表，但不会重建表上的脱敏策略。
+从 TiDB v8.5.9 开始，`SHOW CREATE TABLE` 会为每个带有[脱敏策略](/column-masking-policy.md)的列添加一条 SQL 注释。该注释会显示策略名称和状态，例如 ``/* MASKING POLICY `mask_phone` ENABLED */``。执行返回的 `CREATE TABLE` 语句可以重建该表，但不会重建表上的脱敏策略。
 
 使用 [SHOW MASKING POLICIES](/sql-statements/sql-statement-show-masking-policies.md) 查看完整的策略定义，并使用 [CREATE MASKING POLICY](/sql-statements/sql-statement-create-masking-policy.md) 重新创建这些策略。
 

@@ -5,7 +5,7 @@ summary: TiDB 数据库中 SHOW MASKING POLICIES 用法概述。
 
 # SHOW MASKING POLICIES <span class="version-mark">从 v8.5.9 开始引入</span>
 
-`SHOW MASKING POLICIES` 语句列出指定表的所有[脱敏策略](/masking-policy.md)，包括已启用和已禁用的策略。
+`SHOW MASKING POLICIES` 语句列出指定表的所有[脱敏策略](/column-masking-policy.md)，包括已启用和已禁用的策略。
 
 ## 语法图
 
