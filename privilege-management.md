@@ -285,7 +285,7 @@ SHOW GRANTS FOR `rw_user`@`192.168.%`;
 * `ROLE_ADMIN`
 * `CONNECTION_ADMIN`
 * `PLACEMENT_ADMIN` 允许创建、删除和修改放置策略 (placement policy)。
-* `CREATE MASKING POLICY` 允许权限拥有者创建[脱敏策略](/masking-policy.md)。
+* `CREATE MASKING POLICY` 允许权限拥有者创建[脱敏策略](/column-masking-policy.md)。
 * `ALTER MASKING POLICY` 允许权限拥有者修改、启用和禁用脱敏策略。
 * `DROP MASKING POLICY` 允许权限拥有者删除脱敏策略。
 * `DASHBOARD_CLIENT` 允许登录 TiDB Dashboard。
