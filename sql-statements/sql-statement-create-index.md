@@ -155,7 +155,7 @@ Region 预切分会在索引回填开始前，将索引键范围切分为多个 
 
 <span class="version-mark">从 TiDB v8.5.9 和 v9.0.0 开始引入</span>
 
-关于使用 `PRE_SPLIT_REGIONS` 进行自定义 Region 预切分，请参见[自定义 Region 预切分](/sql-statements/sql-statement-add-index.md#自定义-region-预切分)。
+要了解如何使用 `PRE_SPLIT_REGIONS` 自定义 Region 预切分参数，请参见[自定义 Region 预切分](/sql-statements/sql-statement-add-index.md#自定义-region-预切分)。
 
 ## 自动 Region 预切分
 
@@ -178,7 +178,7 @@ ANALYZE TABLE t ALL COLUMNS;
 CREATE INDEX idx_a ON t (a) PRE_SPLIT_REGIONS AUTO;
 ```
 
-如果统计信息不符合要求或预切分失败，TiDB 可以跳过自动预切分而不影响索引创建。关于要求、限制、回填模式、失败处理和日志消息的更多信息，请参见[自动 Region 预切分](/sql-statements/sql-statement-add-index.md#自动-region-预切分)。
+如果统计信息不符合要求或预切分失败，TiDB 可以跳过自动预切分而不影响索引创建。有关自动预切分的要求、限制、回填模式、失败处理和日志信息，请参见[自动 Region 预切分](/sql-statements/sql-statement-add-index.md#自动-region-预切分)。
 
 ## 表达式索引
 

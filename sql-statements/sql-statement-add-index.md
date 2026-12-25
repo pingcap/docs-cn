@@ -193,7 +193,7 @@ ALTER TABLE t
     ADD INDEX idx_b (b);
 ```
 
-对于未指定 `PRE_SPLIT_REGIONS AUTO` 的索引，不会执行自动预切分。若要改用自定义切分参数，请使用[自定义 Region 预切分](#自定义-region-预切分)中介绍的任一形式。如果为同一个索引同时指定了自定义选项和 `AUTO`，无论顺序如何，自定义选项都会优先。
+对于未指定 `PRE_SPLIT_REGIONS AUTO` 的索引，不会执行自动预切分。若要改用自定义切分参数，请使用[自定义 Region 预切分](#自定义-region-预切分)中介绍的任一形式。如果为同一个索引同时指定了自定义选项和 `AUTO`，无论指定顺序如何，TiDB 都会优先使用自定义选项。
 
 #### 要求与限制
 
@@ -202,7 +202,7 @@ ALTER TABLE t
 - 该表是分区表，或者该索引是部分索引。
 - 索引首列为字符串列，且仅对该列的前缀建立索引，例如 `INDEX idx (a(10))`。
 - 根据统计信息，该表行数少于 1,000,000，或者其[统计信息健康度分数](/statistics.md#表的健康度信息)不可用或低于 80。你可以使用 [`SHOW STATS_HEALTHY`](/sql-statements/sql-statement-show-stats-healthy.md) 检查健康度分数。
-- 索引首列没有可用的 [Version 2 统计信息](/statistics.md#统计信息版本)。缺失、伪（pseudo）或过时的统计信息无法提供可靠的切分边界。在添加索引前，请确保收集统计信息时包含首列。如果 `ANALYZE TABLE` 沿用已持久化的列选择设置，或仅收集谓词列的统计信息，就可能跳过索引首列。如有需要，请使用 `ANALYZE TABLE t ALL COLUMNS` 为所有列收集统计信息。当 [`tidb_persist_analyze_options`](/system-variables.md#tidb_persist_analyze_options-从-v540-版本开始引入) 为 `ON` 时，这还会将 `ALL COLUMNS` 持久化，供后续分析使用。
+- 索引首列没有可用的 [Version 2 统计信息](/statistics.md#统计信息版本)。如果统计信息缺失、已过时或为伪统计信息（pseudo），TiDB 就无法推导出可靠的切分边界。在添加索引前，请确保收集统计信息时包含首列。如果 `ANALYZE TABLE` 沿用已持久化的列选择设置，或仅收集谓词列的统计信息，就可能跳过索引首列。如有需要，请使用 `ANALYZE TABLE t ALL COLUMNS` 为所有列收集统计信息。当 [`tidb_persist_analyze_options`](/system-variables.md#tidb_persist_analyze_options-从-v540-版本开始引入) 为 `ON` 时，这还会将 `ALL COLUMNS` 持久化，供后续分析使用。
 - 首列的数据分布无法提供可用的切分边界。
 
 自动预切分仅使用组合索引的首列。对于首列值相同的行，TiDB 不会根据后续列的值进一步切分。列式索引、向量索引和全文索引不在此选项的适用范围内。`AUTO` 不能用作 `CREATE TABLE` 的表选项。
@@ -213,11 +213,11 @@ TiDB 会将首列统计信息中的 NULL 值数量、各个 Top-N 值的出现�
 
 即使多个索引的首列相同，TiDB 也会分别对每个指定了 `AUTO` 的索引进行切分和打散。在快速重组模式下，垃圾回收移除临时索引数据后，空 Region 可能会一直保留到 PD 的 [`split-merge-interval`](/pd-configuration-file.md#split-merge-interval) 到期为止（默认 1 小时）。实际是否合并还取决于 PD 的常规 Region 合并条件。
 
-默认情况下，一个 DDL 任务中的所有 `AUTO` 索引共享 330 秒的时间预算，即 DDL worker 内部会话中 [`tidb_wait_split_region_timeout`](/system-variables.md#tidb_wait_split_region_timeout) 的值（默认 300 秒），再加上为加载统计信息固定预留的 30 秒。在提交 `ADD INDEX` 或 `CREATE INDEX` 的会话中修改该变量，不会影响此预算。统计信息加载、Region 切分和打散都会消耗这份共享预算，并且该预算会在处理第一个索引之前开始计时。同一任务中自定义预切分的耗时也计入该预算。
+默认情况下，一个 DDL 任务中的所有 `AUTO` 索引共享 330 秒的时间预算，即 DDL worker 内部会话中 [`tidb_wait_split_region_timeout`](/system-variables.md#tidb_wait_split_region_timeout) 的值（默认 300 秒），再加上为加载统计信息固定预留的 30 秒。在提交 `ADD INDEX` 或 `CREATE INDEX` 的会话中修改该变量，不会影响此预算。TiDB 在处理第一个索引前就开始计时，加载统计信息、切分和打散 Region 的耗时均计入该共享预算。同一任务中自定义预切分的耗时也计入该预算。
 
 即使自动预切分失败或统计信息不符合条件，也不会影响索引创建。如果无法加载或解码索引首列的完整数据分布，TiDB 会跳过预切分，不会使用部分统计信息。如果在制定切分计划、切分或打散 Region 时发生错误或超时，TiDB 会记录错误日志并继续创建索引。DDL 暂停和取消请求仍然生效。
 
-要查看结果，请检查 DDL owner 所在 TiDB server 的日志，搜索 `skip auto presplit index region`、`auto presplit index region failed, continue add-index` 或 `split table index region finished`。日志中会记录表名和索引名，并根据结果记录跳过原因、错误信息或切分与打散计数。这些决策和结果不会通过 `SHOW WARNINGS` 或 [`ADMIN SHOW DDL JOBS`](/sql-statements/sql-statement-admin-show-ddl.md) 输出。
+要查看结果，请在担任 DDL owner 的 TiDB 节点的日志中搜索 `skip auto presplit index region`、`auto presplit index region failed, continue add-index` 或 `split table index region finished`。日志中会记录表名和索引名，并根据结果记录跳过原因、错误信息或切分和打散操作各自的计数。这些决策和结果不会通过 `SHOW WARNINGS` 或 [`ADMIN SHOW DDL JOBS`](/sql-statements/sql-statement-admin-show-ddl.md) 输出。
 
 ## 部分索引 <span class="version-mark">从 v8.5.7 和 v9.0.0 开始引入</span>
 
