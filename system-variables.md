@@ -4037,6 +4037,23 @@ mysql> desc select count(distinct a) from test.t;
 - 默认值：`OFF`
 - 该变量控制优化器是否对包含子查询的所有查询应用 [`SEMI_JOIN_REWRITE()`](/optimizer-hints.md#semi_join_rewrite) Hint。
 
+### `tidb_opt_enable_skip_scan`
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：是
+- 类型：布尔型
+- 默认值：`OFF`
+- 支持版本：v9.0
+- 该变量控制优化器是否可以对符合条件的 TiKV 查询使用 Skip Scan。
+- `SET SESSION` 只修改当前会话的值。`SET GLOBAL` 设置新会话的初始值，已连接的会话（包括执行 `SET GLOBAL` 的会话）继续使用各自的会话值。
+- 可以通过 `SET_VAR(tidb_opt_enable_skip_scan=ON)` 或 `SET_VAR(tidb_opt_enable_skip_scan=OFF)` 仅对当前语句覆盖会话值。语句执行完成后，会话值恢复为原值。
+- 当前语句的变量生效值决定优化器是否考虑 Skip Scan，Hint 在此基础上控制扫描路径。
+    - 生效值为 `OFF` 时，当前语句禁用 Skip Scan，即使指定了 `SKIP_SCAN`。
+    - 生效值为 `ON` 时，优化器默认按代价选择扫描方式。`SKIP_SCAN(t, idx)` 优先选择指定索引上符合条件的 Skip Scan 路径。`NO_SKIP_SCAN()` 对整条语句禁用 Skip Scan，带参数的 `NO_SKIP_SCAN` 只对指定的表或索引禁用。
+    - 同时使用 `SKIP_SCAN` 和 `NO_SKIP_SCAN()` 时，以 `NO_SKIP_SCAN()` 为准，包括在子查询中指定 `SKIP_SCAN` 的情况。如果同一查询块内的 `SKIP_SCAN` 和带参数的 `NO_SKIP_SCAN` 冲突，TiDB 会返回警告并忽略该查询块内的这两类 Hint。更多用法见 [Optimizer Hints](/optimizer-hints.md#skip_scant1_name-idx_name)。
+- 具体使用说明见 [Skip Scan](/skip-scan.md)。
+
 ### `tidb_opt_fix_control` <span class="version-mark">从 v6.5.3 和 v7.1.0 版本开始引入</span>
 
 - 作用域：SESSION | GLOBAL
