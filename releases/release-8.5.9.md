@@ -15,11 +15,15 @@ TiDB 版本：8.5.9
 
 ### 性能
 
-* 支持为索引创建自动进行 Region 预切分（实验特性）[#69399](https://github.com/pingcap/tidb/issues/69399) @[expxiaoli](https://github.com/expxiaoli) **tw@qiancai** **fd@expxiaoli** <!--2401--> <!-- doc pr: https://github.com/pingcap/docs/pull/24591 -->
+* 支持在创建索引时自动预切分 Region（实验特性） [#69399](https://github.com/pingcap/tidb/issues/69399) @[expxiaoli](https://github.com/expxiaoli) **tw@qiancai** **fd@expxiaoli** <!--2401--> <!-- doc pr: https://github.com/pingcap/docs/pull/24591 -->
 
-    在 `CREATE INDEX` 或 `ALTER TABLE ... ADD INDEX` 中指定 `PRE_SPLIT_REGIONS AUTO`，即可让 TiDB 根据前导列统计信息推导 Region 切分边界。该功能默认关闭，可减少手动配置，并有助于在创建索引期间降低写热点，尤其是在存在并发 DML 写入时。
+    为大表添加索引时，你可以让 TiDB 根据索引前导列的统计信息自动确定 Region 切分边界。自动预切分既省去了手动指定切分边界的步骤，也有助于减少写入热点，尤其是在创建索引期间有并发 DML 操作时。
 
-    自动预切分要求表为非分区表，且根据统计信息至少有一百万行数据、统计信息健康度评分至少为 80，并且索引前导列上存在可用的 Version 2 统计信息。启用快速索引创建时，该功能会对并发 DML 使用的临时索引 Region 进行预切分；如果没有并发 DML，则预计不会提升回填性能。如果统计信息不满足条件，或者预切分失败或超时，索引创建仍会继续执行。
+    要启用 Region 自动预切分，请在 `CREATE INDEX` 或 `ALTER TABLE ... ADD INDEX` 中指定 `PRE_SPLIT_REGIONS AUTO`。如果表或其统计信息不满足前提条件，或者预切分失败或超时，TiDB 仍会继续创建索引。
+
+    启用快速索引创建时，TiDB 仅对用于记录并发 DML 变更的临时索引 Region 进行预切分。在此模式下，如果没有并发 DML 写入，预计预切分不会提升索引回填性能。
+
+    从 v8.5.9 开始，`AUTO` 是非保留关键字。使用 `auto` 作为角色名时，需要用反引号将其括起来，例如 ``CREATE ROLE `auto`;``。
 
     更多信息，参见[文档](/sql-statements/sql-statement-add-index.md#automatic-region-pre-splitting)。
 
@@ -31,11 +35,13 @@ TiDB 版本：8.5.9
 
 ### SQL
 
-* 支持用于迁移和校验的数据库级只读模式 [#62122](https://github.com/pingcap/tidb/issues/62122) @[expxiaoli](https://github.com/expxiaoli) **tw@qiancai** **fd@expxiaoli** <!--2259--> <!-- doc pr: https://github.com/pingcap/docs/pull/24769 -->
+* 支持数据库级只读模式 [#62122](https://github.com/pingcap/tidb/issues/62122) @[expxiaoli](https://github.com/expxiaoli) **tw@qiancai** **fd@expxiaoli** <!--2259--> <!-- doc pr: https://github.com/pingcap/docs/pull/24769 -->
 
-    TiDB 支持使用 `ALTER DATABASE ... READ ONLY = 1` 将单个数据库设置为只读。该模式会限制 SQL 写入和大多数 DDL 操作，同时保留普通查询可用，并且其他数据库仍可写。在迁移切换、回滚或数据校验期间，你可以暂停对特定分片或租户数据库的应用写入，而无需将整个集群设为只读。
+    你可以将单个数据库设为只读，同时让同一 TiDB 集群中的其他数据库保持可写。这样，在迁移切换、回滚或数据校验期间，你可以暂停应用对特定数据库的写入，而不影响对其他数据库的写入。
 
-    启用只读模式需要具备该数据库上的 `ALTER` 权限，并且会等待所有 TiDB 节点上已访问该数据库的现有事务结束。请在继续执行切换或校验前，等待该语句执行完成。你可以通过 `INFORMATION_SCHEMA.SCHEMATA_EXTENSIONS` 或 `SHOW CREATE DATABASE` 检查该设置，并使用 `ALTER DATABASE ... READ ONLY = 0` 恢复写访问。
+    要启用只读模式，请执行 `ALTER DATABASE ... READ ONLY = 1`。在此模式下，TiDB 会限制写入和大多数 DDL 操作，但允许普通查询。修改只读设置需要具备该数据库上的 `ALTER` 权限。
+
+    启用只读模式时，TiDB 会等待访问过该数据库中表的现有事务结束，包括其他 TiDB 节点上的读事务。在继续执行切换或校验前，请等待该语句执行完成。要恢复写入，请执行 `ALTER DATABASE ... READ ONLY = 0`。
 
     启用该功能前，所有 TiDB 节点都必须支持此特性。被显式授予 `RESTRICTED_REPLICA_WRITER_ADMIN` 的用户可以绕过这些限制。通过 TiDB Lightning 进行的物理导入，以及已经开始执行的物理 `IMPORT INTO` 操作，仍然可以修改数据，因此需要单独控制。
 
@@ -43,9 +49,13 @@ TiDB 版本：8.5.9
 
 ### 数据库运维
 
-* 支持将备份恢复到不同的数据库名或表名 [#51711](https://github.com/pingcap/tidb/issues/51711) @[LykxSassinator](https://github.com/LykxSassinator) **tw@qiancai** **fd@ginkgoch** <!--2007--> <!-- doc pr: https://github.com/pingcap/docs-cn/pull/21936 -->
+* 支持在使用 BR 恢复备份时指定新的数据库名或表名（实验特性） [#51711](https://github.com/pingcap/tidb/issues/51711) @[LykxSassinator](https://github.com/LykxSassinator) **tw@qiancai** **fd@ginkgoch** <!--2007--> <!-- doc pr: https://github.com/pingcap/docs-cn/pull/21936 -->
 
-    BR 现已支持将备份恢复到不同的数据库模式名或表名，因此可以将一份数据集副本以新名称恢复出来，而不会覆盖当前正在使用的表。现有表不会受到影响，恢复后的数据会直接写入重命名后的数据库模式或表中。
+    使用 BR 恢复数据库或表时，你可以指定不同的名称。例如，你可以在保留原表的同时恢复该表的历史副本，用于比较数据或恢复误删的记录，而不影响原表。
+
+    使用 `--rename` 选项指定数据库名或表名的映射关系，例如 `--rename 'source_db:target_db'` 或 `--rename 'source_db.orders:target_db.orders_backup'`。首次恢复前，请确保目标表不存在。此外，还需要指定 `--with-sys-table=false`，因为 `--rename` 不支持恢复系统表。
+
+    该功能支持快照恢复和按时间点恢复 (PITR)，包括仅恢复日志。该功能不支持增量快照恢复。
 
     更多信息，参见[文档](/br/br-snapshot-manual.md)。
 
@@ -55,9 +65,11 @@ TiDB 版本：8.5.9
 
     更多信息，参见[文档](https://docs.pingcap.com/zh/tidb/v8.5/br-snapshot-repository-layout)。
 
-* 支持以 TOML 格式查询 TiCDC changefeed 配置 [#4936](https://github.com/pingcap/ticdc/issues/4936) @[JesseZhuang](https://github.com/JesseZhuang) **tw@qiancai** **fd@ginkgoch** <!--2494--> <!-- doc pr: https://github.com/pingcap/docs/pull/24723 -->
+* 支持以 TOML 格式查询 TiCDC changefeed 的详细信息 [#4936](https://github.com/pingcap/ticdc/issues/4936) @[JesseZhuang](https://github.com/JesseZhuang) **tw@qiancai** **fd@ginkgoch** <!--2494--> <!-- doc pr: https://github.com/pingcap/docs/pull/24723 -->
 
-    TiCDC 现已支持通过 API 以 TOML 格式查询 changefeed 配置——在 `GET /api/v2/changefeeds/{id}` 请求中添加 `Accept: application/toml` 请求头即可；如果不添加，请求响应仍与之前一样为 JSON。TOML 输出使用与 `changefeed create --config` 相同的字段名，因此导出的配置可以直接用于在另一个集群中重新创建一个完全相同的 changefeed。
+    使用 [TiCDC 新架构](/ticdc/ticdc-architecture.md) 时，你可以通过 TiCDC Open API 以 TOML 格式查询 changefeed 的详细信息。这样，在创建新的 changefeed 时，你可以更方便地查看和复用现有 changefeed 的同步配置。
+
+    调用 `GET /api/v2/changefeeds/{changefeed_id}` 时，将 `Accept` 请求头设为 `application/toml`，即可获取 TOML 格式的响应。`[config]` 表及其子表包含 changefeed 的配置信息。TiCDC 默认返回 JSON 格式的响应。
 
     更多信息，参见[文档](/ticdc/ticdc-open-api-v2.md#return-toml)。
 
@@ -69,21 +81,25 @@ TiDB 版本：8.5.9
 
     更多信息，参见[文档](https://docs.pingcap.com/zh/tidb/v8.5/statement-summary-tables/#参数配置)。
 
-* 为 Top SQL 新增独立的逻辑读、逻辑写和 RocksDB block 读维度 [#19867](https://github.com/tikv/tikv/issues/19867) @[jiong-nba](https://github.com/jiong-nba) **tw@qiancai** **fd@huoyao1125** <!--2506--> <!-- doc pr: https://github.com/pingcap/docs/pull/23532, https://github.com/pingcap/docs/pull/23539 -->
+* 支持在 Top SQL 中分别分析逻辑读、逻辑写和 RocksDB 块读取 [#19867](https://github.com/tikv/tikv/issues/19867) @[jiong-nba](https://github.com/jiong-nba) **tw@qiancai** **fd@huoyao1125** <!--2506--> <!-- doc pr: https://github.com/pingcap/docs/pull/23532, https://github.com/pingcap/docs/pull/23539 -->
 
-    <!-- WIP placeholder: Provide a concise overview of what the feature is, the value it offers to users, and include a brief sentence on how to use it effectively. If there are any particularly important aspects of this feature, be sure to mention them as well. -->
+    在 TiDB Dashboard 中，你可以使用 Top SQL 找出 TiKV 节点上读取数据最多、写入数据最多或触发 RocksDB 块读取次数最多的 SQL 语句。此前，Top SQL 将逻辑读写量合并排名，可能让你难以区分读密集型语句和写密集型语句。
 
-    更多信息，参见[文档](/dashboard/top-sql.md#optional-enable-detailed-tikv-io-dimensions-从-v859-版本开始引入)。
+    启用详细 TiKV I/O 维度后，Top SQL 会分别按 **Logical Read**（字节）、**Logical Write**（字节）和 **Read IOPS** 对 SQL 语句进行排名。这三个维度会取代原先合并的 **Logical IO** 维度。**Read IOPS** 统计前台 TiKV 请求触发的 RocksDB 块读取次数，并不代表底层存储设备的实际 IOPS。
+
+    要使用这些维度，需要在所有 TiKV 节点上同时启用 TiKV 网络 I/O 采集和详细 TiKV I/O 维度。启用详细 I/O 维度会增加监控数据量和存储开销。
+
+    更多信息，参见[文档](/dashboard/top-sql.md#optional-enable-detailed-tikv-io-dimensions)。
 
 ### 安全
 
-* 支持服务端列级脱敏策略 [#65744](https://github.com/pingcap/tidb/issues/65744) @[tiancaiamao](https://github.com/tiancaiamao) **tw@qiancai** **fd@expxiaoli** <!--2423--> <!-- doc pr: https://github.com/pingcap/docs/pull/24770 -->
+* 支持列级数据脱敏策略 [#65744](https://github.com/pingcap/tidb/issues/65744) @[tiancaiamao](https://github.com/tiancaiamao) **tw@qiancai** **fd@expxiaoli** <!--2423--> <!-- doc pr: https://github.com/pingcap/docs/pull/24770 -->
 
-    从 v8.5.9 开始，TiDB 支持服务端列级脱敏策略。你可以定义策略，根据当前用户或激活角色返回原始列值或脱敏后的列值。这样一来，当多个应用或角色共享同一个数据库时，你可以集中控制电话号码、卡号等敏感信息在查询结果中的展示方式。
+    TiDB 现已支持列级脱敏策略，可根据当前用户或已激活的角色，控制敏感数据在查询结果中的显示方式。例如，你可以设置脱敏策略，让客服人员只能看到电话号码的后四位，而授权用户可以看到完整号码。
 
-    你可以使用 SQL 创建、修改、启用、禁用和查看脱敏策略。内置的 `MASK_FULL()`、`MASK_PARTIAL()`、`MASK_NULL()` 和 `MASK_DATE()` 函数分别支持全量脱敏、部分脱敏、替换为 `NULL` 以及日期组成部分脱敏。策略管理权限不会自动让用户免于脱敏；用户是否能看到原始值由策略表达式决定。
+    TiDB 将脱敏策略应用于查询结果，不修改已存储的数据。普通的过滤、连接、分组和排序仍然使用原始值。操作限制默认关闭。如需限制某些写操作使用受保护列值的方式，请使用 `RESTRICT ON`。
 
-    脱敏不会修改已存储的数据。普通的过滤、连接、分组和排序仍然使用原始值。操作限制默认关闭。如需阻止某些写操作读取受保护列，请配置 `RESTRICT ON`。
+    你可以使用 SQL 创建和管理脱敏策略。TiDB 还提供了四个内置脱敏函数 `MASK_FULL()`、`MASK_PARTIAL()`、`MASK_NULL()` 和 `MASK_DATE()`，分别用于对整个值脱敏、保留部分字符、返回 `NULL` 和对日期的组成部分进行脱敏。拥有策略管理权限并不意味着用户可以直接查看原始值，能否查看原始值仍由策略表达式决定。
 
     更多信息，参见[文档](/masking-policy.md)。
 
@@ -95,17 +111,25 @@ TiDB 版本：8.5.9
 
     更多信息，参见[文档](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-debezium/#包含事务开始-tso)。
 
-* 支持使用 Dumpling 将数据导出为 Parquet 文件 [#68069](https://github.com/pingcap/tidb/issues/68069) @[D3Hunter](https://github.com/D3Hunter) **tw@qiancai** **fd@alastori** <!--2504--> <!-- doc pr: https://github.com/pingcap/docs/pull/23933 -->
+* 支持使用 Dumpling 将数据导出为 Apache Parquet 文件 [#68069](https://github.com/pingcap/tidb/issues/68069) @[D3Hunter](https://github.com/D3Hunter) **tw@qiancai** **fd@alastori** <!--2504--> <!-- doc pr: https://github.com/pingcap/docs/pull/23933 -->
 
-    支持使用 Dumpling 直接以 Apache Parquet 格式导出表数据，避免为下游分析额外执行 CSV 到 Parquet 的转换步骤。
+    你可以使用 Dumpling 将表数据直接导出为 Apache Parquet 文件，用于下游分析，无需先导出为 CSV 文件再单独转换为 Parquet。
+
+    要以 Parquet 格式导出数据，请指定 `--filetype parquet`。Dumpling 会将表结构导出为 SQL 文件，并默认使用 Snappy 压缩 Parquet 文件。你可以使用 `--parquet-compress` 更改压缩算法或禁用压缩。
+
+    要导入这些文件，请使用 TiDB Lightning v8.5.9 或更高版本。更早版本无法正确识别默认生成的压缩 Parquet 文件名。
 
     更多信息，参见[文档](/dumpling-overview.md#export-to-parquet-files)。
 
-* 将 TiCDC Kafka batch size 与 Kafka 消息大小限制解耦 [#1405](https://github.com/pingcap/ticdc/issues/1405) @[3AceShowHand](https://github.com/3AceShowHand) **tw@qiancai** **fd@ginkgoch** <!--2484-->  <!-- doc pr: https://github.com/pingcap/docs-cn/pull/21832 -->
+* 支持向 Kafka 同步较大的行变更，而无需提高批量编码阈值 [#1405](https://github.com/pingcap/ticdc/issues/1405) @[3AceShowHand](https://github.com/3AceShowHand) **tw@qiancai** **fd@ginkgoch** <!--2484-->  <!-- doc pr: https://github.com/pingcap/docs-cn/pull/21832 -->
 
-    将 Kafka sink 的批量阈值与 Kafka 的消息大小限制解耦，因此提高 Kafka topic 或 broker 的限制后，可以放行较大的行事件，而无需修改 TiCDC changefeed 配置。
+    使用 [TiCDC 新架构](/ticdc/ticdc-architecture.md) 时，即使单条行变更编码后的消息超过 `max-message-bytes`，只要未超过 Kafka 的消息大小限制，TiCDC 仍可将其作为独立的 Kafka 消息发送。此前，消息超过 `max-message-bytes` 也会触发大消息处理，或在未配置大消息处理时导致同步失败。
 
-    更多信息，参见[文档](/ticdc/ticdc-sink-to-kafka.md#configure-sink-uri-for-kafka)。
+    这样，你可以同步较大的行变更，同时保持较小行变更的批次大小不变。使用 Open Protocol 时，TiCDC 会取 `max-message-bytes` 和 Kafka 消息大小限制中的较小值作为批量编码阈值。
+
+    请确保 changefeed 使用的 Kafka 账号能够读取 topic 和 broker 的消息大小配置。否则，TiCDC 会改用 `max-message-bytes` 作为本地消息大小限制。
+
+    更多信息，参见[文档](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
 
 * 为 TiCDC Kafka sink 引入 Debezium Avro 协议 [#5476](https://github.com/pingcap/ticdc/issues/5476) @[wk989898](https://github.com/wk989898) **tw@lilin90** **fd@ginkgoch** <!--2480-->
 
