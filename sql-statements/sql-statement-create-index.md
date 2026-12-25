@@ -153,13 +153,13 @@ Region 预切分会在索引回填开始前，将索引键范围切分为多个 
 
 ### 自定义 Region 预切分
 
-<span class="version-mark">TiDB Cloud Premium 从 CLOUD.202510.1 版本起支持，TiDB Cloud Essential 从 CLOUD.202603.1 版本起支持</span>
+<span class="version-mark">从 TiDB v8.5.9 和 v9.0.0 开始引入</span>
 
 关于使用 `PRE_SPLIT_REGIONS` 进行自定义 Region 预切分，请参见[自定义 Region 预切分](/sql-statements/sql-statement-add-index.md#自定义-region-预切分)。
 
 ## 自动 Region 预切分
 
-<span class="version-mark">TiDB Self-Managed 和 TiDB Cloud Dedicated 从 v8.5.9 和 v9.0.0 版本起支持，TiDB Cloud Essential 和 Premium 从 CLOUD.202609.1 版本起支持</span>
+<span class="version-mark">从 TiDB v8.5.9 和 v9.0.0 开始引入</span>
 
 使用 `ALTER TABLE ... ADD INDEX`、`ALTER TABLE ... ADD PRIMARY KEY` 或 [`CREATE INDEX`](/sql-statements/sql-statement-create-index.md) 添加索引时，你可以指定 `PRE_SPLIT_REGIONS [=] AUTO` 选项，让 TiDB 根据现有列统计信息推导 Region 切分边界。等号（`=`）是可选的。
 
