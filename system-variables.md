@@ -2335,6 +2335,16 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 这个变量用于控制 TiDB 对特殊集合算子 `NOT IN` 和 `!= ALL` 引导的子查询产生的 ANTI JOIN 是否采用 Null Aware Hash Join 的执行方式。
 - 从旧版本升级到 v7.0.0 及之后版本，该功能自动开启，即该变量的值修改为默认值 `ON`。
 
+### `tidb_enable_on_duplicate_expression_reuse`
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：是
+- 类型：布尔型
+- 默认值：`OFF`
+- 控制 TiDB 在生成 [`INSERT ... ON DUPLICATE KEY UPDATE` 语句的执行计划](/sql-statements/sql-statement-insert.md#复用重复的子表达式)时，是否复用多个赋值表达式中相同的子表达式。
+- 当多个列的更新条件相同且较复杂时，开启该变量可以减少 TiDB 重写表达式和解析列索引时的 CPU 和内存开销。TiDB 会跳过过于简单的表达式以及 `RAND()` 等非确定性函数。
+
 ### `tidb_enable_outer_join_reorder` <span class="version-mark">从 v6.1.0 版本开始引入</span>
 
 - 作用域：SESSION | GLOBAL
