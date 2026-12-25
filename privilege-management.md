@@ -292,13 +292,7 @@ SHOW GRANTS FOR `rw_user`@`192.168.%`;
 * `RESTRICTED_VARIABLES_ADMIN` 允许在 SEM 打开的情况下查看所有系统变量。
 * `RESTRICTED_USER_ADMIN` 不允许在 SEM 打开的情况下使用 `SUPER` 用户撤销访问权限。
 * `RESTRICTED_CONNECTION_ADMIN` 允许 KILL 属于 `RESTRICTED_USER_ADMIN` 用户的连接。该权限对 `KILL` 和 `KILL TIDB` 语句生效。
-<<<<<<< HEAD
-* `RESTRICTED_REPLICA_WRITER_ADMIN` 允许权限拥有者在 TiDB 集群开启了只读模式的情况下不受影响地执行写入或更新操作，详见 [`tidb_restricted_read_only` 配置项](/system-variables.md#tidb_restricted_read_only-从-v520-版本开始引入)。
-=======
 * `RESTRICTED_REPLICA_WRITER_ADMIN` 允许权限拥有者在启用集群级或[数据库级只读模式](/database-read-only.md)后执行写入或更新操作。要绕过数据库级只读限制，用户本人或其当前激活的角色必须被显式授予此权限。仅有 `SUPER` 权限无法绕过该限制。用户仍须具备执行相应操作所需的权限。有关集群级只读模式的更多信息，参见 [`tidb_restricted_read_only`](/system-variables.md#tidb_restricted_read_only-从-v520-版本开始引入)。
-* `TRAFFIC_CAPTURE_ADMIN` 允许执行、查看和取消流量捕获任务。详见 [TiProxy 流量回放](/tiproxy/tiproxy-traffic-replay.md)。
-* `TRAFFIC_REPLAY_ADMIN` 允许执行、查看和取消流量回放任务。详见 [TiProxy 流量回放](/tiproxy/tiproxy-traffic-replay.md)。
->>>>>>> d4921624f0 (docs: document database-level read-only mode (#22207))
 * `AUDIT_ADMIN` 允许在 [Security Enhanced Mode (SEM)](https://docs.pingcap.com/zh/tidb/stable/glossary/#security-enhanced-mode) 关闭的情况下管理数据库审计日志，包括修改审计日志相关的系统变量、手动轮转审计日志、创建或删除审计日志过滤器，以及创建、删除、启用或停用审计日志过滤规则。该权限仅在提供数据库审计日志功能的产品中可用，包括 TiDB Self-Managed 企业版、{{{ .dedicated }}}、{{{ .premium }}} 和 {{{ .essential }}}。[{{{ .essential }}} 的数据库审计日志功能](https://docs.pingcap.com/zh/tidbcloud/essential-database-audit-logging/?plan=essential)目前为 Private Preview 状态，需申请开通。{{{ .starter }}} 不支持数据库审计日志。
 * `RESTRICTED_AUDIT_ADMIN` 允许在 SEM 打开的情况下管理数据库审计日志，控制的操作范围和适用产品与 `AUDIT_ADMIN` 相同。
 
