@@ -132,6 +132,7 @@
     - 使用 BR 进行备份与恢复
       - [使用概述](/br/br-use-overview.md)
       - [快照备份与恢复](/br/br-snapshot-guide.md)
+      - [快照备份仓库布局](/br/br-snapshot-repository-layout.md)
       - [日志备份与 PITR](/br/br-pitr-guide.md)
       - [压缩日志备份](/br/br-compact-log-backup.md)
       - [实践示例](/br/backup-and-restore-use-cases.md)
