@@ -63,7 +63,7 @@ repo 路径中的 `<backup-id-hex>` 为 16 位大写十六进制编码（按字�
 | 条件 | 说明 |
 | :-- | :-- |
 | 安装兼容版本的 BR | 使用支持 `--storage-layout=repo` 和 `br repo` 子命令的 BR 工具（v8.5.9 或更高版本；正式发布前可通过 `tiup install br:nightly` 获取开发版本）。安装方法参见[部署和使用 BR](/br/br-use-overview.md#部署和使用-br)。 |
-| 准备支持的外部存储 | repo 布局目前支持 Amazon S3（及 S3 兼容存储）、Google Cloud Storage（GCS）和本地/共享文件系统（`local://` 或 `file://`）。详见[使用限制](#使用限制)和[外部存储服务的 URI 格式](/external-storage-uri.md)。 |
+| 支持的外部存储 | repo 布局目前支持 Amazon S3（及 S3 兼容存储）、Google Cloud Storage（GCS）和本地/共享文件系统（`local://` 或 `file://`）。详见[使用限制](#使用限制)和[外部存储服务的 URI 格式](/external-storage-uri.md)。 |
 | 安装 `jq`（可选） | 如需在命令行中过滤 `br repo snapshot get --view tables` 输出的 JSON 数据，建议提前安装 `jq`。 |
 
 ## 使用方法
