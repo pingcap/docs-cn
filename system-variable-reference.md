@@ -1232,6 +1232,13 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [读写延迟增加](/troubleshoot-cpu-issues.md)
 - [TiDB 2.1 RC1 Release Notes](/releases/release-2.1-rc.1.md)
 
+### tidb_ddl_reorg_task_concurrency_limit
+
+引用该变量的文档：
+
+- [TiDB 分布式执行框架 (DXF)](/tidb-distributed-execution-framework.md)
+- [系统变量](/system-variables.md#tidb_ddl_reorg_task_concurrency_limit-从-v900-版本开始引入)
+
 ### tidb_ddl_reorg_worker_cnt
 
 引用该变量的文档：
@@ -1321,6 +1328,13 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [TiDB 8.3.0 Release Notes](/releases/release-8.3.0.md)
 - [TiDB 8.1.0 Release Notes](/releases/release-8.1.0.md)
 - [TiDB 8.0.0 Release Notes](/releases/release-8.0.0.md)
+
+### tidb_dxf_task_concurrency_limit
+
+引用该变量的文档：
+
+- [TiDB 分布式执行框架 (DXF)](/tidb-distributed-execution-framework.md)
+- [系统变量](/system-variables.md#tidb_dxf_task_concurrency_limit-从-v900-版本开始引入)
 
 ### tidb_enable_1pc
 
@@ -2593,6 +2607,7 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 
 引用该变量的文档：
 
+- [TiDB 分布式执行框架 (DXF)](/tidb-distributed-execution-framework.md)
 - [系统变量](/system-variables.md#tidb_max_dist_task_nodes-从-v856-和-v900-版本开始引入)
 
 ### tidb_max_paging_size
