@@ -124,12 +124,12 @@ EXPLAIN SELECT * FROM t1 WHERE c1 = 3;
 
 ## Region 预切分
 
-Region 预切分会在索引回填开始前，将索引键范围切分为多个 Region。此功能有助于在向大表添加索引时，将索引写入分散到多个 Region，减少写入热点，尤其是在索引创建期间有并发 DML 写入的情况下。
+Region 预切分会在索引回填开始前，将索引键范围切分为多个 Region。在大表上创建索引时，预切分有助于将索引写入分散到多个 Region，减少写入热点，尤其是在创建索引期间有并发 DML 写入的情况下。
 
 Region 预切分是可选的。它不能保证写入均匀分布或加快索引创建速度，并且切分和打散 Region 会带来额外开销。TiDB 预切分哪些 Region 取决于索引回填模式：
 
-- 当 [`tidb_ddl_enable_fast_reorg`](/system-variables.md#tidb_ddl_enable_fast_reorg-从-v630-版本开始引入) 为 `ON` 时，TiDB 使用 `ingest` 或 `txn-merge` 回填模式。这些模式会在索引创建期间使用临时索引记录并发 DML 变更，然后将这些变更合并到普通索引中。在这些模式下，TiDB 会预切分临时索引的 Region，而不会额外预切分根据现有表数据构建索引时使用的普通索引 Region。
-- 当 `tidb_ddl_enable_fast_reorg` 为 `OFF` 时，TiDB 使用 `txn` 回填模式。在该模式下，TiDB 会预切分根据现有表数据构建索引时使用的普通索引 Region。
+- 当 [`tidb_ddl_enable_fast_reorg`](/system-variables.md#tidb_ddl_enable_fast_reorg-从-v630-版本开始引入) 为 `ON` 时，TiDB 使用 `ingest` 或 `txn-merge` 回填模式。这些模式会在索引创建期间使用临时索引记录并发 DML 变更，然后将这些变更合并到普通索引中。在这两种模式下，TiDB 会预切分临时索引的 Region。对于根据表中已有数据构建的普通索引，TiDB 不会额外预切分其 Region。
+- 当 `tidb_ddl_enable_fast_reorg` 为 `OFF` 时，TiDB 使用 `txn` 回填模式。在该模式下，TiDB 会预切分普通索引的 Region，这些 Region 用于根据表中已有数据构建索引。
 
 在 `ingest` 和 `txn-merge` 模式下，预切分临时索引 Region 有助于分散并发 DML 写入，并在将临时索引数据合并到普通索引时减少热点。如果索引创建期间没有并发 DML 写入，则预切分这些 Region 预计不会提升索引回填性能。
 
@@ -141,8 +141,8 @@ Region 预切分是可选的。它不能保证写入均匀分布或加快索引�
 
 使用 `ALTER TABLE ... ADD INDEX` 或 `CREATE INDEX` 添加索引时，你可以在索引回填开始前使用 `PRE_SPLIT_REGIONS` 选项指定切分参数。该选项支持以下形式，且等号（`=`）可选：
 
-- `PRE_SPLIT_REGIONS [=] N`：通过计算均匀间隔的切分点，将索引键范围切分为 `N` 个 Region。`N` 指定 Region 的数量。
-- `PRE_SPLIT_REGIONS [=] (BETWEEN (lower_value) AND (upper_value) REGIONS N)`：通过在索引下界值和上界值之间计算均匀间隔的切分点，将指定的索引键范围切分为 `N` 个 Region。
+- `PRE_SPLIT_REGIONS [=] N`：通过计算等间距的切分点，将索引键范围切分为 `N` 个 Region。`N` 指定 Region 的数量。
+- `PRE_SPLIT_REGIONS [=] (BETWEEN (lower_value) AND (upper_value) REGIONS N)`：通过在索引值的下界和上界之间计算等间距的切分点，将指定的索引键范围切分为 `N` 个 Region。
 - `PRE_SPLIT_REGIONS [=] (BY (value_list) [, (value_list)] ...)`：使用指定的索引值作为切分边界。
 
 例如，以下语句会为现有表 `t` 添加 `idx_a`，并将 `0` 到 `1000000` 之间的索引范围预切分为 4 个 Region：
@@ -152,7 +152,7 @@ ALTER TABLE t ADD INDEX idx_a (a)
     PRE_SPLIT_REGIONS = (BETWEEN (0) AND (1000000) REGIONS 4);
 ```
 
-对于自定义预切分，TiDB 根据指定的 Region 数量、范围或边界值计算切分点，而非基于列统计信息推导。有关按范围或特定值切分索引 Region 的更多信息，请参见 [Split Index Region](/sql-statements/sql-statement-split-region.md#split-index-region)。索引级别的 `PRE_SPLIT_REGIONS` 选项与 [`CREATE TABLE` 中表级别的 `PRE_SPLIT_REGIONS` 选项](/sql-statements/sql-statement-split-region.md#pre_split_regions)不同，后者会将表 Region 预切分为 `2^N` 个 Region。
+对于自定义预切分，TiDB 根据指定的 Region 数量、范围或边界值计算切分点，而非基于列统计信息推导。有关按范围或特定值切分索引 Region 的更多信息，请参见 [Split Index Region](/sql-statements/sql-statement-split-region.md#split-index-region)。索引级别的 `PRE_SPLIT_REGIONS` 选项与 [`CREATE TABLE` 中表级别的 `PRE_SPLIT_REGIONS` 选项](/sql-statements/sql-statement-split-region.md#pre_split_regions)不同，后者会将表预切分为 `2^N` 个 Region。
 
 ### 自动 Region 预切分
 
@@ -164,15 +164,15 @@ ALTER TABLE t ADD INDEX idx_a (a)
 
 由于自动预切分依赖现有列统计信息推导切分边界，因此在使用 `PRE_SPLIT_REGIONS AUTO` 前，请确保表满足以下要求：
 
-- 该表不是分区表，并且根据统计信息至少有 1,000,000 行。
+- 该表不是分区表，且统计信息显示该表至少有 1,000,000 行。
 - 该表的统计信息健康度分数至少为 80。你可以使用 [`SHOW STATS_HEALTHY`](/sql-statements/sql-statement-show-stats-healthy.md) 检查该分数。
 - 索引的首列具有可用的 [Version 2 统计信息](/statistics.md#统计信息版本)。
 
-如果索引首列没有可用的统计信息，请在添加索引前执行 [`ANALYZE TABLE`](/sql-statements/sql-statement-analyze-table.md) 语句并指定 `ALL COLUMNS`。有关列选择和持久化影响的更多信息，请参见[要求与限制](#要求与限制)。
+如果索引首列没有可用的统计信息，请在添加索引前执行 [`ANALYZE TABLE`](/sql-statements/sql-statement-analyze-table.md) 语句并指定 `ALL COLUMNS`。要了解如何选择收集统计信息的列，以及持久化该设置对后续分析的影响，请参见[要求与限制](#要求与限制)。
 
 ### 使用示例
 
-若要基于现有列统计信息自动预切分表 `t` 中索引 `idx_a` 的 Region，请执行以下语句：
+若要让 TiDB 根据现有列统计信息自动为表 `t` 的索引 `idx_a` 预切分 Region，请执行以下语句：
 
 ```sql
 -- 检查统计信息健康度分数。
@@ -185,7 +185,7 @@ ANALYZE TABLE t ALL COLUMNS;
 ALTER TABLE t ADD INDEX idx_a (a) PRE_SPLIT_REGIONS AUTO;
 ```
 
-`AUTO` 仅对指定它的索引操作生效。例如，在以下语句中，只有 `idx_a` 启用了自动预切分：
+`AUTO` 仅对指定了该选项的索引操作生效。例如，在以下语句中，只有 `idx_a` 启用了自动预切分：
 
 ```sql
 ALTER TABLE t
@@ -200,22 +200,22 @@ ALTER TABLE t
 如果满足以下任一条件，TiDB 会跳过对该索引的自动预切分：
 
 - 该表是分区表，或者该索引是部分索引。
-- 索引首列是带有索引前缀的字符串列，例如 `INDEX idx (a(10))`。
+- 索引首列为字符串列，且仅对该列的前缀建立索引，例如 `INDEX idx (a(10))`。
 - 根据统计信息，该表行数少于 1,000,000，或者其[统计信息健康度分数](/statistics.md#表的健康度信息)不可用或低于 80。你可以使用 [`SHOW STATS_HEALTHY`](/sql-statements/sql-statement-show-stats-healthy.md) 检查健康度分数。
-- 索引首列没有可用的 [Version 2 统计信息](/statistics.md#统计信息版本)。缺失、伪（pseudo）或过时的统计信息无法提供可靠的切分边界。在添加索引前，请确保收集统计信息时包含首列。如果 `ANALYZE TABLE` 复用了持久化的列配置，或者仅收集谓词列，则可能会省略该列。如有需要，请使用 `ANALYZE TABLE t ALL COLUMNS` 为所有列收集统计信息。当 [`tidb_persist_analyze_options`](/system-variables.md#tidb_persist_analyze_options-从-v540-版本开始引入) 为 `ON` 时，这还会将 `ALL COLUMNS` 持久化，供后续分析使用。
+- 索引首列没有可用的 [Version 2 统计信息](/statistics.md#统计信息版本)。缺失、伪（pseudo）或过时的统计信息无法提供可靠的切分边界。在添加索引前，请确保收集统计信息时包含首列。如果 `ANALYZE TABLE` 沿用已持久化的列选择设置，或仅收集谓词列的统计信息，就可能跳过索引首列。如有需要，请使用 `ANALYZE TABLE t ALL COLUMNS` 为所有列收集统计信息。当 [`tidb_persist_analyze_options`](/system-variables.md#tidb_persist_analyze_options-从-v540-版本开始引入) 为 `ON` 时，这还会将 `ALL COLUMNS` 持久化，供后续分析使用。
 - 首列的数据分布无法提供可用的切分边界。
 
-自动预切分仅使用组合索引的首列，不会根据后续列对首列值相同的行进一步切分。列式索引、向量索引和全文索引不在此选项的适用范围内。`AUTO` 不能用作 `CREATE TABLE` 的表选项。
+自动预切分仅使用组合索引的首列。对于首列值相同的行，TiDB 不会根据后续列的值进一步切分。列式索引、向量索引和全文索引不在此选项的适用范围内。`AUTO` 不能用作 `CREATE TABLE` 的表选项。
 
 #### 切分行为
 
-TiDB 会将首列统计信息中的空值计数、Top-N 值计数和直方图桶计数合并为有序分布，并按固定的 2% 累积间隔选择切分边界，因此每个索引最多生成 49 个基于分布推导出的边界。重复值最多只会产生一个切分边界，因此实际数量可能更少，Region 数量并不固定。
+TiDB 会将首列统计信息中的 NULL 值数量、各个 Top-N 值的出现次数和直方图中各桶的计数合并为一个有序分布。TiDB 在该分布中按累计占比每隔 2 个百分点选取切分边界，每个索引最多可从该分布中推导出 49 个切分边界。同一个值无论出现多少次，最多只会产生一个切分边界，因此实际的切分边界数量可能更少。自动预切分不保证生成固定数量的 Region。
 
-即使多个索引的首列相同，每个指定了 `AUTO` 的索引也都会分别进行切分和打散。在快速重组模式下，垃圾回收移除临时索引数据后，空 Region 可能会一直保留到 PD 的 [`split-merge-interval`](/pd-configuration-file.md#split-merge-interval) 到期为止（默认 1 小时）。实际是否合并还取决于 PD 的常规 Region 合并条件。
+即使多个索引的首列相同，TiDB 也会分别对每个指定了 `AUTO` 的索引进行切分和打散。在快速重组模式下，垃圾回收移除临时索引数据后，空 Region 可能会一直保留到 PD 的 [`split-merge-interval`](/pd-configuration-file.md#split-merge-interval) 到期为止（默认 1 小时）。实际是否合并还取决于 PD 的常规 Region 合并条件。
 
-默认情况下，一个 DDL 任务中的所有 `AUTO` 索引共享 330 秒的时间预算：即 DDL worker 内部会话中 [`tidb_wait_split_region_timeout`](/system-variables.md#tidb_wait_split_region_timeout) 的值（默认 300 秒），再加上固定 30 秒的统计信息加载时间。在提交 `ADD INDEX` 或 `CREATE INDEX` 的会话中修改该变量，不会影响此预算。统计信息加载、Region 切分和打散都会消耗这份共享预算，并且该预算会在处理第一个索引之前开始计时。同一任务中自定义预切分所花费的时间也会消耗这份预算。
+默认情况下，一个 DDL 任务中的所有 `AUTO` 索引共享 330 秒的时间预算，即 DDL worker 内部会话中 [`tidb_wait_split_region_timeout`](/system-variables.md#tidb_wait_split_region_timeout) 的值（默认 300 秒），再加上为加载统计信息固定预留的 30 秒。在提交 `ADD INDEX` 或 `CREATE INDEX` 的会话中修改该变量，不会影响此预算。统计信息加载、Region 切分和打散都会消耗这份共享预算，并且该预算会在处理第一个索引之前开始计时。同一任务中自定义预切分的耗时也计入该预算。
 
-即使自动预切分失败或统计信息不符合条件，也不会影响索引创建。如果 TiDB 无法加载或解码完整的首列分布，它会跳过预切分，而不是使用部分统计信息。如果规划、Region 切分或打散步骤失败或超时，TiDB 会记录错误日志并继续创建索引。DDL 暂停和取消请求仍然生效。
+即使自动预切分失败或统计信息不符合条件，也不会影响索引创建。如果无法加载或解码索引首列的完整数据分布，TiDB 会跳过预切分，不会使用部分统计信息。如果在制定切分计划、切分或打散 Region 时发生错误或超时，TiDB 会记录错误日志并继续创建索引。DDL 暂停和取消请求仍然生效。
 
 要查看结果，请检查 DDL owner 所在 TiDB server 的日志，搜索 `skip auto presplit index region`、`auto presplit index region failed, continue add-index` 或 `split table index region finished`。日志中会记录表名和索引名，并根据结果记录跳过原因、错误信息或切分与打散计数。这些决策和结果不会通过 `SHOW WARNINGS` 或 [`ADMIN SHOW DDL JOBS`](/sql-statements/sql-statement-admin-show-ddl.md) 输出。
 
