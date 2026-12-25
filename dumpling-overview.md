@@ -5,7 +5,7 @@ summary: 使用 Dumpling 从 TiDB 导出数据。
 
 # 使用 Dumpling 导出数据
 
-使用数据导出工具 [Dumpling](https://github.com/pingcap/tidb/tree/release-8.5/dumpling)，你可以把存储在 TiDB 或 MySQL 中的数据导出为 SQL 或 CSV 格式，用于逻辑全量备份。Dumpling 也支持将数据导出到 Amazon S3 中。
+使用数据导出工具 [Dumpling](https://github.com/pingcap/tidb/tree/release-8.5/dumpling)，你可以把存储在 TiDB 或 MySQL 中的数据导出为 SQL、CSV 或 Parquet 格式，用于逻辑全量备份。Dumpling 也支持将数据导出到 Amazon S3 中。
 
 要快速了解 Dumpling 的基本功能，建议先观看下面的培训视频（时长 28 分钟）。注意本视频只作为功能介绍、学习参考，具体操作步骤和最新功能，请以文档内容为准。
 
@@ -32,7 +32,7 @@ TiDB 还提供了其他工具，你可以根据需要选择使用：
 
 Dumpling 具有以下优势：
 
-- 支持导出多种数据形式，包括 SQL/CSV。
+- 支持导出多种数据形式，包括 SQL、CSV 和 Parquet。
 - 支持全新的 [table-filter](https://github.com/pingcap/tidb-tools/blob/master/pkg/table-filter/README.md)，筛选数据更加方便。
 - 支持导出到 Amazon S3 云盘。
 - 针对 TiDB 进行了更多优化：
@@ -121,13 +121,30 @@ tiup dumpling -u root -P 4000 -h 127.0.0.1 -o /tmp/test --filetype csv --sql 'se
 >
 > Dumpling 导出不区分*字符串*与*关键字*。如果导入的数据是 Boolean 类型的 `true` 和 `false`，导出时会被转换为 `1` 和 `0`。
 
+### 导出为 Parquet 文件
+
+从 v8.5.9 开始，你可以通过添加 `--filetype parquet` 参数将数据导出为 Parquet 文件。
+
+```shell
+tiup dumpling -u root -P 4000 -h 127.0.0.1 -o /tmp/test --filetype parquet -t 8 -F 256MiB
+```
+
+在上述命令中：
+
+- Dumpling 将表数据导出为 Parquet 文件，同时仍将表结构导出为 SQL 文件。要导入这些导出的文件，请使用 v8.5 系列中 v8.5.9 及以上版本的 [TiDB Lightning](/tidb-lightning/tidb-lightning-overview.md)。之前的 TiDB Lightning 版本无法正确识别默认的压缩 Parquet 文件名。
+- 你可以使用 `--parquet-compress` 选项指定 Parquet 文件的压缩算法。支持 `no-compression`、`snappy`、`gzip` 和 `zstd`。默认值为 `snappy`。启用压缩后，文件名中会包含压缩后缀。例如，使用 Snappy 压缩的文件名为 `test.t1.000000000.snappy.parquet`。
+- 你可以使用 `--parquet-page-size` 选项设置 Parquet 文件的目标数据页大小。默认值为 `1MiB`。
+- 你可以使用 `--parquet-row-group-size` 选项设置行组的刷新阈值。当行组中已缓存数据的内存占用统计值（字节数）达到或超过该阈值时，Dumpling 会将缓存的数据写入 Parquet 文件。默认值为 `120MiB`。
+- Parquet 文件不支持 `--compress` 选项。要压缩 Parquet 文件，请改用 `--parquet-compress` 选项。
+
 ### 压缩导出的数据文件
 
 你可以使用 `--compress <format>` 压缩导出的 CSV、SQL 数据与表结构文件。该参数支持 `gzip`、`snappy`、`zstd` 压缩算法。默认不压缩。
 
 - 该选项只能压缩单个数据与表结构文件，无法直接压缩整个文件夹生成单个压缩集合包。
 - 该选项可以节省磁盘空间，但也会导致导出速度变慢，并增加 CPU 消耗。对导出速度要求较高的场景需慎用。
-- TiDB Lightning v6.5.0 及以上版本支持直接使用 Dumpling 压缩文件作为数据源导入，无需额外配置。
+- TiDB Lightning v6.5.0 及以上版本支持直接使用通过该选项压缩的 CSV 和 SQL 文件作为数据源导入，无需额外配置。
+- 该选项不适用于 Parquet 文件。要压缩 Parquet 文件，请改用 [`--parquet-compress`](#dumpling-主要选项表) 选项。
 
 > **注意：**
 >
@@ -178,7 +195,7 @@ tiup dumpling -u root -P 4000 -h 127.0.0.1 -o /tmp/test --filetype csv --sql 'se
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
     ```
 
-+ `{schema}.{table}.{0001}.{sql|csv}`：数据源文件
++ `{schema}.{table}.{0001}.{sql|csv|parquet}`：数据源文件。对于压缩后的 Parquet 文件，文件名中还会包含压缩算法，例如 `test.t1.000000000.snappy.parquet`。
 
     {{< copyable "shell-regular" >}}
 
@@ -363,7 +380,7 @@ SET GLOBAL tidb_gc_life_time = '10m';
 | -m 或 --no-schemas | 不导出 schema，只导出数据 |
 | -s 或--statement-size | 控制 `INSERT` SQL 语句的大小，单位 bytes |
 | -F 或 --filesize | 将 table 数据划分出来的文件大小，需指明单位（如 `128B`, `64KiB`, `32MiB`, `1.5GiB`） |
-| --filetype| 导出文件类型（csv/sql） | "sql" |
+| --filetype| 导出文件类型（csv/sql/parquet） | "sql" |
 | -o 或 --output | 导出本地文件的绝对路径或[外部存储服务的 URI 格式](/external-storage-uri.md) | "./export-${time}" |
 | -S 或 --sql | 根据指定的 sql 导出数据，该选项不支持并发导出 |
 | --consistency | flush: dump 前用 FTWRL <br/> snapshot: 通过 TSO 来指定 dump 某个快照时间点的 TiDB 数据 <br/> lock: 对需要 dump 的所有表执行 `lock tables read` 命令 <br/> none: 不加锁 dump，无法保证一致性 <br/> auto: 对 MySQL 使用 --consistency flush；对 TiDB 使用 --consistency snapshot | "auto" |
@@ -386,7 +403,10 @@ SET GLOBAL tidb_gc_life_time = '10m';
 | --status-addr | Dumpling 的服务地址，包含了 Prometheus 拉取 metrics 信息及 pprof 调试的地址 | ":8281" |
 | --tidb-mem-quota-query | 单条 dumpling 命令导出 SQL 语句的内存限制，单位为 byte。对于 v4.0.10 或以上版本，若不设置该参数，默认使用 TiDB 中的 `mem-quota-query` 配置项值作为内存限制值。对于 v4.0.10 以下版本，该参数值默认为 32 GB | 34359738368 |
 | --params | 为需导出的数据库连接指定 session 变量，可接受的格式: "character_set_client=latin1,character_set_connection=latin1" |
-| -c 或 --compress | 压缩 Dumpling 导出的 CSV、SQL 数据与表结构文件为指定格式，支持 "gzip"、"snappy" 和 "zstd" 压缩算法 | "" |
+| -c 或 --compress | 压缩 Dumpling 导出的 CSV、SQL 数据与表结构文件为指定格式，支持 "gzip"、"snappy" 和 "zstd" 压缩算法。该选项不适用于 Parquet 文件。 | "" |
+| `--parquet-compress` | Parquet 文件的压缩算法。支持 `no-compression`、`snappy`、`gzip` 和 `zstd`。 | "snappy" |
+| `--parquet-page-size` | Parquet 文件的目标数据页大小。需指定单位，例如 `128B`、`64KiB`、`32MiB` 或 `1.5GiB`。 | `1MiB` |
+| `--parquet-row-group-size` | 行组的刷新阈值。当行组中已缓存数据的内存占用统计值（字节数）达到或超过阈值时，Dumpling 会将缓存的数据写入 Parquet 文件。需指定单位，例如 `128B`、`64KiB`、`32MiB` 或 `1.5GiB`。 | `120MiB` |
 
 ## 输出文件名模板
 
