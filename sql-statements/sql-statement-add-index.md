@@ -160,7 +160,7 @@ ALTER TABLE t ADD INDEX idx_a (a)
 
 使用 `ALTER TABLE ... ADD INDEX`、`ALTER TABLE ... ADD PRIMARY KEY` 或 [`CREATE INDEX`](/sql-statements/sql-statement-create-index.md) 添加索引时，你可以指定 `PRE_SPLIT_REGIONS [=] AUTO` 选项，让 TiDB 根据现有列统计信息推导 Region 切分边界。等号（`=`）可选。
 
-### 前提条件
+#### 前提条件
 
 由于自动预切分依赖现有列统计信息推导切分边界，因此在使用 `PRE_SPLIT_REGIONS AUTO` 前，请确保表满足以下要求：
 
@@ -170,7 +170,7 @@ ALTER TABLE t ADD INDEX idx_a (a)
 
 如果索引首列没有可用的统计信息，请在添加索引前执行 [`ANALYZE TABLE`](/sql-statements/sql-statement-analyze-table.md) 语句并指定 `ALL COLUMNS`。要了解如何选择收集统计信息的列，以及持久化该设置对后续分析的影响，请参见[要求与限制](#要求与限制)。
 
-### 使用示例
+#### 使用示例
 
 若要让 TiDB 根据现有列统计信息自动为表 `t` 的索引 `idx_a` 预切分 Region，请执行以下语句：
 
