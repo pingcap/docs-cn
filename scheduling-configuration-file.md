@@ -70,8 +70,12 @@ Scheduling 节点用于提供 PD 的 `scheduling` 微服务。本文档仅在 PD
 ### `redact-info-log`
 
 - 控制 Scheduling 节点日志脱敏的开关
-- 该配置项值设为 true 时将对 Scheduling 日志脱敏，遮蔽日志中的用户信息。
-- 默认值：false
+- 当该配置项设为 `true` 时，Scheduling 节点日志中的敏感值会被替换为 `?`。
+- 可选值：`false`、`true`、`"marker"`
+- 当该配置项设为 `"marker"` 时，Scheduling 节点日志中的敏感值会被 `‹` 和 `›` 包裹，但其原始值在日志中仍然可见。
+- 默认值：`true`。在 v8.5.9 和 v9.0.0 之前，默认值为 `false`。
+- 如果省略此配置项，则会启用日志脱敏，包括升级后也是如此。若要保持日志不脱敏，请将此配置项设为 `false`。
+- 此配置项不支持在线修改。修改后需要重启 Scheduling 节点。
 
 ## log
 
