@@ -35,11 +35,15 @@ PD 亲和性调度特性默认关闭。在设置表或分区的亲和性前，�
     pd-ctl config set schedule.affinity-schedule-limit 4
     ```
 
-2. （可选）根据需要设置 PD 配置项 [`schedule.max-affinity-merge-region-size`](/pd-configuration-file.md#max-affinity-merge-region-size-从-v855-和-v900-版本开始引入)（默认值为 `256`，单位为 MiB），用于控制属于同一亲和性分组中相邻的小 Region 自动合并的阈值。设置为 `0` 表示关闭亲和性分组中相邻的小 Region 的自动合并。
+2. （可选）根据需要设置 PD 配置项 [`schedule.max-affinity-merge-region-size`](/pd-configuration-file.md#max-affinity-merge-region-size-从-v855-和-v900-版本开始引入)，用于控制属于同一亲和性分组中相邻小 Region 自动合并的阈值以及自动分裂抑制阈值：
+
+    - 经典 TiDB 架构：默认值为 `256` MiB（按 `10,000` keys/MiB 换算），自动推导的分裂抑制阈值为 `(256 + 10) * 4 = 1064` MiB（`10,640,000` keys）。
+    - TiDB X（NextGen）架构：默认值为 `1024` MiB（按 `100,000` keys/MiB 换算），自动推导的分裂抑制阈值为 `(1024 + 10) * 4 = 4136` MiB（`413,600,000` keys）。
+    - 将 `schedule.max-affinity-merge-region-size` 设置为 `0` 表示关闭亲和性分组中相邻小 Region 的自动合并以及自动分裂抑制。
 
 ## 使用方法
 
-本节介绍如何配置表或分区的亲和性，以及如何查看亲和性调度状态。
+本节介绍如何配置表或分区的亲和性、配置亲和性均衡策略，以及如何查看亲和性调度状态。
 
 ### 配置表或分区的亲和性
 
@@ -80,11 +84,59 @@ ALTER TABLE t2 AFFINITY = 'table';
 ALTER TABLE t1 AFFINITY = '';
 ```
 
+### 配置亲和性均衡策略 <span class="version-mark">从 v9.0.0 开始引入</span>
+
+从 v9.0.0 开始，表或分区开启亲和性后，你可以通过 `ALTER TABLE` 语句中的 `AFFINITY_POLICY` 选项配置亲和性分组的均衡策略，控制 PD 是否在后台自动调整亲和性分组的目标 Store：
+
+- 表级语法（对该表全部亲和性分组生效，适用于已开启 `AFFINITY = 'table'` 或 `AFFINITY = 'partition'` 的表）：
+
+    ```sql
+    ALTER TABLE <table_name> AFFINITY_POLICY = '<auto|fixed>';
+    ```
+
+- 分区级语法（仅支持已开启 `AFFINITY = 'partition'` 的分区表；对未开启亲和性或非分区级亲和性的表执行会报错）：
+
+    ```sql
+    ALTER TABLE <table_name> PARTITION <partition_name> AFFINITY_POLICY = '<auto|fixed>';
+    ```
+
+语句中的等号（`=`）可省略，策略值不区分大小写，合法取值如下：
+
+| 策略取值 | 效果 |
+|---|---|
+| `'auto'`（默认） | 允许 PD 在后台按表级均衡策略自动调整亲和性分组的目标 Store，以平衡各节点间的分布。 |
+| `'fixed'` | 固定亲和性分组当前的目标 Store，不参与 PD 后台亲和性分组重均衡（节点故障、下线等不可用场景除外）。 |
+
+> **注意：**
+>
+> - `AFFINITY_POLICY` 必须作为 `ALTER TABLE` 的唯一操作执行，不能与其他 `ALTER TABLE` 变更合并在同一条语句中（支持在语句中前置 `ALGORITHM = ...`）。
+> - 对分区表执行表级 `ALTER TABLE <table_name> AFFINITY_POLICY = '<auto|fixed>'` 时，TiDB 会分批向 PD 提交策略更新。若中途因 PD 异常导致语句报错，可能出现部分批次成功的状态：已提交的分区保留新策略，其余分区仍保留原策略。此时可执行 [`SHOW AFFINITY`](/sql-statements/sql-statement-show-affinity.md) 检查各分区的 `Balance_policy`，待故障排除后重新执行同一条幂等的 `ALTER TABLE ... AFFINITY_POLICY` 语句，使全部分区收敛至目标策略。
+
+**示例**：
+
+将非分区表 `t1` 的亲和性均衡策略设置为 `'fixed'`：
+
+```sql
+ALTER TABLE t1 AFFINITY_POLICY = 'fixed';
+```
+
+将分区表 `tp1` 的分区 `p0` 的亲和性均衡策略设置为 `'fixed'`：
+
+```sql
+ALTER TABLE tp1 PARTITION p0 AFFINITY_POLICY = 'fixed';
+```
+
+将分区表 `tp1` 全部亲和性分组的均衡策略恢复为 `'auto'`：
+
+```sql
+ALTER TABLE tp1 AFFINITY_POLICY = 'auto';
+```
+
 ### 查看亲和性
 
 可以通过以下方式查看表或分区的亲和性信息：
 
-- 执行 [`SHOW AFFINITY`](/sql-statements/sql-statement-show-affinity.md) 语句，在 `Status` 列查看已开启亲和性的表或分区及其调度状态。`Status` 列的值含义如下：
+- 执行 [`SHOW AFFINITY`](/sql-statements/sql-statement-show-affinity.md) 语句，查看已开启亲和性的表或分区的调度状态（`Status` 列）以及亲和性均衡策略（`Balance_policy` 列，从 v9.0.0 开始引入，取值为 `auto`、`fixed`，或在对应 PD 亲和性分组不存在或不可用时为 `NULL`；在 v9.0.0 之前的版本如 v8.5.5 中，该语句仅返回前 8 列，不包含 `Balance_policy` 列）。其中，`Status` 列的值含义如下：
 
     - `Pending`：PD 尚未对该表或分区进行亲和性调度，比如未确定 Leader 或 Voter 时。
     - `Preparing`：PD 正在调度 Region 以满足亲和性要求。
@@ -95,15 +147,31 @@ ALTER TABLE t1 AFFINITY = '';
 
 ## 注意事项
 
-- **Region 的自动分裂**：当 Region 属于某个亲和性分组且亲和性生效时，Region 默认不会自动分裂，以避免产生过多 Region 影响亲和性效果。只有当 Region 大小超过 [`schedule.max-affinity-merge-region-size`](/pd-configuration-file.md#max-affinity-merge-region-size-从-v855-和-v900-版本开始引入) 值的四倍时，才会触发自动分裂。需要注意的是，非 TiKV 或 PD 自动触发的 Region 分裂（例如手动执行的 [`SPLIT TABLE`](/sql-statements/sql-statement-split-region.md)）不受此限制。
+- **Region 的自动分裂与分裂抑制**：当 Region 属于某个亲和性分组且亲和性生效时，PD 会根据 [`schedule.max-affinity-merge-region-size`](/pd-configuration-file.md#max-affinity-merge-region-size-从-v855-和-v900-版本开始引入) 自动推导 Region 的分裂抑制阈值（计算公式为 `(max-affinity-merge-region-size + 10) * 4` MiB），默认抑制自动分裂以避免产生过多 Region 影响亲和性效果：
+
+    - 经典 TiDB 架构：`schedule.max-affinity-merge-region-size` 默认为 `256` MiB（按 `10,000` keys/MiB 换算），自动推导的分裂抑制阈值为 `(256 + 10) * 4 = 1064` MiB（`10,640,000` keys）。
+    - TiDB X（NextGen）架构：`schedule.max-affinity-merge-region-size` 默认为 `1024` MiB（按 `100,000` keys/MiB 换算），自动推导的分裂抑制阈值为 `(1024 + 10) * 4 = 4136` MiB（`413,600,000` keys）。
+    - 只有当 Region 大小或 Key 数量超过上述阈值时，才会触发自动分裂。将 `schedule.max-affinity-merge-region-size` 设置为 `0` 会同时关闭亲和性 Region 自动合并与自动分裂抑制。需要注意的是，非 TiKV 或 PD 自动触发的 Region 分裂（例如手动执行的 [`SPLIT TABLE`](/sql-statements/sql-statement-split-region.md)）不受此限制。
 
 - **降级与过期机制**：如果亲和性分组中目标 Leader 或 Voter 所在的 TiKV 节点处于不可用状态（例如节点宕机或磁盘空间不足）、Leader 被驱逐，或与现有放置规则发生冲突时，PD 会将该亲和性分组标记为降级状态。在降级期间，对应表或分区的亲和性调度将暂停。
 
     - 若相关节点在 10 分钟内恢复正常，PD 会继续按照原有亲和性设置进行调度。
     - 若超过 10 分钟仍未恢复，该亲和性分组将被标记为过期。此时 PD 会先恢复常规调度行为（[`SHOW AFFINITY`](/sql-statements/sql-statement-show-affinity.md) 的状态会回到 `Pending`），然后自动更新亲和性分组中的 Leader 和 Voter，以重新启用亲和性调度。
 
+- **亲和性均衡策略的生命周期与兼容性**：
+
+    - 亲和性均衡策略保存在 PD 的运行时亲和性分组元数据中，不会持久化到 TiDB 表结构定义中。因此，[`SHOW CREATE TABLE`](/sql-statements/sql-statement-show-create-table.md)、`CREATE TABLE ... LIKE` 与 [Dumpling](/dumpling-overview.md) 不会包含或复制该运行时策略。
+    - 执行 `TRUNCATE TABLE` 或 `TRUNCATE PARTITION` 重建亲和性分组时，新亲和性分组会继承原亲和性分组的均衡策略（`Balance_policy`）。
+    - 通过 `ALTER TABLE ... AFFINITY = ''`（或 `'none'`）关闭亲和性后再重新开启时，新亲和性分组的均衡策略会重置为 `'auto'`。
+    - **[`FLASHBACK CLUSTER`](/sql-statements/sql-statement-flashback-cluster.md)**：在经典 TiDB 架构中，`FLASHBACK CLUSTER` 不会回滚 PD 中运行时的 `Balance_policy` 变更（例如，回闪到设置 `'fixed'` 之前的时间点不会自动恢复为 `'auto'`）。回闪完成后，请通过 `SHOW AFFINITY` 检查各表及分区的 `Balance_policy`，并按需使用 `ALTER TABLE ... AFFINITY_POLICY` 重新调整。在 TiDB X（NextGen）架构中，不支持 `FLASHBACK CLUSTER`，执行该语句会返回 MySQL 错误 `1235`。
+    - **备份与恢复（BR / PITR 与快照备份）**：
+        - TiDB Cloud NextGen（TiDB X）快照备份与恢复会自动保留 PD 亲和性分组、均衡策略以及 Key Range 规则。
+        - 经典 [BR](/br/backup-and-restore-overview.md) 与 [PITR](/br/br-pitr-guide.md) 会恢复表的 `AFFINITY` 表结构定义，而 PD 运行时亲和性分组会由 TiDB DDL Owner 的后台协调任务在 5 到 10 分钟内自动重建，并统一采用默认策略 `'auto'`。如需保留 `'fixed'` 配置，请在备份或迁移前先通过 `SHOW AFFINITY` 记录各表及分区的 `'fixed'` 策略，待恢复完成后在目标表或分区上重新执行 `ALTER TABLE ... AFFINITY_POLICY = 'fixed'`，并通过 `SHOW AFFINITY` 校验。
+    - **数据同步与迁移（[DM](/dm/dm-overview.md) 与 [TiCDC](/ticdc/ticdc-overview.md)）**：DM 与 TiCDC 不会自动将上游的 `AFFINITY` 表选项或运行时 `AFFINITY_POLICY` 设置同步到下游。如业务需要，请在下游目标表上显式配置 `AFFINITY` 与 `AFFINITY_POLICY`，并通过 `SHOW AFFINITY` 确认结果。
+    - 升级集群以使用 `AFFINITY_POLICY` 功能时，需先升级 PD，再升级 TiDB。
+
 ## 相关语句与配置
 
-- [`CREATE TABLE`](/sql-statements/sql-statement-create-table.md) 和 [`ALTER TABLE`](/sql-statements/sql-statement-alter-table.md) 的 `AFFINITY` 选项
+- [`CREATE TABLE`](/sql-statements/sql-statement-create-table.md) 的 `AFFINITY` 选项，以及 [`ALTER TABLE`](/sql-statements/sql-statement-alter-table.md) 的 `AFFINITY` 和 `AFFINITY_POLICY` 选项
 - [`SHOW AFFINITY`](/sql-statements/sql-statement-show-affinity.md)
 - PD 配置项：[`schedule.affinity-schedule-limit`](/pd-configuration-file.md#affinity-schedule-limit-从-v855-和-v900-版本开始引入) 和 [`schedule.max-affinity-merge-region-size`](/pd-configuration-file.md#max-affinity-merge-region-size-从-v855-和-v900-版本开始引入)
