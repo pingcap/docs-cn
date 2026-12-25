@@ -3509,6 +3509,19 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 >
 > 例如，集群有 10 个 TiDB 节点，其中 4 个节点均设置了 `tidb_service_scope = group1`。此时即使设置 `tidb_max_dist_task_nodes = 5`，实际参与任务执行的节点数仍为 4。
 
+### `tidb_max_keys_read`
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：是
+- 类型：整数型
+- 默认值：`0`
+- 范围：`[0, 18446744073709551615]`
+- 限制单条 [`SELECT` 语句](/sql-statements/sql-statement-select.md#限制单条查询读取的-key-数量)读取的 Key 数量。`0` 表示不限制。超过限制时，TiDB 中止该语句并返回错误 `8274 (HY000): tidb_max_keys_read limit exceeded`。此限制不适用于 `INSERT`、`UPDATE` 或 `DELETE` 语句。
+- 同一条语句的所有 Coprocessor 请求共用一个上限。例如，执行 `IndexLookUp` 时，扫描索引和回表读取的 Key 都计入该上限。由于多个请求可能并行执行，实际读取的 Key 数量可能超过设定值。
+- 当该变量大于 `0` 时，TiDB 禁用 `IndexLookUp` 下推。此时指定 `INDEX_LOOKUP_PUSHDOWN` Hint 不生效，TiDB 会返回警告。
+- 要查看当前会话累计检查的 Key 数量，请查看状态变量 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined)。
+
 ### `tidb_max_paging_size` <span class="version-mark">从 v6.3.0 版本开始引入</span>
 
 - 作用域：SESSION | GLOBAL
