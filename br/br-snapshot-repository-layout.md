@@ -13,7 +13,7 @@ summary: 了解如何使用 BR 快照备份仓库布局在单个存储路径下�
 
 在传统的快照备份布局（`legacy`）下，每次快照备份都需要指定一个全新的空存储目录。在大规模 Amazon S3 等对象存储环境中，向全新前缀集中写入大量 SST 文件容易触发冷前缀（cold prefix）限流或超时；同时，管理多份历史备份也需要手动规划目录和清理过期文件。
 
-通过在备份时启用 repo 布局（`--storage-layout=repo`），你可以将单个存储路径作为 repo 根目录，持续存放多份快照备份：
+通过在备份时启用仓库布局（`--storage-layout=repo`），你可以将单个存储路径作为仓库根目录，持续存放多份快照备份：
 
 - **降低对象存储限流风险**：数据文件按 TiKV store ID 写入 `_data/snapshot/<store-id>/` 下，后续备份复用这些前缀，减少向新前缀集中写入大量文件带来的限流风险。
 - **集中管理快照备份**：使用 `br repo snapshot` 列出备份、查看元数据，或按 `backup-id` 删除指定备份。
@@ -30,7 +30,7 @@ summary: 了解如何使用 BR 快照备份仓库布局在单个存储路径下�
 └─ <store-id-2>/*.sst
 ```
 
-启用 repo 布局后，多个备份共享同一个 repo 根目录，并按元数据与数据分区组织：
+启用仓库布局后，多个备份共享同一个仓库根目录，并按元数据与数据分区组织：
 
 ```text
 <repo-root>/
@@ -51,28 +51,28 @@ summary: 了解如何使用 BR 快照备份仓库布局在单个存储路径下�
          └─ <backup-id-B-hex>/*.sst
 ```
 
-repo 路径中的 `<backup-id-hex>` 为 16 位大写十六进制编码（按字典序与数值顺序一致），而命令行中展示和传入的 `--backup-id` 为十进制 64 位无符号整数（例如 `471022643179683846`）。根目录下的 `backup.lock` 用于标识该路径由 BR repo 管理，防止传统布局的备份任务误写入。
+仓库路径中的 `<backup-id-hex>` 为 16 位大写十六进制编码（按字典序与数值顺序一致），而命令行中展示和传入的 `--backup-id` 为十进制 64 位无符号整数（例如 `471022643179683846`）。根目录下的 `backup.lock` 用于标识该路径由 BR 仓库管理，防止传统布局的备份任务误写入。
 
 ## 使用场景
 
-快照备份 repo 适用于以下场景：
+快照备份仓库适用于以下场景：
 
 - **大规模对象存储周期性快照备份**：集群数据量较大，并且定期向支持的对象存储（例如 Amazon S3）执行全量或库表快照备份，可以复用存储前缀，降低每次写入新前缀导致的限流或超时风险。
 - **集中管理多份历史快照**：希望在固定存储路径下保存多份快照备份，并通过命令行直接查看备份清单、检查表级或文件级元数据、按需清理单个过期或失败备份。
 
 ## 前提条件
 
-在使用 repo 布局前，请确认满足以下条件：
+在使用仓库布局前，请确认满足以下条件：
 
 | 条件 | 说明 |
 | :-- | :-- |
 | 安装兼容版本的 BR | 使用支持 `--storage-layout=repo` 和 `br repo` 子命令的 BR 工具（v8.5.9 或更高版本；正式发布前可通过 `tiup install br:nightly` 获取开发版本）。安装方法参见[部署和使用 BR](/br/br-use-overview.md#部署和使用-br)。 |
-| 支持的外部存储 | repo 布局目前支持 Amazon S3（及 S3 兼容存储）、Google Cloud Storage（GCS）和本地/共享文件系统（`local://` 或 `file://`）。详见[使用限制](#使用限制)和[外部存储服务的 URI 格式](/external-storage-uri.md)。 |
+| 支持的外部存储 | 仓库布局目前支持 Amazon S3（及 S3 兼容存储）、Google Cloud Storage（GCS）和本地/共享文件系统（`local://` 或 `file://`）。详见[使用限制](#使用限制)和[外部存储服务的 URI 格式](/external-storage-uri.md)。 |
 | 安装 `jq`（可选） | 如需在命令行中过滤 `br repo snapshot get --view tables` 输出的 JSON 数据，建议提前安装 `jq`。 |
 
 ## 使用方法
 
-本节以 Amazon S3 为例，介绍 repo 布局的完整操作流程。运行以下命令前，请先通过环境变量配置 Amazon S3 访问凭证，避免将密钥明文写入命令行参数：
+本节以 Amazon S3 为例，介绍仓库布局的完整操作流程。运行以下命令前，请先通过环境变量配置 Amazon S3 访问凭证，避免将密钥明文写入命令行参数：
 
 ```shell
 export AWS_ACCESS_KEY_ID="${ACCESS_KEY}"
@@ -86,7 +86,7 @@ export AWS_SECRET_ACCESS_KEY="${SECRET_ACCESS_KEY}"
 
 ### 创建快照备份
 
-执行 `br backup full` 并指定 `--storage-layout=repo`，即可在目标 repo 中创建一份快照备份。首次写入该路径时，BR 会自动初始化 repo 元数据（`_meta/repo.json`）和保护文件（`backup.lock`）。
+执行 `br backup full` 并指定 `--storage-layout=repo`，即可在目标仓库中创建一份快照备份。首次写入该路径时，BR 会自动初始化仓库元数据（`_meta/repo.json`）和保护文件（`backup.lock`）。
 
 ```shell
 tiup br backup full \
@@ -107,9 +107,9 @@ Checksum <-------------------------------------------------------------> 100.00%
 
 除全量备份外，库级备份（`br backup db`）和表级备份（`br backup table`）同样支持 `--storage-layout=repo`。
 
-### 列出 repo 中的快照备份
+### 列出仓库中的快照备份
 
-执行 `br repo snapshot list` 查看 repo 中的所有快照备份及其状态：
+执行 `br repo snapshot list` 查看仓库中的所有快照备份及其状态：
 
 ```shell
 tiup br repo snapshot list \
@@ -140,7 +140,7 @@ BACKUP ID           BACKUP TIME (EST.)             STATUS
 
 ### 查看备份元数据
 
-执行 `br repo snapshot get` 可查看 repo 中指定已完成备份的元数据。通过 `--view` 参数可以选择三种视图：`basic`（默认）、`tables` 和 `files`。
+执行 `br repo snapshot get` 可查看仓库中指定已完成备份的元数据。通过 `--view` 参数可以选择三种视图：`basic`（默认）、`tables` 和 `files`。
 
 - **查看摘要信息（`--view basic`）**
 
@@ -222,7 +222,7 @@ BACKUP ID           BACKUP TIME (EST.)             STATUS
 
 ### 恢复快照备份
 
-从 repo 恢复快照备份时，需要同时指定 `--storage-layout=repo` 和目标备份的 `--backup-id`。
+从仓库恢复快照备份时，需要同时指定 `--storage-layout=repo` 和目标备份的 `--backup-id`。
 
 - **全量恢复**
 
@@ -251,7 +251,7 @@ BACKUP ID           BACKUP TIME (EST.)             STATUS
 
 ### 结合日志备份进行 PITR 恢复
 
-如果集群同时开启了日志备份，你可以将 repo 中的某份已完成全量快照作为按时间点恢复（Point-in-time Recovery，PITR）的全量基线。执行 `br restore point` 时，将 `--full-backup-storage` 指向 repo 根目录，同时指定 `--storage-layout=repo` 和目标全量备份的 `--backup-id`（`${BACKUP_ID}`），并将 `--storage` 指向日志备份路径：
+如果集群同时开启了日志备份，你可以将仓库中的某份已完成全量快照作为按时间点恢复（Point-in-time Recovery，PITR）的全量基线。执行 `br restore point` 时，将 `--full-backup-storage` 指向仓库根目录，同时指定 `--storage-layout=repo` 和目标全量备份的 `--backup-id`（`${BACKUP_ID}`），并将 `--storage` 指向日志备份路径：
 
 ```shell
 tiup br restore point \
@@ -267,9 +267,9 @@ tiup br restore point \
 
 ### 断点备份与续传
 
-repo 布局默认启用[断点备份](/br/br-checkpoint-backup.md)（`--use-checkpoint=true`），断点数据保存在对应备份的元数据目录（`_meta/snapshot/<backup-id-hex>/checkpoints/backup/`）下，并通过 `_meta/pending/<config-hash>/` 索引未完成任务。
+仓库布局默认启用[断点备份](/br/br-checkpoint-backup.md)（`--use-checkpoint=true`），断点数据保存在对应备份的元数据目录（`_meta/snapshot/<backup-id-hex>/checkpoints/backup/`）下，并通过 `_meta/pending/<config-hash>/` 索引未完成任务。
 
-当一次 repo 备份因网络故障或手动中断（例如按 `Ctrl+C`）未能完成时，该备份在 `br repo snapshot list` 中会显示为 `PENDING`。再次使用相同配置执行备份命令时，BR 会根据运行环境与参数决定处理方式：
+当一次仓库备份因网络故障或手动中断（例如按 `Ctrl+C`）未能完成时，该备份在 `br repo snapshot list` 中会显示为 `PENDING`。再次使用相同配置执行备份命令时，BR 会根据运行环境与参数决定处理方式：
 
 - **交互式终端（默认确认）**：BR 检测到唯一匹配的未完成备份后，会打印该备份的详细信息并询问是否续传：
 
@@ -287,7 +287,7 @@ repo 布局默认启用[断点备份](/br/br-checkpoint-backup.md)（`--use-chec
     输入 `y`（或直接按回车）将复用原 `backup-id` 和原快照时间点继续备份，完成后状态变为 `DONE`；输入 `n` 将中止本次命令且保留该未完成备份不变。
 
 - **非交互式环境或跳过确认（`-y` / `--yes`）**：在无交互终端（如自动化脚本或 Kubernetes 控制器）中运行，或显式传入 `--yes`（简写 `-y`）时，BR 会跳过交互提示，自动续传唯一匹配的未完成备份。
-- **跳过断点并发起全新备份（`--use-checkpoint=false`）**：如果不希望续传，而是想分配新的 `backup-id` 立即开始一次全新的备份，请传入 `--use-checkpoint=false`。原未完成备份会保留在 repo 中，后续可通过 `br repo snapshot delete` 清理。
+- **跳过断点并发起全新备份（`--use-checkpoint=false`）**：如果不希望续传，而是想分配新的 `backup-id` 立即开始一次全新的备份，请传入 `--use-checkpoint=false`。原未完成备份会保留在仓库中，后续可通过 `br repo snapshot delete` 清理。
 
 > **注意：**
 >
@@ -297,7 +297,7 @@ repo 布局默认启用[断点备份](/br/br-checkpoint-backup.md)（`--use-chec
 
 ### 删除快照备份
 
-执行 `br repo snapshot delete` 并指定 `--backup-id`，可从 repo 中永久删除指定的已完成备份（`DONE`）、未完成备份（`PENDING`）或上次删除中断的残留备份（`PARTIAL_REMOVED`）：
+执行 `br repo snapshot delete` 并指定 `--backup-id`，可从仓库中永久删除指定的已完成备份（`DONE`）、未完成备份（`PENDING`）或上次删除中断的残留备份（`PARTIAL_REMOVED`）：
 
 ```shell
 tiup br repo snapshot delete \
@@ -332,31 +332,31 @@ tiup br repo snapshot delete \
 
 ## 参数说明
 
-下表汇总了与 repo 布局相关的核心命令行参数：
+下表汇总了与仓库布局相关的核心命令行参数：
 
 | 参数 | 适用命令 | 默认值 | 是否必填 | 说明 |
 | :-- | :-- | :-- | :-- | :-- |
-| `--storage-layout` | `backup full/db/table`、`restore full/db/table/point`、`abort restore full/db/table/point`、`operator checksum-as` | `legacy` | 否 | 指定快照备份存储布局，可选值为 `legacy` 或 `repo`。使用 repo 布局时必须设为 `repo`。 |
-| `--backup-id` | `restore full/db/table/point`、`abort restore full/db/table/point`、`operator checksum-as`、`repo snapshot get/delete` | 无 | 使用 repo 读取或管理时必填 | 指定 repo 中目标快照备份的十进制 `backup-id`。在恢复和校验命令中，仅当 `--storage-layout=repo` 时允许且必须指定。 |
-| `-y`、`--yes` | `backup full/db/table`、`repo snapshot delete` | `false` | 否 | 在 repo 备份中跳过断点续传的交互确认直接续传；在 `repo snapshot delete` 中跳过删除确认直接执行删除。 |
-| `--use-checkpoint` | `backup full/db/table` | `true` | 否 | 控制 repo 备份遇到匹配未完成任务时的行为：`true` 表示从断点续传，`false` 表示分配新的 `backup-id` 发起全新备份（且本次新备份不生成断点）。 |
+| `--storage-layout` | `backup full/db/table`、`restore full/db/table/point`、`abort restore full/db/table/point`、`operator checksum-as` | `legacy` | 否 | 指定快照备份存储布局，可选值为 `legacy` 或 `repo`。使用仓库布局时必须设为 `repo`。 |
+| `--backup-id` | `restore full/db/table/point`、`abort restore full/db/table/point`、`operator checksum-as`、`repo snapshot get/delete` | 无 | 使用仓库读取或管理时必填 | 指定仓库中目标快照备份的十进制 `backup-id`。在恢复和校验命令中，仅当 `--storage-layout=repo` 时允许且必须指定。 |
+| `-y`、`--yes` | `backup full/db/table`、`repo snapshot delete` | `false` | 否 | 在仓库备份中跳过断点续传的交互确认直接续传；在 `repo snapshot delete` 中跳过删除确认直接执行删除。 |
+| `--use-checkpoint` | `backup full/db/table` | `true` | 否 | 控制仓库备份遇到匹配未完成任务时的行为：`true` 表示从断点续传，`false` 表示分配新的 `backup-id` 发起全新备份（且本次新备份不生成断点）。 |
 | `--view` | `repo snapshot get` | `basic` | 否 | 指定输出的元数据视图类型，可选值为 `basic`、`tables` 或 `files`。 |
 
 ## 使用限制
 
-使用 repo 布局时需注意以下限制：
+使用仓库布局时需注意以下限制：
 
-- **存储后端限制**：repo 快照的备份、恢复和删除依赖外部存储的 WalkDir `StartAfter` 能力。当前仅支持 `s3://`（Amazon S3 及 S3 兼容存储，包括 MinIO、阿里云 OSS、火山引擎 TOS）、`gcs://`（Google Cloud Storage）和 `local://`（`file://`，需所有 TiKV 节点与 BR 共享挂载）。暂不支持金山云 KS3、Azure Blob Storage、HDFS 和 `noop://`。
+- **存储后端限制**：仓库快照的备份、恢复和删除依赖外部存储的 WalkDir `StartAfter` 能力。当前仅支持 `s3://`（Amazon S3 及 S3 兼容存储，包括 MinIO、阿里云 OSS、火山引擎 TOS）、`gcs://`（Google Cloud Storage）和 `local://`（`file://`，需所有 TiKV 节点与 BR 共享挂载）。暂不支持金山云 KS3、Azure Blob Storage、HDFS 和 `noop://`。
 - **备份类型限制**：`--storage-layout=repo` 仅支持逻辑快照备份（`backup full`、`backup db`、`backup table`）及其恢复与 PITR 场景；不支持 RawKV 备份（`backup raw`）、TxnKV 备份（`backup txn`），且日志备份（`br log start`）的日志存储目录仍需独立规划。
-- **禁止与传统布局混用路径**：不要向 repo 根目录发起传统布局（`--storage-layout=legacy` 或省略该参数）的快照备份，也不要将已存放传统备份文件的目录直接作为 repo 根目录使用。
-- **不提供跨备份去重或合并**：同一 repo 中的不同快照备份各自独立存储完整的 SST 数据，不会跨备份复用或去重数据块。
-- **加密备份的管理参数**：如果 repo 中的快照备份启用了客户端加密（`--crypter.method`、`--crypter.key` 或 `--crypter.key-file`），执行 `br repo snapshot get` 或带交互预览的 `br repo snapshot delete` 时，需同时传入相同的加密参数以解密 `backupmeta`。
+- **禁止与传统布局混用路径**：不要向仓库根目录发起传统布局（`--storage-layout=legacy` 或省略该参数）的快照备份，也不要将已存放传统备份文件的目录直接作为仓库根目录使用。
+- **不提供跨备份去重或合并**：同一仓库中的不同快照备份各自独立存储完整的 SST 数据，不会跨备份复用或去重数据块。
+- **加密备份的管理参数**：如果仓库中的快照备份启用了客户端加密（`--crypter.method`、`--crypter.key` 或 `--crypter.key-file`），执行 `br repo snapshot get` 或带交互预览的 `br repo snapshot delete` 时，需同时传入相同的加密参数以解密 `backupmeta`。
 
 ## 兼容信息
 
-- **TiKV 与 PD 兼容性**：repo 布局通过 BR 按 store 重写每个备份请求的存储前缀实现数据分片，不要求 TiKV 额外适配新的路径协议；备份 ID 依赖 PD TSO 分配。
-- **BR 版本兼容性**：`--storage-layout` 默认值保持为 `legacy`，现有备份与恢复脚本无需修改即可继续使用。对于已创建的 repo，请统一使用支持 repo 布局的 BR 版本（v8.5.9 或更高版本）执行备份、恢复、校验和管理操作，避免使用旧版 BR 写入或操作 repo 路径。
-- **其他 BR 特性兼容性**：repo 布局兼容 `--use-backupmeta-v2`、外部统计信息备份、断点备份以及 `br operator checksum-as --storage-layout=repo --backup-id "${BACKUP_ID}"` 校验命令。
+- **TiKV 与 PD 兼容性**：仓库布局通过 BR 按 store 重写每个备份请求的存储前缀实现数据分片，不要求 TiKV 额外适配新的路径协议；备份 ID 依赖 PD TSO 分配。
+- **BR 版本兼容性**：`--storage-layout` 默认值保持为 `legacy`，现有备份与恢复脚本无需修改即可继续使用。对于已创建的仓库，请统一使用支持仓库布局的 BR 版本（v8.5.9 或更高版本）执行备份、恢复、校验和管理操作，避免使用旧版 BR 写入或操作仓库路径。
+- **其他 BR 特性兼容性**：仓库布局兼容 `--use-backupmeta-v2`、外部统计信息备份、断点备份以及 `br operator checksum-as --storage-layout=repo --backup-id "${BACKUP_ID}"` 校验命令。
 
 ## 探索更多
 
