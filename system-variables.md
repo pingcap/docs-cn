@@ -1538,6 +1538,8 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 
 > **注意：**
 >
+> * 为用户表添加索引时，如果要关闭索引加速功能并使用 `txn` 回填模式，请先将 `tidb_ddl_enable_fast_reorg` 和 [`tidb_enable_dist_task`](#tidb_enable_dist_task-从-v710-版本开始引入) 都设置为 `OFF`。如果仅将 `tidb_ddl_enable_fast_reorg` 设置为 `OFF`，而 `tidb_enable_dist_task` 仍为 `ON`（默认值），执行 `ALTER TABLE ... ADD INDEX` 或 `CREATE INDEX` 时会报错。
+>
 > * 要使用索引加速功能，你需要提供一个可写且具有足够空余空间的临时路径 [`temp-dir`](/tidb-configuration-file.md#temp-dir-从-v630-版本开始引入)。如果 `temp-dir` 无法使用，TiDB 会退回到非加速的索引创建方式。建议将 `temp-dir` 挂载在 SSD 磁盘上。
 >
 > * 在升级到 v6.5.0 及以上版本时，请确保 TiDB 的 [`temp-dir`](/tidb-configuration-file.md#temp-dir-从-v630-版本开始引入) 路径已正确挂载了 SSD 磁盘，并确保运行 TiDB 的操作系统用户对该目录有读写权限，否则在运行时可能产生不可预知的问题。该参数是 TiDB 的配置参数，设置后需要重启 TiDB 才能生效。因此，在升级前提前进行设置，可以避免再次重启。
