@@ -5,7 +5,7 @@ summary: 了解如何在迁移或校验时将单个 TiDB 数据库设为只读�
 
 # 数据库级只读模式
 
-从 v8.5.9 和 v9.0.0 开始，TiDB 支持数据库级只读模式。在迁移切换或数据校验时，你可以将单个数据库设为只读，限制对该数据库的写入。用户仍可在该数据库中执行普通查询，其他数据库也可以保持可写状态。
+从 v8.5.9 开始，TiDB 支持数据库级只读模式。在迁移切换或数据校验时，你可以将单个数据库设为只读，限制对该数据库的写入。用户仍可在该数据库中执行普通查询，其他数据库也可以保持可写状态。
 
 使用 `CREATE DATABASE` 创建的数据库默认可写。只读设置会同步到所有 TiDB 节点，节点重启后该设置仍然有效。如需限制整个集群的写入，请使用 [`tidb_super_read_only`](/system-variables.md#tidb_super_read_only-从-v531-版本开始引入) 或 [`tidb_restricted_read_only`](/system-variables.md#tidb_restricted_read_only-从-v520-版本开始引入)。
 
