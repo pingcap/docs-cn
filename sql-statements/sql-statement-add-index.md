@@ -121,9 +121,6 @@ EXPLAIN SELECT * FROM t1 WHERE c1 = 3;
 2 rows in set (0.00 sec)
 ```
 
-<<<<<<< HEAD
-## 部分索引 <span class="version-mark">从 v8.5.7 开始引入</span>
-=======
 ## Region 预切分
 
 Region 预切分会在索引回填开始前，将索引键范围切分为多个 Region。在大表上创建索引时，预切分有助于将索引写入分散到多个 Region，减少写入热点，尤其是在创建索引期间有并发 DML 写入的情况下。
@@ -221,8 +218,7 @@ TiDB 会将首列统计信息中的 NULL 值数量、各个 Top-N 值的出现�
 
 要查看结果，请在担任 DDL owner 的 TiDB 节点的日志中搜索 `skip auto presplit index region`、`auto presplit index region failed, continue add-index` 或 `split table index region finished`。日志中会记录表名和索引名，并根据结果记录跳过原因、错误信息或切分和打散操作各自的计数。这些决策和结果不会通过 `SHOW WARNINGS` 或 [`ADMIN SHOW DDL JOBS`](/sql-statements/sql-statement-admin-show-ddl.md) 输出。
 
-## 部分索引 <span class="version-mark">从 v8.5.7 和 v9.0.0 开始引入</span>
->>>>>>> f5a5a1b18c (sql-statements: document automatic index Region pre-splitting (#22171))
+## 部分索引 <span class="version-mark">从 v8.5.7 开始引入</span>
 
 部分索引是基于表中部分行构建的索引。在添加部分索引时，你可以使用条件表达式（称为谓词）来定义这些行的子集。该索引仅包含满足谓词条件的行对应的索引条目。
 
