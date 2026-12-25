@@ -5,7 +5,7 @@ summary: TiDB 数据库中 ALTER TABLE ... MASKING POLICY 用法概述。
 
 # ALTER TABLE ... MASKING POLICY <span class="version-mark">从 v8.5.9 和 v9.0.0 开始引入</span>
 
-使用 `ALTER TABLE` 可以为表添加、修改、启用、禁用或删除[脱敏策略](/masking-policy.md)。
+使用 `ALTER TABLE` 可以为表添加、修改、启用、禁用或删除[脱敏策略](/column-masking-policy.md)。
 
 ## 语法图
 
@@ -40,7 +40,7 @@ Operation ::= 'INSERT_INTO_SELECT' | 'UPDATE_SELECT' | 'DELETE_SELECT' | 'CTAS'
 
 `ADD MASKING POLICY` 与 `CREATE MASKING POLICY` 遵循相同的[策略命名规则、目标列要求、表达式要求和默认设置](/sql-statements/sql-statement-create-masking-policy.md#选项和行为)。如需使用 `OR REPLACE` 或 `IF NOT EXISTS`，请使用 [CREATE MASKING POLICY](/sql-statements/sql-statement-create-masking-policy.md)。
 
-有关每种限制的作用范围，请参阅[限制读取受保护列的操作](/masking-policy.md#限制读取受保护列的操作)。
+有关每种限制的作用范围，请参阅[限制读取受保护列的操作](/column-masking-policy.md#限制读取受保护列的操作)。
 
 ## 示例
 

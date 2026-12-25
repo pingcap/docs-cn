@@ -28,7 +28,7 @@ aliases: ['/docs-cn/dev/system-tables/system-table-overview/','/docs-cn/dev/refe
 
 ## 脱敏策略系统表
 
-* `tidb_masking_policy`：[脱敏策略](/masking-policy.md)的定义和列绑定，包括脱敏表达式、操作限制和策略状态
+* `tidb_masking_policy`：[脱敏策略](/column-masking-policy.md)的定义和列绑定，包括脱敏表达式、操作限制和策略状态
 
 ## 集群状态系统表
 
