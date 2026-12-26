@@ -102,19 +102,34 @@ Warning: Unable to load '/usr/share/zoneinfo/zone1970.tab' as time zone. Skippin
 - 如果 PD 是由 v4.0.8 或更低版本滚动升级到新版，详见 [PD issue #3366](https://github.com/tikv/pd/issues/3366)。
 - 对于其他情况，请将上述命令执行结果反馈到 [AskTUG 论坛](https://pingkai.cn/tidbcommunity/forum/tags/ticdc)。
 
-## 使用 TiCDC 同步消息到 Kafka 时 Kafka 报错 `Message was too large`，该如何处理？
+## Kafka Sink 返回 `ErrMessageTooLarge` 时，如何处理？
 
-遇到此错误时，需要同时检查 TiCDC Kafka Sink URI 中的 `max-message-bytes` 和接收消息的 Kafka Topic 的 `max.message.bytes`，确保两者配置兼容。
+这条报错表示待发送消息超过了 Kafka 或 TiCDC 本地的消息大小限制。处理方式取决于 TiCDC 使用的架构和版本。你可以通过 TiCDC Server 配置中的 [`newarch`](/ticdc/ticdc-server-config.md#newarch-从-v854-release1-版本开始引入) 判断是否启用了新架构。
 
-TiCDC 使用 Sink URI 中的 `max-message-bytes` 作为发送消息的上限，而 Kafka Topic 的 `max.message.bytes` 限制接收的记录批次（record batch）的大小（启用压缩时为压缩后的大小）。TiCDC 还会根据默认 Topic 的 `max.message.bytes` 调整实际发送上限，并预留协议开销。如果配置了 [Topic 分发器](/ticdc/ticdc-sink-to-kafka.md#topic-分发器)，数据可能发送到另一个 Topic；实际接收消息的 Topic 也必须允许该消息大小。只修改 Sink URI 或其中一个 Topic，仍可能出现消息过大的错误。
+Kafka 消息大小限制及各架构下的生效规则参见 [Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
 
-先使用 `cdc cli changefeed query` 查看当前 Sink URI 中的默认 Topic，并检查 changefeed 配置中的 Topic 分发规则，确认所有可能接收消息的 Topic：
+**使用新架构的 TiCDC v8.5.9 及之后版本**：
+
+1. 根据错误信息确认待发送消息的大小。
+2. 将默认 Topic 和所有可能接收消息的 Topic 的 `max.message.bytes` 调整为不小于该消息大小。
+
+无需修改 changefeed 的 `max-message-bytes`。Kafka Sink 重建后会重新读取 Kafka 当前生效的消息大小限制，changefeed 会自动重试并恢复同步；如果 changefeed 因重试超时进入 `failed` 状态，需要执行 `cdc cli changefeed resume` 恢复任务。
+
+如果 changefeed 在重试过程中未自动恢复，请确认其使用的 Kafka 账号具有读取 Topic 和 broker 配置的权限；如果无法授予权限，需要按下方步骤将 `max-message-bytes` 设置为不小于待发送消息的大小。更多信息参见 [Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
+
+**使用老架构的 TiCDC，或使用新架构的 TiCDC v8.5.9 之前版本**：
+
+1. 根据错误信息确认待发送消息的大小。
+2. 将默认 Topic 和实际接收消息的 Topic 的 `max.message.bytes` 调整为至少比该消息大小大 128 字节，为 TiCDC 预留的协议开销留出空间。
+3. 暂停 changefeed，将 `max-message-bytes` 设置为与调整后的 `max.message.bytes` 相同的值，然后恢复 changefeed。
+
+先使用 `cdc cli changefeed query` 查看当前 Sink URI 中的默认 Topic，并检查 changefeed 配置中的 Topic 分发规则，确认默认 Topic 和所有可能接收消息的 Topic：
 
 ```shell
 cdc cli changefeed query --server=http://127.0.0.1:8300 --changefeed-id=test-cf
 ```
 
-以下以 10 MiB（`10485760` 字节）为例，将默认 Topic `default-topic` 和一个分发后的 Topic `routed-topic` 的上限设置为该值。请根据实际消息大小和现有配置确定目标上限；如果现有上限更高，不要直接将其降低为示例值。将命令中的 Kafka 地址、Topic 名称和上限值替换为实际值。如果 Topic 分发器会将消息发送到多个 Topic，需要修改所有可能接收消息的 Topic；如果没有配置 Topic 分发器，只需修改默认 Topic。
+以下以 10 MiB（`10485760` 字节）为例，将默认 Topic `default-topic` 和一个分发后的 Topic `routed-topic` 的上限设置为该值。请根据错误信息中的消息大小和现有配置确定目标上限；如果现有上限更高，不要直接将其降低为示例值。将命令中的 Kafka 地址、Topic 名称和上限值替换为实际值。
 
 ```shell
 bin/kafka-configs.sh --bootstrap-server localhost:9092 \
@@ -136,7 +151,9 @@ bin/kafka-configs.sh --bootstrap-server localhost:9092 \
   --entity-type topics --entity-name routed-topic --describe
 ```
 
-然后修改 changefeed 的 Sink URI。`--sink-uri` 接收完整 URI，更新时需要保留原有的协议、认证和其他参数。以下示例将 `max-message-bytes` 设置为 `10485760`；实际使用时请替换为确定的目标值。
+如果通过 broker 的 `message.max.bytes` 调整默认限制，还需要确保 broker 的 `replica.fetch.max.bytes` 和消费者的 `fetch.message.max.bytes` 不小于对应的消息大小限制，否则副本同步或消费可能失败。
+
+对于老架构、v8.5.9 之前的新架构，或新架构因权限等原因无法读取 Kafka 消息大小配置的情况，需要修改 changefeed 的 Sink URI。`--sink-uri` 接收完整 URI，更新时需要保留原有的协议、认证和其他参数。以下示例将 `max-message-bytes` 设置为 `10485760`；实际使用时请替换为确定的目标值。
 
 若 changefeed 正在运行，先暂停任务，再查询并确认其状态为 `stopped`。若任务已处于 `stopped` 或 `failed` 状态，可直接执行更新命令。
 
@@ -169,6 +186,8 @@ cdc cli changefeed query --server=http://127.0.0.1:8300 --changefeed-id=test-cf
 
 间隔一段时间重复查询，确认 `checkpoint-ts` 持续推进，并检查 TiCDC 日志中是否再次出现消息过大的错误。
 
+如果不希望调大 Kafka 的消息大小限制，可以配置 `large-message-handle-option`，使用 Claim-Check 或只输出 Handle Key 的方式处理大消息。更多信息参见[处理超过 Kafka Topic 限制的消息](/ticdc/ticdc-sink-to-kafka.md#处理超过-kafka-topic-限制的消息)。
+
 ## TiCDC 同步时，在下游执行 DDL 语句失败会有什么表现，如何恢复？
 
 如果某条 DDL 语句执行失败，同步任务 (changefeed) 会自动停止，checkpoint-ts 断点时间戳为该条出错 DDL 语句的结束时间戳 (finish-ts)。如果希望让 TiCDC 在下游重试执行这条 DDL 语句，可以使用 `cdc cli changefeed resume` 恢复同步任务。例如：
@@ -184,7 +203,7 @@ cdc cli changefeed resume -c test-cf --server=http://127.0.0.1:8300
 3. 恢复被暂停的 changefeed。
 
 > **注意：**
-> 
+>
 > 虽然将 changefeed 的 `start-ts` 设为报错时的 `checkpoint-ts` 值加上 1，然后重建任务也可以跳过该 DDL 语句，但同时会导致 TiCDC 丢失 `checkpointTs+1` 时刻对应的 DML 数据变更。严禁在生产环境执行这样的操作。
 
 ```shell
@@ -197,5 +216,5 @@ cdc cli changefeed create --server=http://127.0.0.1:8300 --sink-uri="mysql://roo
 该问题通常是由于 TiCDC 与 Kafka 集群连接失败导致。你可以通过检查 Kafka 的日志以及网络状况来排查。一个常见的原因是在创建同步任务时没有指定正确的 `kafka-version` 参数，导致 TiCDC 内部的 Kafka client 在访问 Kafka server 时使用了错误的 Kafka API 版本。你可以通过配置 [`--sink-uri`](/ticdc/ticdc-sink-to-kafka.md#sink-uri-配置-kafka) 指定正确的 `kafka-version` 参数来修复。例如：
 
 ```shell
-cdc cli changefeed create --server=http://127.0.0.1:8300 --sink-uri "kafka://127.0.0.1:9092/test?topic=test&protocol=open-protocol&kafka-version=2.4.0" 
+cdc cli changefeed create --server=http://127.0.0.1:8300 --sink-uri "kafka://127.0.0.1:9092/test?topic=test&protocol=open-protocol&kafka-version=2.4.0"
 ```

@@ -44,6 +44,19 @@ Value:
 * 长度及协议版本号均为大端序 int64 类型
 * 当前协议版本号为 `1`
 
+### 控制 Message 中的 Event 数量和大小
+
+Open Protocol 可以将多条 Row Changed Event 编码为一条 Message。Kafka Sink 的以下参数控制 Open Protocol 的批量编码：
+
+| 参数 | 作用 |
+| --- | --- |
+| `max-batch-size` | 每条 Message 最多包含的 Row Changed Event 数量，默认值为 `16`。 |
+| `max-message-bytes` | Open Protocol 批量编码时每条 Message 的大小阈值，默认值为 `10 MB`。实际生效阈值还受 Kafka 的消息大小限制约束，详见下文。 |
+
+当 Message 中的 Row Changed Event 数量达到 `max-batch-size`，或者加入下一个 Row Changed Event 会使 Message 超过批量编码的大小阈值时，TiCDC 会将后续 Row Changed Event 写入一条新的 Message。
+
+`max-message-bytes` 在不同架构和版本下的实际生效阈值，以及 Kafka 消息大小限制的确定方式，参见 [Kafka 消息大小限制](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
+
 ## Event 格式定义
 
 本部分介绍 Row Changed Event、DDL Event 和 Resolved Event 的格式定义。
