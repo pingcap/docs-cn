@@ -3729,12 +3729,16 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 
 ### `tidb_enable_async_merge_global_stats` <span class="version-mark">从 v7.5.0 版本开始引入</span>
 
+> **警告：**
+>
+> 从 v9.0.0 开始，TiDB 始终使用异步方式合并统计信息。该变量仅为兼容旧配置而保留，不再控制统计信息的合并方式。将该变量设置为 `OFF` 时会返回警告，且不会关闭异步合并。
+
 - 作用域：SESSION | GLOBAL
 - 是否持久化到集群：是
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
 - 类型：布尔型
-- 默认值：`ON`。从 v7.5.0 之前版本升级到 v7.5.0 或之后版本时，默认值为 `OFF`。
-- 这个变量用于设置 TiDB 使用异步方式合并统计信息，以避免 OOM 问题。
+- 默认值：`ON`。从 v9.0.0 开始，该变量的读取值始终为 `ON`，包括升级前已持久化为 `OFF` 的情况。
+- 在 v9.0.0 之前，这个变量用于设置 TiDB 是否使用异步方式合并统计信息，以避免 OOM 问题。
 
 ### `tidb_metric_query_range_duration` <span class="version-mark">从 v4.0 版本开始引入</span>
 
