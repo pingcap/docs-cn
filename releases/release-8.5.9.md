@@ -173,7 +173,7 @@ TiDB 版本：8.5.9
 
 * 引入非保留关键字 `AUTO` [#69399](https://github.com/pingcap/tidb/issues/69399) @[expxiaoli](https://github.com/expxiaoli) <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22171/files --> <!-- pr: https://github.com/pingcap/tidb/pull/73106 -->
 
-    从 v8.5.9 开始，`AUTO` 是非保留关键字。使用 `AUTO` 作为角色名时，需要用反引号将其括起来，例如 ``CREATE ROLE `auto`;`` 或 ``SET ROLE `auto`;``。
+    从 v8.5.9 开始，为支持通过 `PRE_SPLIT_REGIONS AUTO` 自动预切分 Region，TiDB 引入非保留关键字 `AUTO`。使用 `AUTO` 作为角色名时，需要用反引号将其括起来，例如 ``CREATE ROLE `auto`;`` 或 ``SET ROLE `auto`;``。
 
     更多信息，参见[关键字](https://docs.pingcap.com/zh/tidb/v8.5/keywords)。
 
@@ -189,9 +189,9 @@ TiDB 版本：8.5.9
 
 ### MySQL 兼容性
 
-* 索引级 `PRE_SPLIT_REGIONS` 是 TiDB 对 MySQL 语法的扩展 [#69399](https://github.com/pingcap/tidb/issues/69399) @[expxiaoli](https://github.com/expxiaoli) <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22171/files --> <!-- pr: https://github.com/pingcap/tidb/pull/73106 -->
+* 引入索引级 `PRE_SPLIT_REGIONS` 选项 [#69399](https://github.com/pingcap/tidb/issues/69399) @[expxiaoli](https://github.com/expxiaoli) <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22171/files --> <!-- pr: https://github.com/pingcap/tidb/pull/73106 -->
 
-    索引级 `PRE_SPLIT_REGIONS` 选项（包括 `AUTO`）是 TiDB 的扩展，与 MySQL 不兼容。该索引级选项不同于 `CREATE TABLE` 中的表级 `PRE_SPLIT_REGIONS` 选项。
+    为支持在索引回填开始前将索引键范围切分为多个 Region，以减少写入热点，TiDB 引入索引级 `PRE_SPLIT_REGIONS` 选项（包括 `AUTO`）。该选项是 TiDB 对 MySQL 语法的扩展。该索引级选项不同于 `CREATE TABLE` 中的表级 `PRE_SPLIT_REGIONS` 选项。
 
     更多信息，参见 [Region 预切分](https://docs.pingcap.com/zh/tidb/v8.5/sql-statement-add-index#region-预切分)。
 
@@ -203,9 +203,9 @@ TiDB 版本：8.5.9
 
     更多信息，参见[数据库级只读模式](https://docs.pingcap.com/zh/tidb/v8.5/database-read-only#兼容性和限制)。
 
-* 脱敏策略语句是 TiDB 对 MySQL 语法的扩展 [#65744](https://github.com/pingcap/tidb/issues/65744) @[expxiaoli](https://github.com/expxiaoli) <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22220/files --> <!-- pr: https://github.com/pingcap/tidb/pull/72854 -->
+* 引入脱敏策略语句 [#65744](https://github.com/pingcap/tidb/issues/65744) @[expxiaoli](https://github.com/expxiaoli) <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22220/files --> <!-- pr: https://github.com/pingcap/tidb/pull/72854 -->
 
-    `CREATE MASKING POLICY`、`ALTER TABLE` 的脱敏策略子句以及 `SHOW MASKING POLICIES` 是 TiDB 对 MySQL 语法的扩展。
+    为控制敏感列值在查询结果中的显示方式，TiDB 引入 `CREATE MASKING POLICY`、`ALTER TABLE` 的脱敏策略子句以及 `SHOW MASKING POLICIES`。这些语句和子句是 TiDB 对 MySQL 语法的扩展。
 
     `SHOW CREATE TABLE` 会为每个带脱敏策略的列添加 SQL 注释，注释中显示策略名称和状态。回放返回的 `CREATE TABLE` 语句重建表时不会包含脱敏策略，需要单独使用策略 DDL 重新创建。
 
@@ -274,36 +274,6 @@ TiDB 版本：8.5.9
     新增 `mysql.tidb_masking_policy` 表，用于存储脱敏策略的定义和列绑定，包括脱敏表达式、操作限制和策略状态。记录中引用了表和列的 ID，而这些 ID 在恢复过程中可能发生变化，直接复制该表中的行无法保留这些绑定关系。
 
     更多信息，参见[脱敏策略系统表](https://docs.pingcap.com/zh/tidb/v8.5/mysql-schema#脱敏策略系统表)。
-
-### 其他变更
-
-* 所有 TiDB 节点都必须支持数据库级只读模式 [#62122](https://github.com/pingcap/tidb/issues/62122) @[expxiaoli](https://github.com/expxiaoli) <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22226/files --> <!-- pr: https://github.com/pingcap/tidb/pull/73575 -->
-
-    在启用数据库级只读模式或恢复只读数据库的元数据之前，所有 TiDB 节点都必须支持该特性。
-
-    恢复快照时，新建的数据库会继承备份中的只读设置，已有的数据库则保留当前设置。按时间点恢复 (PITR) 同样保留已有目标数据库的只读设置。
-
-    如果回放 Dumpling 导出的 `CREATE DATABASE` 语句或 `SHOW CREATE DATABASE` 返回的语句，`/* READ ONLY = 1 */` 注释不会启用只读模式。如有需要，请单独执行 `ALTER DATABASE ... READ ONLY = 1` 启用只读模式。
-
-    更多信息，参见[工具兼容性](https://docs.pingcap.com/zh/tidb/v8.5/database-read-only#工具兼容性)。
-
-* BR 不会恢复脱敏策略 [#65744](https://github.com/pingcap/tidb/issues/65744) @[expxiaoli](https://github.com/expxiaoli) @[bb7133](https://github.com/bb7133) <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22220/files --> <!-- pr: https://github.com/pingcap/tidb/pull/72854 --> <!-- pr: https://github.com/pingcap/tidb/pull/73705 -->
-
-    BR 不会恢复脱敏策略，即使指定了 `--with-sys-table` 也是如此。增量恢复不会回放 `CREATE`、`ALTER` 或 `DROP` 脱敏策略 DDL。按时间点恢复不会在目标集群上重建源集群的脱敏策略。
-
-    每次备份前，请在源集群之外保存一份带时间戳的策略定义副本。
-
-    恢复后，请在目标表上重新创建策略，并配置表达式中引用的账户和角色。请分别使用不受脱敏影响和受脱敏影响的账户验证查询结果和受限操作。只有在 GC safe point 已超过最后一个策略重建时间戳后，才能恢复受脱敏影响的会话的访问。
-
-    对于 TiCDC 部署，请在下游集群上单独配置和验证策略、账户和角色。以受脱敏影响的账户运行的基于 SQL 的导出和校验工具可能会接收到脱敏后的值。
-
-    更多信息，参见[备份、恢复和同步](https://docs.pingcap.com/zh/tidb/v8.5/column-masking-policy#备份恢复和同步)。
-
-* 回放早期版本生成的 redo 日志前，需移除 `txn-order-tables` [#12971](https://github.com/pingcap/tiflow/issues/12971) [#12936](https://github.com/pingcap/tiflow/issues/12936) [#6827](https://github.com/pingcap/ticdc/issues/6827) @[wk989898](https://github.com/wk989898) <!-- tw:lilin90; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22196/files --> <!-- pr: https://github.com/pingcap/tiflow/pull/12990 --> <!-- pr: https://github.com/pingcap/ticdc/pull/6929 -->
-
-    回放早期版本生成的 redo 日志之前，请从回放配置文件中移除 `sink.mysql-config.txn-order-tables`。如果日志未记录上游的库表信息，还需要移除表路由规则。回放期间，同一张表中不同事务的提交顺序可能与上游不同。
-
-    更多信息，参见[灾难场景的最终一致性复制](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-sink-to-mysql#灾难场景的最终一致性复制)。
 
 ## 改进提升
 
