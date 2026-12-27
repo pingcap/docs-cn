@@ -3592,6 +3592,10 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 
 ### `tidb_enable_async_merge_global_stats` <span class="version-mark">从 v7.5.0 版本开始引入</span>
 
+> **警告：**
+>
+> 从 v8.5.9 开始，设置该变量时会返回警告，提示未来版本将始终启用异步合并，不建议修改该变量。该变量当前仍然生效。
+
 - 作用域：SESSION | GLOBAL
 - 是否持久化到集群：是
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
