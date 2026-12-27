@@ -476,11 +476,9 @@ SHOW ANALYZE STATUS [ShowLikeOrWhere];
     curl -s http://127.0.0.1:10080/stats/dump/test/t1 -o /tmp/t1.json
     ```
 
-+ 通过以下接口可以获取数据库 `${db_name}` 中的表 `${table_name}` 在指定时间上的 JSON 格式的统计信息。指定的时间应在 GC SafePoint 之后。
-
-    ```
-    http://${tidb-server-ip}:${tidb-server-status-port}/stats/dump/${db_name}/${table_name}/${yyyyMMddHHmmss}
-    ```
+> **注意：**
+>
+> 从 v9.0.0 开始，历史统计信息功能已移除，TiDB 不再支持通过 `/stats/dump/{db}/{table}/{snapshot}` 接口导出指定时间的统计信息。请使用上述 `/stats/dump/{db}/{table}` 接口导出当前统计信息。
 
 ### 导入统计信息
 

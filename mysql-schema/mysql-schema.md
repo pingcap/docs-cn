@@ -60,6 +60,8 @@ aliases: ['/docs-cn/dev/system-tables/system-table-overview/','/docs-cn/dev/refe
 * `column_stats_usage` 列统计信息的使用情况
 * `analyze_jobs` 正在执行的统计信息收集任务以及过去 7 天内的历史任务记录
 
+从 v9.0.0 开始，历史统计信息功能已移除。`stats_history` 和 `stats_meta_history` 表及其中的已有数据仍保留，但 TiDB 不再写入或自动清理这些表中的历史统计信息。如需释放存储空间，请手动清理这些记录。
+
 ## 执行计划相关系统表
 
 * `bind_info` 执行计划的绑定信息

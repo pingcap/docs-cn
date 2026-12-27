@@ -17,7 +17,7 @@ summary: 了解如何使用 PLAN REPLAY 命令保存和恢复集群现场信息�
 你可以使用 `PLAN REPLAYER` 来保存 TiDB 集群的现场信息。导出接口如下：
 
 ```sql
-PLAN REPLAYER DUMP [WITH STATS AS OF TIMESTAMP expression] EXPLAIN [ANALYZE] sql-statement;
+PLAN REPLAYER DUMP EXPLAIN [ANALYZE] sql-statement;
 ```
 
 TiDB 根据 `sql-statement` 整理出以下集群现场信息：
@@ -31,9 +31,7 @@ TiDB 根据 `sql-statement` 整理出以下集群现场信息：
 - `EXPLAIN [ANALYZE] sql-statement` 的结果
 - 优化器进行查询优化的一些内部步骤的记录
 
-当[启用历史统计信息](/system-variables.md#tidb_enable_historical_stats)时，可以在 `PLAN REPLAYER` 语句中指定时间来获取对应时间的统计信息。该语法支持直接指定日期时间或指定时间戳。此时，TiDB 会查找指定时间之前的历史统计信息，并导出其中最新的一份。
-
-如果没有找到指定时间之前的历史统计信息，TiDB 会直接导出最新统计信息（和未指定时间时的行为一致），并且在导出的 `ZIP` 文件中的 `errors.txt` 中输出错误信息。
+历史统计信息功能从 v8.5.9 开始废弃，从 v9.0.0 开始移除。执行带有 `WITH STATS AS OF TIMESTAMP` 子句的 `PLAN REPLAYER DUMP` 语句会返回错误。请使用不带该子句的语句导出当前统计信息。
 
 > **注意：**
 >
@@ -50,8 +48,6 @@ insert into t values(1,1), (2, 2), (3, 3);
 analyze table t;
 
 plan replayer dump explain select * from t;
-plan replayer dump with stats as of timestamp '2023-07-17 12:00:00' explain select * from t;
-plan replayer dump with stats as of timestamp '442012134592479233' explain select * from t;
 ```
 
 `PLAN REPLAYER DUMP` 会将以上信息打包整理成 `ZIP` 文件，并返回文件标识作为执行结果。
@@ -121,6 +117,10 @@ http://${tidb-server-ip}:${tidb-server-status-port}/plan_replayer/dump/${file_to
 ```shell
 curl http://127.0.0.1:10080/plan_replayer/dump/replayer_JOGvpu4t7dssySqJfTtS4A==_1635750890568691080.zip > plan_replayer.zip
 ```
+
+> **注意：**
+>
+> 从 v9.0.0 开始，下载接口按原样返回 `PLAN REPLAYER` 文件，不再补充历史统计信息。如果旧版本在 [`tidb_enable_historical_stats_for_capture`](/system-variables.md#tidb_enable_historical_stats_for_capture) 为 `ON` 时生成了 `capture_replayer_*` 文件，该文件可能不包含统计信息。
 
 ## 使用 `PLAN REPLAYER` 导入集群信息
 
