@@ -4443,6 +4443,19 @@ explain select * from t where age=5;
 - `Projection` 算子最终下推与否，还取决于优化器对查询代价的综合评估。
 - 对于从 v8.3.0 以前的版本升级到 v8.3.0 或更新版本的 TiDB 集群，该变量将默认为 `OFF`。
 
+### `tidb_opt_range_max_count` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：是
+- 类型：整数型
+- 默认值：`1000`
+- 取值范围：`[0, 9223372036854775807]`
+- 该变量用于设置 [Skyline-Pruning](/choose-index.md#skyline-pruning) 比较等值或 `IN` 条件数量时使用的扫描范围数量阈值。当某条访问路径构造的扫描范围数量超过该阈值时，优化器不再仅因其具有更多等值或 `IN` 条件而赋予其比较优势。其他比较维度仍然生效。
+- 将该变量设置为 `0` 可禁用该阈值，保留此前基于等值或 `IN` 条件数量的比较行为。当扫描范围数量等于阈值时，也保留原有比较行为。
+- 该变量仅影响候选访问路径的比较，不限制扫描范围的构造数量或内存用量。构造扫描范围的内存用量由 [`tidb_opt_range_max_size`](#tidb_opt_range_max_size-从-v640-版本开始引入) 控制。
+- 升级时，如果尚未设置该变量，TiDB 会将其初始化为默认值 `1000`，已有值保持不变。默认的非零阈值可能改变包含大量扫描范围的查询的索引选择。
+
 ### `tidb_opt_range_max_size` <span class="version-mark">从 v6.4.0 版本开始引入</span>
 
 - 作用域：SESSION | GLOBAL
