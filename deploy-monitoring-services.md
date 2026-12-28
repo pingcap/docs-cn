@@ -247,6 +247,8 @@ url = https://grafana.net
     - 在 **Access** 处，选择 **Server**，由与 Prometheus 同机部署的 Grafana 服务端通过本机地址访问 Prometheus。
     - 根据需求指定其它字段。
 
+    如果反向代理使用子路径（例如 `--web.external-url=https://example.org/prometheus`），Prometheus 默认使用该路径作为 `--web.route-prefix`。此时，**URL** 填写 `http://127.0.0.1:9090/prometheus`。如果反向代理在转发时移除了该前缀，且 Prometheus 显式设置了 `--web.route-prefix=/`，则 **URL** 仍填写 `http://127.0.0.1:9090`。
+
 5. 点击 **Add** 保存新的数据源。
 
 ### 第 2 步：导入 Grafana 面板
