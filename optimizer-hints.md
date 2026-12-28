@@ -905,6 +905,8 @@ SELECT /*+ STRAIGHT_JOIN() */ * FROM t t1, t t2 WHERE t1.a = t2.a;
 
 如果指定的 `N` 超出了物理优化阶段的搜索范围，TiDB 会返回 warning，并根据不存在该 Hint 时一样的策略选择最优物理计划。
 
+在 v8.5.9 之前，如果启用了 Cascades 优化器，该 Hint 不会生效。
+
 以下示例会强制优化器在物理阶段选择搜索到的第 3 个物理计划：
 
 {{< copyable "sql" >}}
