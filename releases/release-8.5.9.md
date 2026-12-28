@@ -197,6 +197,12 @@ TiDB 版本：8.5.9
 
     修改持久化默认 store 限制后，PD 和调度服务均不支持降级到尚未实现此功能的版本。
 
+* 移除旧版 Cascades planner，忽略 `USE_CASCADES` Hint [#66613](https://github.com/pingcap/tidb/issues/66613) @[AilinKid](https://github.com/AilinKid) <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22237/files --> <!-- pr: https://github.com/pingcap/tidb/pull/71361 -->
+
+    在 v8.5.0 至 v8.5.8 中，旧版 Cascades planner 为实验特性。从 v8.5.9 开始，TiDB 已移除该功能。包含 `USE_CASCADES(TRUE)` 或 `USE_CASCADES(FALSE)` 的 SQL 语句仍可执行，但 TiDB 会忽略该 Hint。
+
+    更多信息，请参考[用户文档](https://docs.pingcap.com/zh/tidb/v8.5/optimizer-hints#use_cascadesboolean_value)。
+
 ### MySQL 兼容性
 
 * 引入索引级 `PRE_SPLIT_REGIONS` 选项 [#69399](https://github.com/pingcap/tidb/issues/69399) @[expxiaoli](https://github.com/expxiaoli) <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22171/files --> <!-- pr: https://github.com/pingcap/tidb/pull/73106 -->
@@ -225,6 +231,7 @@ TiDB 版本：8.5.9
 
 | 变量名 | 修改类型 | 描述 |
 |--------|------------------------------|------|
+| [`tidb_enable_cascades_planner`](https://docs.pingcap.com/zh/tidb/v8.5/system-variables#tidb_enable_cascades_planner) | 废弃 | 从 v8.5.9 开始废弃。执行 `SET tidb_enable_cascades_planner = ON` 仍会成功，但 TiDB 会返回废弃警告，该变量的会话值和全局值始终为 `OFF`。你也无法通过 `SET_VAR` Hint 启用旧版 Cascades planner。 <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22237/files --> |
 | [`tidb_redact_log`](https://docs.pingcap.com/zh/tidb/v8.5/system-variables#tidb_redact_log) | 修改 | 对于新建集群，默认值从 `OFF` 修改为 `ON`。该变量用于控制在记录 TiDB 日志和慢查询日志时，是否对 SQL 语句中的用户信息进行脱敏。从早期版本升级到当前版本时，该变量的持久化值保持不变，例如，升级前 `tidb_redact_log` 为 `OFF`，升级后仍为 `OFF`。 <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22185/files --> |
 | [`tidb_wait_split_region_timeout`](https://docs.pingcap.com/zh/tidb/v8.5/system-variables#tidb_wait_split_region_timeout) | 修改 | 从 v8.5.9 开始，TiDB 还使用该变量计算 `PRE_SPLIT_REGIONS AUTO` 的时间预算。同一 DDL 任务中的所有 `AUTO` 索引默认共享 330 秒，包括 DDL worker 内部会话中该变量的值（默认 300 秒）和为加载统计信息固定预留的 30 秒。在提交 `ADD INDEX` 或 `CREATE INDEX` 的会话中修改该变量不会影响此预算。 <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22171/files --> |
 | [`tidb_enable_adaptive_limit_scan`](https://docs.pingcap.com/zh/tidb/v8.5/system-variables#tidb_enable_adaptive_limit_scan-从-v859-版本开始引入) | 新增 | 用于控制是否对部分有序 `LIMIT` 查询启用自适应准入控制。启用后，TiDB 会根据查询仍需处理的行数动态调整扫描工作量，以减少不必要的资源消耗。新建集群的默认值为 `ON`。升级时保留原有值，如果此前未设置则设为 `OFF`。 <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22193/files --> |
