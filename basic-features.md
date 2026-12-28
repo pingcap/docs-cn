@@ -127,7 +127,7 @@ summary: 了解 TiDB 的功能概览。
 | [TiFlash 副本选择策略](/system-variables.md#tiflash_replica_read-从-v730-版本开始引入) | Y |  Y  |  Y  | N | N | N | N |
 | [索引合并](/explain-index-merge.md) | Y |  Y  |  Y  | Y | Y | Y | Y |
 | [基于 SQL 的数据放置规则](/placement-rules-in-sql.md) | Y |  Y  |  Y  | Y | Y | Y | E |
-| [Cascades Planner](/system-variables.md#tidb_enable_cascades_planner) | 已移除[^7] | E | E | E | E | E | E |
+| [Cascades Planner](/system-variables.md#tidb_enable_cascades_planner) | 旧版已移除[^7] | E | E | E | E | E | E |
 | [Runtime Filter](/runtime-filter.md) | Y |  Y  |  Y  | N | N | N | N |
 
 </StickyHeaderTable>
