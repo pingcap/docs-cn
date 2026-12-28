@@ -61,7 +61,9 @@ TiDB 版本：8.5.9
 
 * 为 BR 快照备份引入仓库布局 (repository layout)（实验特性）[#67964](https://github.com/pingcap/tidb/issues/67964) @[YuJuncen](https://github.com/YuJuncen) **tw@lilin90** **fd@ginkgoch** <!--2491-->
 
-    为 BR 和 Log-Backup 新增 repository 布局（`--storage-layout=repo`），通过重构 S3 路径，使用带 store-id 前缀的目录，从而启用 S3 自动分区，并解决大规模集群中的 503 Slow Down 限流问题。
+    设置 `--storage-layout=repo` 后，你可以在同一存储路径下创建、恢复和管理多份快照备份。你可以使用 `br repo snapshot` 列出备份、查看备份元数据并删除指定备份。在多次备份中复用存储前缀，有助于降低向 Amazon S3 等对象存储写入大量数据时发生限流和超时的风险。
+
+    你可以使用仓库中已完成的全量快照备份作为按时间点恢复 (PITR) 的基线。日志备份仍使用独立的存储路径。默认布局仍为 `legacy`。
 
     更多信息，请参考[用户文档](https://docs.pingcap.com/zh/tidb/v8.5/br-snapshot-repository-layout)。
 
