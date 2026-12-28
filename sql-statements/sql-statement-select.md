@@ -248,7 +248,9 @@ Query OK, 3 rows affected (0.00 sec)
 
 ## 限制单条查询读取的 Key 数量
 
-如果要限制查询扫描的数据量，可以设置 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read)。`LIMIT` 只限制返回的行数。例如，`COUNT(*)` 只返回一行结果，但可能需要扫描全表。
+如果要限制查询扫描的数据量，可以设置系统变量 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read)。`LIMIT` 只限制返回的行数。例如，`COUNT(*)` 只返回一行结果，但可能需要扫描全表。
+
+该上限仅适用于通过 Coprocessor 请求读取的 Key。你可以使用 `EXPLAIN` 查看执行计划。点查算子 [`Point_Get` 和 `Batch_Point_Get`](/explain-indexes.md#point_get-和-batch_point_get) 读取的 Key 不计入该上限，也不会增加会话状态变量 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined) 的值。
 
 执行 `SET SESSION tidb_max_keys_read = 100000;` 可以将当前会话中每条 `SELECT` 语句的上限设为 100000 个 Key。你也可以使用 `SET_VAR` Hint 为单条语句指定不同的上限。
 
@@ -266,7 +268,7 @@ SELECT /*+ SET_VAR(tidb_max_keys_read=2) */ COUNT(*) FROM key_read_demo;
 ERROR 8274 (HY000): tidb_max_keys_read limit exceeded
 ```
 
-要查看单条查询检查的 Key 数量，可以在同一会话中先清零 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined)，再执行查询并查看计数。以下示例仅对本次查询取消限制，查询结果和计数均为 `3`。
+要查看单条查询检查的 Key 数量，可以在同一会话中先清零 `tidb_keys_examined`，再执行查询并查看计数。以下示例仅对本次查询取消限制，查询结果和计数均为 `3`。
 
 ```sql
 FLUSH STATUS;

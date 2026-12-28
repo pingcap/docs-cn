@@ -3496,7 +3496,8 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 - 类型：整数型
 - 默认值：`0`
 - 范围：`[0, 18446744073709551615]`
-- 限制单条 [`SELECT` 语句](/sql-statements/sql-statement-select.md#限制单条查询读取的-key-数量)读取的 Key 数量。`0` 表示不限制。超过限制时，TiDB 中止该语句并返回错误 `8274 (HY000): tidb_max_keys_read limit exceeded`。此限制不适用于 `INSERT`、`UPDATE` 或 `DELETE` 语句。
+- 限制单条 [`SELECT` 语句](/sql-statements/sql-statement-select.md#限制单条查询读取的-key-数量)通过 Coprocessor 请求读取的 Key 数量。`0` 表示不限制。超过限制时，TiDB 中止该语句并返回错误 `8274 (HY000): tidb_max_keys_read limit exceeded`。此限制不适用于 `INSERT`、`UPDATE` 或 `DELETE` 语句。
+- `Point_Get` 和 `Batch_Point_Get` 算子读取的 Key 不计入该上限。
 - 同一条语句的所有 Coprocessor 请求共用一个上限。例如，执行 `IndexLookUp` 时，扫描索引和回表读取的 Key 都计入该上限。由于多个请求可能并行执行，实际读取的 Key 数量可能超过设定值。
 - 当该变量大于 `0` 时，TiDB 禁用 `IndexLookUp` 下推。此时指定 `INDEX_LOOKUP_PUSHDOWN` Hint 不生效，TiDB 会返回警告。
 - 要查看当前会话累计检查的 Key 数量，请查看状态变量 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined)。
