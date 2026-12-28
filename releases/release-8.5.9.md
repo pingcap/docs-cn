@@ -27,7 +27,7 @@ TiDB 版本：8.5.9
 
     更多信息，请参考[用户文档](https://docs.pingcap.com/zh/tidb/v8.5/sql-statement-add-index#自动-region-预切分)。
 
-* 新增可选的 changefeed 级低延时性能模式（实验特性） [#5705](https://github.com/pingcap/ticdc/issues/5705) @[asddongmen](https://github.com/asddongmen) **tw@lilin90** **fd@ginkgoch** <!--2490--> <!-- pr: https://github.com/pingcap/ticdc/pull/6393 -->
+* 新增可选的 changefeed 级低延时性能模式（实验特性）[#5705](https://github.com/pingcap/ticdc/issues/5705) @[asddongmen](https://github.com/asddongmen) **tw@lilin90** **fd@ginkgoch** <!--2490--> <!-- pr: https://github.com/pingcap/ticdc/pull/6393 -->
 
     使用 [TiCDC 新架构](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-architecture) 时，你可以在 changefeed 配置中设置 `performance-mode = "low-latency"`，启用实验性的低延时模式。该模式可降低 checkpoint 延迟，但会增加 CPU 使用量。实际改善程度取决于工作负载。默认模式仍为 `"throughput"`。
 
@@ -49,7 +49,7 @@ TiDB 版本：8.5.9
 
 ### 数据库运维
 
-* 支持在使用 BR 恢复备份时指定新的数据库名或表名（实验特性） [#51711](https://github.com/pingcap/tidb/issues/51711) [#65911](https://github.com/pingcap/tidb/issues/65911) @[LykxSassinator](https://github.com/LykxSassinator) **tw@qiancai** **fd@ginkgoch** <!--2007--> <!-- doc pr: https://github.com/pingcap/docs-cn/pull/21936 --> <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/72580 --> <!-- exported-on-2026-12-14 -->
+* 支持在使用 BR 恢复备份时指定新的数据库名或表名（实验特性）[#51711](https://github.com/pingcap/tidb/issues/51711) [#65911](https://github.com/pingcap/tidb/issues/65911) @[LykxSassinator](https://github.com/LykxSassinator) **tw@qiancai** **fd@ginkgoch** <!--2007--> <!-- doc pr: https://github.com/pingcap/docs-cn/pull/21936 --> <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/72580 --> <!-- exported-on-2026-12-14 -->
 
     使用 BR 恢复数据库或表时，你可以指定不同的名称。例如，你可以在保留原表的同时恢复该表的历史副本，用于比较数据或恢复误删的记录，而不影响原表。
 
@@ -59,7 +59,7 @@ TiDB 版本：8.5.9
 
     更多信息，请参考[用户文档](https://docs.pingcap.com/zh/tidb/v8.5/br-snapshot-manual)。
 
-* 为 BR 快照备份引入仓库布局 (repository layout) [#67964](https://github.com/pingcap/tidb/issues/67964) @[YuJuncen](https://github.com/YuJuncen) **tw@lilin90** **fd@ginkgoch** <!--2491-->
+* 为 BR 快照备份引入仓库布局 (repository layout)（实验特性）[#67964](https://github.com/pingcap/tidb/issues/67964) @[YuJuncen](https://github.com/YuJuncen) **tw@lilin90** **fd@ginkgoch** <!--2491-->
 
     为 BR 和 Log-Backup 新增 repository 布局（`--storage-layout=repo`），通过重构 S3 路径，使用带 store-id 前缀的目录，从而启用 S3 自动分区，并解决大规模集群中的 503 Slow Down 限流问题。
 
@@ -77,7 +77,7 @@ TiDB 版本：8.5.9
 
 * 增强 statement summary 的聚合与持久化能力 [#67924](https://github.com/pingcap/tidb/issues/67924) @[nolouch](https://github.com/nolouch) **tw@lilin90** **fd@huoyao1125** <!--2470--> <!-- doc pr: https://github.com/pingcap/docs/pull/23001 --> <!-- pr: https://github.com/pingcap/tidb/pull/69129 -->
 
-    从 v8.5.9 开始，TiDB 新增两个需手动启用的系统变量，以完善 statement summary 的记录。将 `tidb_stmt_summary_group_by_user` 设为 `ON`，可将不同用户执行的相同 SQL digest 分别聚合为独立记录，便于区分不同用户的查询性能。修改该变量会清空现有的内存 statement summary 数据，但不影响已持久化的历史记录。
+    从 v8.5.9 开始，TiDB 新增两个可手动启用的系统变量，以完善 statement summary 的记录。将 `tidb_stmt_summary_group_by_user` 设为 `ON`，可将不同用户执行的相同 SQL digest 分别聚合为独立记录，便于区分不同用户的查询性能。修改该变量会清空现有的内存 statement summary 数据，但不影响已持久化的历史记录。
 
     启用 [`tidb_stmt_summary_enable_persistent`](https://docs.pingcap.com/zh/tidb/v8.5/system-variables#tidb_stmt_summary_enable_persistent-从-v660-版本开始引入) 后，将 `tidb_stmt_summary_persist_evicted` 设为 `ON`，可将持久化 statement summary 中被 LRU 缓存驱逐的每条记录写入日志，并标记为 `"evicted": true`，避免丢失单条语句的详细信息。驱逐记录会异步写入，缓冲区满时可能被丢弃。statement summary 历史表不会返回这些记录。
 
@@ -109,7 +109,7 @@ TiDB 版本：8.5.9
 
 ### 数据迁移
 
-* Changefeed Debezium 协议支持在输出消息中携带 start_ts [#5904](https://github.com/pingcap/ticdc/issues/5904) @[ekexium](https://github.com/ekexium) **tw@lilin90** **fd@ginkgoch** <!--2483--> <!-- doc pr: https://github.com/pingcap/docs/pull/23614 --> <!-- pr: https://github.com/pingcap/ticdc/pull/6039 -->
+* Changefeed Debezium 协议支持在输出消息中携带 `start_ts` [#5904](https://github.com/pingcap/ticdc/issues/5904) @[ekexium](https://github.com/ekexium) **tw@lilin90** **fd@ginkgoch** <!--2483--> <!-- doc pr: https://github.com/pingcap/docs/pull/23614 --> <!-- pr: https://github.com/pingcap/ticdc/pull/6039 -->
 
     使用 [TiCDC 新架构](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-architecture) 时，你可以在 Debezium JSON DML 消息中同时携带 `source.start_ts` 和 `source.commit_ts`，以便将变更事件与应用记录关联起来。在 sink URI 中设置 `debezium-include-start-ts=true`，或在 changefeed 配置文件的 `[sink.debezium]` 下设置 `include-start-ts = true`，即可启用该选项。该选项默认关闭。
 
@@ -145,11 +145,11 @@ TiDB 版本：8.5.9
 
     使用 [TiCDC 新架构](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-architecture) 时，你可以为 Kafka changefeed 设置 `ignore-update-only-columns`，当只有列表中指定的非键列发生变化时，跳过整个 `UPDATE` 事件。如果事件修改了主键列、唯一键列或任何未列出的列，则仍会保留该事件。
 
-    更多信息，请参考[用户文档](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-filter#event-filter-事件过滤器-span-classversion-mark从-v620-版本开始引入span)。
+    更多信息，请参考[用户文档](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-changefeed-config/#ignore-update-only-columns-从-v859-版本开始引入)。
 
 * 支持为 TiCDC MySQL sink 可选启用单表事务顺序保证 [#12971](https://github.com/pingcap/tiflow/issues/12971) [#12936](https://github.com/pingcap/tiflow/issues/12936) [#6827](https://github.com/pingcap/ticdc/issues/6827) @[wk989898](https://github.com/wk989898) **tw@lilin90** **fd@ginkgoch** <!--2507--> <!-- pr: https://github.com/pingcap/tiflow/pull/12990 --> <!-- pr: https://github.com/pingcap/ticdc/pull/6929 -->
 
-    对于 MySQL 兼容下游，可以设置 `sink.mysql-config.txn-order-tables`，在每张匹配的表内保留事务边界和上游提交顺序。该列表默认为空。如果规则匹配到正在同步的分区表，TiCDC 会拒绝该规则。恢复和回放语义保持不变。
+    对于兼容 MySQL 的下游，可以设置 `sink.mysql-config.txn-order-tables`，在每张匹配的表内保留事务边界和上游提交顺序。该列表默认为空。如果规则匹配到正在同步的分区表，TiCDC 会拒绝该规则。恢复和回放语义保持不变。
 
     更多信息，请参考[用户文档](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-changefeed-config#txn-order-tables-从-v859-版本开始引入)。
 
