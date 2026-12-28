@@ -205,6 +205,12 @@ TiDB 版本：8.5.9
 
     更多信息，请参考[用户文档](https://docs.pingcap.com/zh/tidb/v8.5/optimizer-hints#use_cascadesboolean_value)。
 
+* `FLUSH STATUS` 支持清零当前会话的 Key 检查计数 [#66925](https://github.com/pingcap/tidb/issues/66925) @[Tema](https://github.com/Tema) <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22181/files; doc-pr: https://github.com/pingcap/docs/pull/24867/files --> <!-- pr: https://github.com/pingcap/tidb/pull/72494 -->
+
+    在 v8.5.8 及更早版本中，执行 `FLUSH STATUS` 不会重置任何状态变量。从 v8.5.9 开始，该语句将当前会话中状态变量 `tidb_keys_examined` 的值重置为 `0`，但不会改变 `tidb_max_keys_read` 的设置。执行 `FLUSH STATUS` 需要 `RELOAD` 权限。
+
+    更多信息，请参考[用户文档](https://docs.pingcap.com/zh/tidb/v8.5/sql-statement-flush-status)。
+
 ### MySQL 兼容性
 
 * 引入索引级 `PRE_SPLIT_REGIONS` 选项 [#69399](https://github.com/pingcap/tidb/issues/69399) @[expxiaoli](https://github.com/expxiaoli) <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22171/files --> <!-- pr: https://github.com/pingcap/tidb/pull/73106 -->
@@ -238,8 +244,15 @@ TiDB 版本：8.5.9
 | [`tidb_wait_split_region_timeout`](https://docs.pingcap.com/zh/tidb/v8.5/system-variables#tidb_wait_split_region_timeout) | 修改 | 从 v8.5.9 开始，TiDB 还使用该变量计算 `PRE_SPLIT_REGIONS AUTO` 的时间预算。同一 DDL 任务中的所有 `AUTO` 索引默认共享 330 秒，包括 DDL worker 内部会话中该变量的值（默认 300 秒）和为加载统计信息固定预留的 30 秒。在提交 `ADD INDEX` 或 `CREATE INDEX` 的会话中修改该变量不会影响此预算。 <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22171/files --> |
 | [`tidb_enable_adaptive_limit_scan`](https://docs.pingcap.com/zh/tidb/v8.5/system-variables#tidb_enable_adaptive_limit_scan-从-v859-版本开始引入) | 新增 | 用于控制是否对部分有序 `LIMIT` 查询启用自适应准入控制。启用后，TiDB 会根据查询仍需处理的行数动态调整扫描工作量，以减少不必要的资源消耗。新建集群的默认值为 `ON`。升级时保留原有值，如果此前未设置则设为 `OFF`。 <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22193/files --> |
 | [`tidb_enable_connection_event_log`](https://docs.pingcap.com/zh/tidb/v8.5/system-variables#tidb_enable_connection_event_log-从-v859-版本开始引入) | 新增 | 用于控制 TiDB 是否将客户端成功登录和通过 `COM_QUIT` 命令断开连接的事件写入 TiDB 日志。默认值为 `OFF`。如果客户端频繁建立和关闭连接，启用该变量可能会产生大量日志。 <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22215/files --> |
+| [`tidb_max_keys_read`](https://docs.pingcap.com/zh/tidb/v8.5/system-variables#tidb_max_keys_read-从-v859-版本开始引入) | 新增 | 限制单条 `SELECT` 语句通过 Coprocessor 请求读取的 Key 数量。默认值为 `0`，表示不限制。 <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22181/files; doc-pr: https://github.com/pingcap/docs/pull/24867/files --> |
 | [`tidb_stmt_summary_group_by_user`](https://docs.pingcap.com/zh/tidb/v8.5/system-variables#tidb_stmt_summary_group_by_user) | 新增 | 用于控制是否将执行 SQL 语句的用户纳入 statement summary 表的聚合维度。在 TiDB Self-Managed 中，默认值为 `OFF`。修改该变量会清空内存中的 statement summary 数据，但不影响已持久化到磁盘的历史数据。启用后，随着同一 SQL digest 对应的执行用户增多，statement summary 记录数可能会增加，从而占用更多内存。 <!-- tw:lilin90; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/21694/files --> <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/21694/files --> |
 | [`tidb_stmt_summary_persist_evicted`](https://docs.pingcap.com/zh/tidb/v8.5/system-variables#tidb_stmt_summary_persist_evicted) | 新增 | 用于控制启用 statement summary 持久化后，是否将 LRU 驱逐的每条记录异步写入 statement summary 日志。默认值为 `OFF`。 <!-- tw:lilin90; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/21694/files --> <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/21694/files --> |
+
+### 状态变量
+
+| 变量名 | 修改类型 | 描述 |
+|--------|------------------------------|------|
+| [`tidb_keys_examined`](https://docs.pingcap.com/zh/tidb/v8.5/status-variables#tidb_keys_examined-从-v859-版本开始引入) | 新增 | 用于记录当前会话中通过 Coprocessor 请求累计检查的 Key 数量。 <!-- tw:qiancai; docs-cn-pr: https://github.com/pingcap/docs-cn/pull/22181/files; doc-pr: https://github.com/pingcap/docs/pull/24867/files --> |
 
 ### 配置参数
 
