@@ -1593,7 +1593,6 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 
 引用该变量的文档：
 
-- [使用 PLAN REPLAYER 保存和恢复集群现场信息](/sql-plan-replayer.md)
 - [系统变量](/system-variables.md#tidb_enable_historical_stats)
 - [TiDB 8.2.0 Release Notes](/releases/release-8.2.0.md)
 - [TiDB 6.6.0 Release Notes](/releases/release-6.6.0.md)
@@ -1602,6 +1601,7 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 
 引用该变量的文档：
 
+- [使用 PLAN REPLAYER 保存和恢复集群现场信息](/sql-plan-replayer.md)
 - [系统变量](/system-variables.md#tidb_enable_historical_stats_for_capture)
 - [TiDB 6.6.0 Release Notes](/releases/release-6.6.0.md)
 
