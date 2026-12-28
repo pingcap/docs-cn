@@ -31,7 +31,7 @@ TiDB 根据 `sql-statement` 整理出以下集群现场信息：
 - `EXPLAIN [ANALYZE] sql-statement` 的结果
 - 优化器进行查询优化的一些内部步骤的记录
 
-历史统计信息功能从 v8.5.9 开始废弃，从 v9.0.0 开始移除。执行带有 `WITH STATS AS OF TIMESTAMP` 子句的 `PLAN REPLAYER DUMP` 语句会返回错误。请使用不带该子句的语句导出当前统计信息。
+历史统计信息功能从 v8.5.9 开始废弃。从 v9.0.0 开始，该功能已移除，执行带有 `WITH STATS AS OF TIMESTAMP` 子句的 `PLAN REPLAYER DUMP` 语句会返回错误。请使用不带该子句的语句导出当前统计信息。
 
 > **注意：**
 >
