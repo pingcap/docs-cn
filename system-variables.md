@@ -1836,14 +1836,14 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 
 > **警告：**
 >
-> 从 v8.5.9 开始，旧版 Cascades planner 已移除，该变量已废弃。设置该变量仍会成功，但会返回废弃警告且不再生效。该变量的读取值始终为 `OFF`。
+> 从 v8.5.9 开始，TiDB 已移除旧版 Cascades planner，并废弃了该变量。执行 `SET tidb_enable_cascades_planner = ON` 仍会成功，但 TiDB 会返回废弃警告。该变量的会话值和全局值始终为 `OFF`。如果应用在建立连接时设置了该变量，建议移除相应的 `SET` 语句。
 
 - 作用域：SESSION | GLOBAL
 - 是否持久化到集群：是
-- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：从 v8.5.9 开始，不受该 Hint 控制，在之前的版本中受该 Hint 控制
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：从 v8.5.9 开始为否，之前为是
 - 类型：布尔型
 - 默认值：`OFF`
-- 在 v8.5.9 之前，这个变量用于控制是否开启 Cascades planner。
+- 在 v8.5.9 之前，该变量用于控制是否启用旧版 Cascades planner。该功能为实验特性，不建议在生产环境中使用。
 
 ### `tidb_enable_check_constraint` <span class="version-mark">从 v7.2.0 版本开始引入</span>
 

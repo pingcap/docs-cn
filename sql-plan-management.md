@@ -809,7 +809,7 @@ CREATE GLOBAL BINDING for SELECT * FROM t WHERE a < 100 AND b < 100 USING SELECT
     | :-------- | :------------- |
     | memory_quota |  查询过程最多可以使用多少内存 |
     | use_toja | 优化器是否考虑把子查询转化为 join |
-    | use_cascades | 在 v8.5.9 之前用于指定是否使用 Cascades 优化器。从 v8.5.9 开始，该 Hint 被忽略。 |
+    | use_cascades | 从 v8.5.9 开始，TiDB 会忽略该 Hint。在此之前，该 Hint 用于指定是否使用旧版 Cascades 优化器。 |
     | no_index_merge | 优化器是否考虑将 index merge 作为一个读表选项 |
     | read_consistent_replica | 是否强制读表时使用 follower read |
     | max_execution_time | 查询过程最多消耗多少时间 |

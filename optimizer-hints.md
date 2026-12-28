@@ -793,7 +793,9 @@ SELECT /*+ USE_TOJA(TRUE) */ t1.a, t1.b FROM t1 WHERE t1.a in (SELECT t2.a FROM 
 
 ### USE_CASCADES(boolean_value)
 
-从 v8.5.9 开始，旧版 Cascades planner 已移除。为兼容已有 SQL 语句，TiDB 仍接受 `USE_CASCADES()` Hint，但会忽略该 Hint，无法通过它启用 Cascades planner。系统变量 [`tidb_enable_cascades_planner`](/system-variables.md#tidb_enable_cascades_planner) 也不再生效。
+从 v8.5.9 开始，TiDB 已移除旧版 Cascades planner。包含 `USE_CASCADES(TRUE)` 或 `USE_CASCADES(FALSE)` 的 SQL 语句仍可执行，但 TiDB 会忽略该 Hint。你也无法通过系统变量 [`tidb_enable_cascades_planner`](/system-variables.md#tidb_enable_cascades_planner) 启用 Cascades planner。
+
+在 v8.5.9 之前，`USE_CASCADES(TRUE)` 和 `USE_CASCADES(FALSE)` 分别用于在当前语句中启用和禁用旧版 Cascades planner。
 
 ### MAX_EXECUTION_TIME(N)
 

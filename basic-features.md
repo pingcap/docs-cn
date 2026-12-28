@@ -325,4 +325,4 @@ summary: 了解 TiDB 的功能概览。
 
 [^6]: 从 v7.5.0 开始，[TiDB Binlog](https://docs-archive.pingcap.com/zh/tidb/v8.3/tidb-binlog-overview/) 的数据同步功能被废弃。从 v8.3.0 开始，TiDB Binlog 被完全废弃。从 v8.4.0 开始，TiDB Binlog 被移除。如需进行增量数据同步，请使用 [TiCDC](/ticdc/ticdc-overview.md)。如需按时间点恢复 (point-in-time recovery, PITR)，请使用 [PITR](/br/br-pitr-guide.md)。在将 TiDB 集群升级到 v8.4.0 或之后版本前，务必先切换至 TiCDC 和 PITR。
 
-[^7]: 从 v8.5.9 开始，旧版 Cascades planner 已移除。在 v8.5.8 及更早的 v8.5 版本中，该功能为实验特性。
+[^7]: 在 v8.5.0 至 v8.5.8 中，旧版 Cascades planner 为实验特性。从 v8.5.9 开始，TiDB 已移除该功能。
