@@ -6,7 +6,7 @@ aliases: ['/docs-cn/dev/sql-statements/sql-statement-flush-status/','/docs-cn/de
 
 # FLUSH STATUS
 
-`FLUSH STATUS` 语句将当前会话中 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined) 的值重置为 `0`。该操作不会改变 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read) 的设置。
+从 v8.5.9 和 v9.0.0 版本开始，`FLUSH STATUS` 语句将当前会话中 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined-从-v859-和-v900-版本开始引入) 的值重置为 `0`。该操作不会改变 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read-从-v859-和-v900-版本开始引入) 的设置。执行 `FLUSH STATUS` 需要 `RELOAD` 权限。
 
 ## 语法图
 
@@ -28,74 +28,62 @@ FlushOption ::=
 
 ## 示例
 
-{{< copyable "sql" >}}
-
-```sql
-show status;
-```
-
-```
-+--------------------+--------------------------------------+
-| Variable_name      | Value                                |
-+--------------------+--------------------------------------+
-| Ssl_cipher_list    |                                      |
-| server_id          | 93e2e07d-6bb4-4a1b-90b7-e035fae154fe |
-| ddl_schema_version | 141                                  |
-| Ssl_verify_mode    | 0                                    |
-| Ssl_version        |                                      |
-| Ssl_cipher         |                                      |
-+--------------------+--------------------------------------+
-6 rows in set (0.01 sec)
-```
+在同一会话中创建一个包含 3 行数据的表。先清零计数，再扫描全表并查看计数。
 
 {{< copyable "sql" >}}
 
 ```sql
-show global status;
+CREATE TABLE flush_status_demo (id INT PRIMARY KEY);
+INSERT INTO flush_status_demo VALUES (1), (2), (3);
+FLUSH STATUS;
+SELECT COUNT(*) FROM flush_status_demo;
 ```
 
 ```
-+--------------------+--------------------------------------+
-| Variable_name      | Value                                |
-+--------------------+--------------------------------------+
-| Ssl_cipher         |                                      |
-| Ssl_cipher_list    |                                      |
-| Ssl_verify_mode    | 0                                    |
-| Ssl_version        |                                      |
-| server_id          | 93e2e07d-6bb4-4a1b-90b7-e035fae154fe |
-| ddl_schema_version | 141                                  |
-+--------------------+--------------------------------------+
-6 rows in set (0.00 sec)
++----------+
+| COUNT(*) |
++----------+
+|        3 |
++----------+
 ```
 
 {{< copyable "sql" >}}
 
 ```sql
-flush status;
+SHOW SESSION STATUS LIKE 'tidb_keys_examined';
 ```
 
 ```
-Query OK, 0 rows affected (0.00 sec)
++--------------------+-------+
+| Variable_name      | Value |
++--------------------+-------+
+| tidb_keys_examined | 3     |
++--------------------+-------+
 ```
+
+再次执行 `FLUSH STATUS` 后，当前会话的计数从 `3` 变为 `0`。
 
 {{< copyable "sql" >}}
 
 ```sql
-show status;
+FLUSH STATUS;
+SHOW SESSION STATUS LIKE 'tidb_keys_examined';
 ```
 
 ```
-+--------------------+--------------------------------------+
-| Variable_name      | Value                                |
-+--------------------+--------------------------------------+
-| Ssl_cipher         |                                      |
-| Ssl_cipher_list    |                                      |
-| Ssl_verify_mode    | 0                                    |
-| Ssl_version        |                                      |
-| ddl_schema_version | 141                                  |
-| server_id          | 93e2e07d-6bb4-4a1b-90b7-e035fae154fe |
-+--------------------+--------------------------------------+
-6 rows in set (0.00 sec)
++--------------------+-------+
+| Variable_name      | Value |
++--------------------+-------+
+| tidb_keys_examined | 0     |
++--------------------+-------+
+```
+
+删除示例表。
+
+{{< copyable "sql" >}}
+
+```sql
+DROP TABLE flush_status_demo;
 ```
 
 ## MySQL 兼容性
