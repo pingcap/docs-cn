@@ -322,6 +322,7 @@ TiDB 版本：8.5.9
     - 通过新增系统变量 `tidb_enable_adaptive_limit_scan`，减少符合条件的有序 `LIMIT` 查询的不必要扫描和处理 [#66658](https://github.com/pingcap/tidb/issues/66658) @[solotzg](https://github.com/solotzg) <!-- component: planner, execution --> <!-- pr: https://github.com/pingcap/tidb/pull/73165 --> <!-- exported-on-2026-12-14 -->
     - 改进 `EXPLAIN EXPLORE` 和 `EXPLAIN EXPLORE ANALYZE` 的权限校验：在探索计划前检查调用者对目标语句的权限 [#75411](https://github.com/pingcap/tidb/issues/75411) @[qw4990](https://github.com/qw4990) <!-- component: planner --> <!-- pr: https://github.com/pingcap/tidb/pull/75417 --> <!-- exported-on-2026-12-25 -->
     - 在连接事件日志中新增 `connectionType`、`tlsVersion` 和 `cipherSuite` 字段，帮助识别连接是否使用 TLS 及其 TLS 版本和加密套件 [#75325](https://github.com/pingcap/tidb/issues/75325) @[bb7133](https://github.com/bb7133) <!-- component: sql-infra --> <!-- pr: https://github.com/pingcap/tidb/pull/75363 --> <!-- exported-on-2026-12-25 -->
+    - 加强非相关子查询预求值前的权限检查，防止权限不足的用户通过错误消息、警告、时序或布尔侧信道获取数据 [#75262](https://github.com/pingcap/tidb/issues/75262) @[ChangRui-Ryan](https://github.com/ChangRui-Ryan) <!-- component: planner --> <!-- pr: https://github.com/pingcap/tidb/pull/75412 -->
 
 + TiKV
 
@@ -524,6 +525,9 @@ TiDB 版本：8.5.9
     - 修复清理事务锁时，如果另一个事务在原主锁的 key 上持有共享锁，可能返回意外的 `PrimaryMismatch` 错误的问题 [#20117](https://github.com/tikv/tikv/issues/20117) @[wfxr](https://github.com/wfxr) <!-- component: transaction --> <!-- pr: https://github.com/tikv/tikv/pull/20121 --> <!-- exported-on-2026-12-14 -->
     - 修复启用公平锁时，恢复执行的请求在未获取锁的情况下失败后，等待该 key 上锁的悲观锁请求可能一直阻塞到 `wait-for-lock-timeout` 的问题 [#20339](https://github.com/tikv/tikv/issues/20339) @[madhavramesh](https://github.com/madhavramesh) <!-- component: transaction --> <!-- pr: https://github.com/tikv/tikv/pull/20416 --> <!-- exported-on-2026-12-14 -->
     - 修复 TiKV 中垃圾回收与 Raft 快照应用重叠时，已删除数据可能重新出现的问题 [#20503](https://github.com/tikv/tikv/issues/20503) @[jiadebin](https://github.com/jiadebin) <!-- component: tikv --> <!-- pr: https://github.com/tikv/tikv/pull/20530 --> <!-- exported-on-2026-12-25 -->
+    - 修复日志备份在重试上传或两次 flush 完成时间相近时，发布的 checkpoint 可能超前于已持久化的备份数据，进而可能导致按时间点恢复遗漏已提交数据的问题 [#19897](https://github.com/tikv/tikv/issues/19897) @[YuJuncen](https://github.com/YuJuncen) <!-- component: br --> <!-- pr: https://github.com/tikv/tikv/pull/20547 -->
+    - 修复 Region 在观测重试期间发生分裂后，日志备份的 checkpoint 可能停止推进的问题 [#20455](https://github.com/tikv/tikv/issues/20455) @[YuJuncen](https://github.com/YuJuncen) <!-- component: tikv --> <!-- pr: https://github.com/tikv/tikv/pull/20547 -->
+    - 修复日志备份任务在查找 checkpoint 期间被暂停、随后恢复时，可能遗漏记录的问题 [#20502](https://github.com/tikv/tikv/issues/20502) @[YuJuncen](https://github.com/YuJuncen) <!-- component: tikv --> <!-- pr: https://github.com/tikv/tikv/pull/20547 -->
 
 + PD
 
