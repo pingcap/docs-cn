@@ -35,6 +35,10 @@ TiDB 根据 `sql-statement` 整理出以下集群现场信息：
 
 如果没有找到指定时间之前的历史统计信息，TiDB 会直接导出最新统计信息（和未指定时间时的行为一致），并且在导出的 `ZIP` 文件中的 `errors.txt` 中输出错误信息。
 
+> **警告：**
+>
+> 从 v8.5.9 开始，历史统计信息功能已废弃，将在未来版本中移除。执行带有 `WITH STATS AS OF TIMESTAMP` 子句的 `PLAN REPLAYER DUMP` 语句时，TiDB 会返回废弃警告。要导出当前统计信息，请省略该子句。
+
 > **注意：**
 >
 > `PLAN REPLAYER` **不会**导出表中数据
@@ -287,7 +291,10 @@ Empty set (0.01 sec)
 
 ### 开启 `PLAN REPLAYER CONTINUOUS CAPTURE`
 
-`PLAN REPLAYER CONTINUOUS CAPTURE` 功能通过系统变量 [`tidb_enable_plan_replayer_continuous_capture`](/system-variables.md#tidb_enable_plan_replayer_continuous_capture-从-v700-版本开始引入) 控制。要开启 `PLAN REPLAYER CONTINUOUS CAPTURE`，将变量值设为 `ON`。
+在 v8.5 系列中，`PLAN REPLAYER CONTINUOUS CAPTURE` 依赖历史统计信息。要开启此功能，请按以下顺序设置系统变量：
+
+1. 将全局系统变量 [`tidb_enable_historical_stats`](/system-variables.md#tidb_enable_historical_stats) 设为 `ON`。从 v8.5.9 开始，设置该变量时，TiDB 会返回废弃警告，但该设置仍然生效。
+2. 将系统变量 [`tidb_enable_plan_replayer_continuous_capture`](/system-variables.md#tidb_enable_plan_replayer_continuous_capture-从-v700-版本开始引入) 设为 `ON`。
 
 ### 查看 `PLAN REPLAYER CONTINUOUS CAPTURE` 抓取结果
 

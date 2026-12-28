@@ -2400,6 +2400,7 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 类型：布尔型
 - 默认值：`OFF`
 - 这个变量用来控制是否开启 [`PLAN REPLAYER CONTINUOUS CAPTURE` 功能](/sql-plan-replayer.md#使用-plan-replayer-continuous-capture)。默认值 `OFF` 代表关闭功能。
+- 将该变量设为 `ON` 前，请将 [`tidb_enable_historical_stats`](#tidb_enable_historical_stats) 设为 `ON`，否则 TiDB 会报错。
 
 ### `tidb_enable_point_get_cache`
 
