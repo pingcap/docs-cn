@@ -49,13 +49,13 @@ TiDB 版本：8.5.9
 
 ### 数据库运维
 
-* 支持在使用 BR 恢复备份时指定新的数据库名或表名（实验特性） [#51711](https://github.com/pingcap/tidb/issues/51711) @[LykxSassinator](https://github.com/LykxSassinator) **tw@qiancai** **fd@ginkgoch** <!--2007--> <!-- doc pr: https://github.com/pingcap/docs-cn/pull/21936 -->
+* 支持在使用 BR 恢复备份时指定新的数据库名或表名（实验特性） [#51711](https://github.com/pingcap/tidb/issues/51711) [#65911](https://github.com/pingcap/tidb/issues/65911) @[LykxSassinator](https://github.com/LykxSassinator) **tw@qiancai** **fd@ginkgoch** <!--2007--> <!-- doc pr: https://github.com/pingcap/docs-cn/pull/21936 --> <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/72580 --> <!-- exported-on-2026-12-14 -->
 
     使用 BR 恢复数据库或表时，你可以指定不同的名称。例如，你可以在保留原表的同时恢复该表的历史副本，用于比较数据或恢复误删的记录，而不影响原表。
 
     使用 `--rename` 选项指定数据库名或表名的映射关系，例如 `--rename 'source_db:target_db'` 或 `--rename 'source_db.orders:target_db.orders_backup'`。首次恢复前，请确保目标表不存在。此外，还需要指定 `--with-sys-table=false`，因为 `--rename` 不支持恢复系统表。
 
-    该功能支持快照恢复和按时间点恢复 (PITR)，包括仅恢复日志。该功能不支持增量快照恢复。
+    该功能支持快照恢复和按时间点恢复 (PITR)，包括仅恢复日志。该功能不支持增量快照恢复。BR 还可避免路由恢复时的恢复冲突和 checkpoint 不匹配。
 
     更多信息，参见[文档](/br/br-snapshot-manual.md)。
 
@@ -109,7 +109,7 @@ TiDB 版本：8.5.9
 
     TiCDC Debezium JSON DML 消息现在可以在携带 `commit_ts` 的同时携带源事务的 `start_ts`，从而为下游消费者提供一个稳定键，用于将变更事件与应用侧归因记录进行关联。你可以通过 sink URI 参数 `debezium-include-start-ts=true` 或 `[sink.debezium] include-start-ts = true` 启用该功能；出于兼容性考虑，该功能默认关闭。
 
-    更多信息，参见[文档](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-debezium/#包含事务开始-tso)。
+    更多信息，参见[文档](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-debezium#包含事务开始-tso)。
 
 * 支持使用 Dumpling 将数据导出为 Apache Parquet 文件 [#68069](https://github.com/pingcap/tidb/issues/68069) @[D3Hunter](https://github.com/D3Hunter) **tw@qiancai** **fd@alastori** <!--2504--> <!-- doc pr: https://github.com/pingcap/docs/pull/23933 -->
 
@@ -318,7 +318,7 @@ TiDB 版本：8.5.9
     - 将 Go 构建工具链升级到 1.27.3，并提升与新标准库的兼容性；压缩字节输出和 Unicode 大小写映射可能发生变化，但现有压缩数据仍可读取 [#72448](https://github.com/pingcap/tidb/issues/72448) @[YangKeao](https://github.com/YangKeao) <!-- component: sql-infra --> <!-- pr: https://github.com/pingcap/tidb/pull/72435 --> <!-- exported-on-2026-12-14 -->
     - 通过在基于代价的优化器中考虑延迟物化，改进 TiFlash 计划选择，帮助优化器为带高选择性过滤条件的查询选择更高效的计划 [#73273](https://github.com/pingcap/tidb/issues/73273) [#74485](https://github.com/pingcap/tidb/issues/74485) [#74555](https://github.com/pingcap/tidb/issues/74555) @[qw4990](https://github.com/qw4990) @[AilinKid](https://github.com/AilinKid) <!-- component: storage, planner --> <!-- pr: https://github.com/pingcap/tidb/pull/73276 --> <!-- exported-on-2026-12-14 --> <!-- pr: https://github.com/pingcap/tidb/pull/74838 -->
     - 提升 TiDB 及相关工具对 Go 1.27.3 的构建兼容性，包括运行时 map ABI 处理、Bazel 工具链以及 Dumpling 中旧版 MySQL TLS 兼容性的更新 [#70069](https://github.com/pingcap/tidb/issues/70069) @[dillon-zheng](https://github.com/dillon-zheng) @[YangKeao](https://github.com/YangKeao) @[GMHDBJD](https://github.com/GMHDBJD) <!-- component: build --> <!-- pr: https://github.com/pingcap/tidb/pull/72405 --> <!-- pr: https://github.com/pingcap/tidb/pull/72406 --> <!-- pr: https://github.com/pingcap/tidb/pull/72435 --> <!-- pr: https://github.com/pingcap/tidb/pull/72512 --> <!-- pr: https://github.com/tikv/tikv/pull/20335 --> <!-- exported-on-2026-12-14 -->
-    - 通过将 OpenTelemetry trace exporter 依赖升级到 v1.45.0 并保留外部插件构建的兼容性，提升安全性 [#72629](https://github.com/pingcap/tidb/issues/72629) @[Copilot](https://github.com/Copilot) <!-- component: build --> <!-- pr: https://github.com/pingcap/tidb/pull/72640 --> <!-- exported-on-2026-12-14 -->
+    - 通过将 OpenTelemetry trace exporter 依赖升级到 v1.45.0 并保留外部插件构建的兼容性，提升安全性 [#72629](https://github.com/pingcap/tidb/issues/72629) @[dillon-zheng](https://github.com/dillon-zheng) @[wjhuang2016](https://github.com/wjhuang2016) <!-- component: build --> <!-- pr: https://github.com/pingcap/tidb/pull/72640 --> <!-- exported-on-2026-12-14 -->
     - 通过新增系统变量 `tidb_enable_adaptive_limit_scan`，减少符合条件的有序 `LIMIT` 查询的不必要扫描和处理 [#66658](https://github.com/pingcap/tidb/issues/66658) @[solotzg](https://github.com/solotzg) <!-- component: planner, execution --> <!-- pr: https://github.com/pingcap/tidb/pull/73165 --> <!-- exported-on-2026-12-14 -->
     - 改进 `EXPLAIN EXPLORE` 和 `EXPLAIN EXPLORE ANALYZE` 的权限校验：在探索计划前检查调用者对目标语句的权限 [#75411](https://github.com/pingcap/tidb/issues/75411) @[qw4990](https://github.com/qw4990) <!-- component: planner --> <!-- pr: https://github.com/pingcap/tidb/pull/75417 --> <!-- exported-on-2026-12-25 -->
     - 在连接事件日志中新增 `connectionType`、`tlsVersion` 和 `cipherSuite` 字段，帮助识别连接是否使用 TLS 及其 TLS 版本和加密套件 [#75325](https://github.com/pingcap/tidb/issues/75325) @[bb7133](https://github.com/bb7133) <!-- component: sql-infra --> <!-- pr: https://github.com/pingcap/tidb/pull/75363 --> <!-- exported-on-2026-12-25 -->
@@ -357,6 +357,7 @@ TiDB 版本：8.5.9
         - 通过默认启用 `--redact-info-log`，增强 BR 日志隐私 [#72428](https://github.com/pingcap/tidb/issues/72428) @[YuJuncen](https://github.com/YuJuncen) <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/72445 --> <!-- exported-on-2026-12-14 -->
         - 改进 BR 系统表的备份和恢复：扩展不可恢复表的列表，并允许更准确地恢复可恢复的系统表 [#52530](https://github.com/pingcap/tidb/issues/52530) @[Leavrth](https://github.com/Leavrth) <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/69947 --> <!-- exported-on-2026-12-14 -->
         - 跳过已注册到元数据但无法处理 TiDB RPC 请求的独立 BR 节点，提升集群内存表查询的性能和健壮性，避免 `INFORMATION_SCHEMA.CLUSTER_SLOW_QUERY` 等查询出现超时延迟 [#36546](https://github.com/pingcap/tidb/issues/36546) @[Leavrth](https://github.com/Leavrth) <!-- component: br, diagnosis --> <!-- pr: https://github.com/pingcap/tidb/pull/72217 --> <!-- exported-on-2026-12-14 -->
+        - 改进 BR 恢复，在未指定 `--sys-check-collation` 时默认检查系统表排序规则，减少手动配置并帮助自动检测排序规则不匹配 [#70308](https://github.com/pingcap/tidb/issues/70308) @[Leavrth](https://github.com/Leavrth) <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/70314 --> <!-- exported-on-2026-12-14 -->
 
     + TiCDC
 
@@ -570,9 +571,7 @@ TiDB 版本：8.5.9
         - 修复 BR PITR 使用 `--rename` 恢复到不同 schema 后，使用 `AUTO_ID_CACHE=1` 的表第一次 `INSERT` 可能因 duplicate entry 错误失败的问题 [#72933](https://github.com/pingcap/tidb/issues/72933) @[LykxSassinator](https://github.com/LykxSassinator) <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/72942 --> <!-- exported-on-2026-12-14 -->
         - 修复备份或 KV 数据恢复期间移除 PD 调度器失败时，BR 可能报告成功但备份目录为空的问题 [#70034](https://github.com/pingcap/tidb/issues/70034) @[wjhuang2016](https://github.com/wjhuang2016) <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/73130 --> <!-- exported-on-2026-12-14 -->
         - 修复当 TiCDC changefeed 的有效 checkpoint 时间戳早于恢复时间戳而阻塞恢复时，BR 错误消息具有误导性的问题，并澄清仅暂停 changefeed 无法解决冲突 [#70719](https://github.com/pingcap/tidb/issues/70719) @[Leavrth](https://github.com/Leavrth) <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/73388 --> <!-- exported-on-2026-12-14 -->
-        - 修复 BR 和按时间点恢复无法将备份恢复到不同的库表名的问题：现在可以使用 `--rename` 选项，这也避免了路由恢复期间的恢复冲突和 checkpoint 不匹配 [#65911](https://github.com/pingcap/tidb/issues/65911) @[LykxSassinator](https://github.com/LykxSassinator) <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/72580 --> <!-- exported-on-2026-12-14 -->
         - 修复当上游和下游排序规则相同时，SQL `RESTORE` 使用 `WITH_SYS_TABLE = TRUE` 将权限表恢复到已升级的集群可能失败的问题 [#73048](https://github.com/pingcap/tidb/issues/73048) @[Leavrth](https://github.com/Leavrth) <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/73389 --> <!-- exported-on-2026-12-14 -->
-        - 修复未指定 `--sys-check-collation` 时 BR 恢复不检查系统表排序规则的问题：现在默认检查，减少手动配置并帮助自动检测排序规则不匹配 [#70308](https://github.com/pingcap/tidb/issues/70308) @[Leavrth](https://github.com/Leavrth) <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/70314 --> <!-- exported-on-2026-12-14 -->
         - 修复 BR 无法恢复从早期 TiDB 版本升级的集群的系统表的问题：可空的 `mysql.user` 权限列导致 `incompatible system table` 错误 [#67210](https://github.com/pingcap/tidb/issues/67210) @[lohmag](https://github.com/lohmag) <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/73387 --> <!-- exported-on-2026-12-14 -->
         - 修复元数据加载过程中获取对象存储目录列表失败时，BR 可能 panic 或错误地报告迭代结束的问题 [#70807](https://github.com/pingcap/tidb/issues/70807) @[wjhuang2016](https://github.com/wjhuang2016) <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/71503 --> <!-- exported-on-2026-12-14 -->
         - 修复 BR 读取损坏或截断的日志备份元数据、加密的元数据或日志 KV 条目时可能 panic 的问题，现在改为返回错误 [#73544](https://github.com/pingcap/tidb/issues/73544) @[Leavrth](https://github.com/Leavrth) <!-- component: br --> <!-- pr: https://github.com/pingcap/tidb/pull/73627 --> <!-- exported-on-2026-12-14 -->
