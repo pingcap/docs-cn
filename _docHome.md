@@ -126,12 +126,6 @@ TiDB Cloud 是全托管的数据库即服务 (Database-as-a-Service, DBaaS) 产�
 
 </DocHomeCard>
 
-<DocHomeCard href="https://ossinsight.io" icon="ossinsight" label="OSS Insight">
-
-一款由 TiDB Cloud 驱动的强大有趣的洞察工具，帮您深入分析 GitHub 仓库
-
-</DocHomeCard>
-
 <DocHomeCard href="https://github.com/pingcap/docs-cn/blob/master/CONTRIBUTING.md" icon="contributor" label="贡献内容">
 
 欢迎为 TiDB 文档做贡献，一起打造更好的 TiDB 文档！
