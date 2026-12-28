@@ -25,13 +25,13 @@ TiDB 版本：8.5.9
 
     从 v8.5.9 开始，`AUTO` 是非保留关键字。使用 `auto` 作为角色名时，需要用反引号将其括起来，例如 ``CREATE ROLE `auto`;``。
 
-    更多信息，参见[文档](/sql-statements/sql-statement-add-index.md#automatic-region-pre-splitting)。
+    更多信息，请参考[用户文档](/sql-statements/sql-statement-add-index.md#automatic-region-pre-splitting)。
 
 * 新增可选的 changefeed 级低延时性能模式（实验特性）[#5705](https://github.com/pingcap/ticdc/issues/5705) @[asddongmen](https://github.com/asddongmen) **tw@lilin90** **fd@ginkgoch** <!--2490-->
 
     TiCDC 现已支持 `performance-mode = "low-latency"`，可在复制链路中协调更高频率的调度，从而显著降低对延时敏感的下游消费者的 checkpoint-ts 延迟（测试显示提升 45–70%）。你可以在 changefeed 复制配置中设置该选项来启用此模式；默认的 `throughput` 模式保持不变，但启用低延时模式会带来适度更高的 CPU 开销。该开关目前为实验特性，未来版本中可能会发生变化。
 
-    更多信息，参见[文档](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-low-latency)。
+    更多信息，请参考[用户文档](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-low-latency)。
 
 ### SQL
 
@@ -45,7 +45,7 @@ TiDB 版本：8.5.9
 
     启用该功能前，所有 TiDB 节点都必须支持此特性。被显式授予 `RESTRICTED_REPLICA_WRITER_ADMIN` 的用户可以绕过这些限制。通过 TiDB Lightning 进行的物理导入，以及已经开始执行的物理 `IMPORT INTO` 操作，仍然可以修改数据，因此需要单独控制。
 
-    更多信息，参见[文档](/database-read-only.md)。
+    更多信息，请参考[用户文档](/database-read-only.md)。
 
 ### 数据库运维
 
@@ -57,13 +57,13 @@ TiDB 版本：8.5.9
 
     该功能支持快照恢复和按时间点恢复 (PITR)，包括仅恢复日志。该功能不支持增量快照恢复。BR 还可避免路由恢复时的恢复冲突和 checkpoint 不匹配。
 
-    更多信息，参见[文档](/br/br-snapshot-manual.md)。
+    更多信息，请参考[用户文档](/br/br-snapshot-manual.md)。
 
 * 为 BR 快照备份引入仓库布局 (repository layout) [#67964](https://github.com/pingcap/tidb/issues/67964) @[YuJuncen](https://github.com/YuJuncen) **tw@lilin90** **fd@ginkgoch** <!--2491-->
 
     为 BR 和 Log-Backup 新增 repository 布局（`--storage-layout=repo`），通过重构 S3 路径，使用带 store-id 前缀的目录，从而启用 S3 自动分区，并解决大规模集群中的 503 Slow Down 限流问题。
 
-    更多信息，参见[文档](https://docs.pingcap.com/zh/tidb/v8.5/br-snapshot-repository-layout)。
+    更多信息，请参考[用户文档](https://docs.pingcap.com/zh/tidb/v8.5/br-snapshot-repository-layout)。
 
 * 支持以 TOML 格式查询 TiCDC changefeed 的详细信息 [#4936](https://github.com/pingcap/ticdc/issues/4936) @[JesseZhuang](https://github.com/JesseZhuang) **tw@qiancai** **fd@ginkgoch** <!--2494--> <!-- doc pr: https://github.com/pingcap/docs/pull/24723 -->
 
@@ -71,7 +71,7 @@ TiDB 版本：8.5.9
 
     调用 `GET /api/v2/changefeeds/{changefeed_id}` 时，将 `Accept` 请求头设为 `application/toml`，即可获取 TOML 格式的响应。`[config]` 表及其子表包含 changefeed 的配置信息。TiCDC 默认返回 JSON 格式的响应。
 
-    更多信息，参见[文档](/ticdc/ticdc-open-api-v2.md#return-toml)。
+    更多信息，请参考[用户文档](/ticdc/ticdc-open-api-v2.md#return-toml)。
 
 ### 可观测性
 
@@ -79,7 +79,7 @@ TiDB 版本：8.5.9
 
     <!-- WIP placeholder: Provide a concise overview of what the feature is, the value it offers to users, and include a brief sentence on how to use it effectively. If there are any particularly important aspects of this feature, be sure to mention them as well. -->
 
-    更多信息，参见[文档](https://docs.pingcap.com/zh/tidb/v8.5/statement-summary-tables/#参数配置)。
+    更多信息，请参考[用户文档](https://docs.pingcap.com/zh/tidb/v8.5/statement-summary-tables/#参数配置)。
 
 * 支持在 Top SQL 中分别分析逻辑读、逻辑写和 RocksDB 块读取 [#19867](https://github.com/tikv/tikv/issues/19867) @[jiong-nba](https://github.com/jiong-nba) **tw@qiancai** **fd@huoyao1125** <!--2506--> <!-- doc pr: https://github.com/pingcap/docs/pull/23532, https://github.com/pingcap/docs/pull/23539 -->
 
@@ -89,7 +89,7 @@ TiDB 版本：8.5.9
 
     要使用这些维度，需要在所有 TiKV 节点上同时启用 TiKV 网络 I/O 采集和详细 TiKV I/O 维度。启用详细 I/O 维度会增加监控数据量和存储开销。
 
-    更多信息，参见[文档](/dashboard/top-sql.md#optional-enable-detailed-tikv-io-dimensions)。
+    更多信息，请参考[用户文档](/dashboard/top-sql.md#optional-enable-detailed-tikv-io-dimensions)。
 
 ### 安全
 
@@ -101,7 +101,7 @@ TiDB 版本：8.5.9
 
     你可以使用 SQL 创建和管理脱敏策略。TiDB 还提供了四个内置脱敏函数 `MASK_FULL()`、`MASK_PARTIAL()`、`MASK_NULL()` 和 `MASK_DATE()`，分别用于对整个值脱敏、保留部分字符、返回 `NULL` 和对日期的组成部分进行脱敏。拥有策略管理权限并不意味着用户可以直接查看原始值，能否查看原始值仍由策略表达式决定。
 
-    更多信息，参见[文档](/masking-policy.md)。
+    更多信息，请参考[用户文档](/masking-policy.md)。
 
 ### 数据迁移
 
@@ -109,7 +109,7 @@ TiDB 版本：8.5.9
 
     TiCDC Debezium JSON DML 消息现在可以在携带 `commit_ts` 的同时携带源事务的 `start_ts`，从而为下游消费者提供一个稳定键，用于将变更事件与应用侧归因记录进行关联。你可以通过 sink URI 参数 `debezium-include-start-ts=true` 或 `[sink.debezium] include-start-ts = true` 启用该功能；出于兼容性考虑，该功能默认关闭。
 
-    更多信息，参见[文档](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-debezium#包含事务开始-tso)。
+    更多信息，请参考[用户文档](https://docs.pingcap.com/zh/tidb/v8.5/ticdc-debezium#包含事务开始-tso)。
 
 * 支持使用 Dumpling 将数据导出为 Apache Parquet 文件 [#68069](https://github.com/pingcap/tidb/issues/68069) @[D3Hunter](https://github.com/D3Hunter) **tw@qiancai** **fd@alastori** <!--2504--> <!-- doc pr: https://github.com/pingcap/docs/pull/23933 -->
 
@@ -119,7 +119,7 @@ TiDB 版本：8.5.9
 
     要导入这些文件，请使用 TiDB Lightning v8.5.9 或更高版本。更早版本无法正确识别默认生成的压缩 Parquet 文件名。
 
-    更多信息，参见[文档](/dumpling-overview.md#export-to-parquet-files)。
+    更多信息，请参考[用户文档](/dumpling-overview.md#export-to-parquet-files)。
 
 * 支持向 Kafka 同步较大的行变更，而无需提高批量编码阈值 [#1405](https://github.com/pingcap/ticdc/issues/1405) @[3AceShowHand](https://github.com/3AceShowHand) **tw@qiancai** **fd@ginkgoch** <!--2484-->  <!-- doc pr: https://github.com/pingcap/docs-cn/pull/21832 -->
 
@@ -129,25 +129,25 @@ TiDB 版本：8.5.9
 
     请确保 changefeed 使用的 Kafka 账号能够读取 topic 和 broker 的消息大小配置。否则，TiCDC 会改用 `max-message-bytes` 作为本地消息大小限制。
 
-    更多信息，参见[文档](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
+    更多信息，请参考[用户文档](/ticdc/ticdc-sink-to-kafka.md#kafka-消息大小限制)。
 
 * 为 TiCDC Kafka sink 引入 Debezium Avro 协议 [#5476](https://github.com/pingcap/ticdc/issues/5476) @[wk989898](https://github.com/wk989898) **tw@lilin90** **fd@ginkgoch** <!--2480-->
 
     为 Kafka sink 新增 `debezium-avro` 协议，将 Debezium envelope 字段（before、after、source、op、ts_ms）与 Confluent Avro wire format 及 Schema Registry 集成结合起来，使使用基于 Debezium 的 Avro 生态的用户能够直接消费 TiCDC 数据。
 
-    更多信息，参见[文档](link)。
+    更多信息，请参考[用户文档](link)。
 
 * 支持对 TiCDC changefeed 进行事件级和列级过滤 [#5269](https://github.com/pingcap/ticdc/issues/5269) @[lidezhu](https://github.com/lidezhu) **tw@lilin90** **fd@ginkgoch** <!--2486--> <!-- doc pr: https://github.com/pingcap/docs/pull/23523 -->
 
     为 TiCDC Kafka Sink changefeed 新增按表配置的 column-selectors，支持 include/exclude 模式（例如 `a`、`*`、`!b`、`column*`），以便有选择地复制列，防止敏感或不需要的数据流入下游。未匹配的表保持当前行为不变。
 
-    更多信息，参见[文档](/ticdc/ticdc-filter.md#event-filter-rules)。
+    更多信息，请参考[用户文档](/ticdc/ticdc-filter.md#event-filter-rules)。
 
 * 支持为 TiCDC MySQL sink 可选启用单表事务顺序保证 [#12971](https://github.com/pingcap/tiflow/issues/12971) @[wk989898](https://github.com/wk989898) **tw@lilin90** **fd@ginkgoch** <!--2507-->
 
     TiCDC 现已为 MySQL-compatible sink 支持可选的 `txn-order-tables` 选项，可保证匹配表上的事务按上游提交顺序写入下游，从而让下游读取方获得一致的单表历史记录，不再需要自行实现排序或去重逻辑。你可以使用常规 table-filter 语法设置 `sink.mysql-config.txn-order-tables` 来选择表；该选项默认值为空，因此现有 changefeed 会保持当前行为。
 
-    更多信息，参见[文档](link)。
+    更多信息，请参考[用户文档](link)。
 
 ## 兼容性变更
 
