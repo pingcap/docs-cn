@@ -175,7 +175,7 @@ TiDB 的部分操作需要向服务器写入临时文件，因此需要确保运
 
 ## 检测目标部署机器的防火墙
 
-在 TiDB 集群中，必须开放必要的节点间端口，才能正常传输读写请求和数据心跳等信息。同时，应保持主机防火墙或等效的网络访问控制（例如云安全组）处于启用状态，并[按照端口使用规则](/hardware-and-software-requirements.md#网络要求)，仅允许可信来源访问必需端口。不要停止或禁用防火墙，也不要使用默认允许所有流量的区域。尤其要将组件的状态、监控和管理端口限制在受信任的管理网络内。
+在 TiDB 集群中，必须开放必要的节点间端口，才能正常传输读写请求和数据心跳等信息。同时，应保持主机防火墙或等效的网络访问控制（例如云安全组）处于启用状态，并[按照端口使用规则](/hardware-and-software-requirements.md#网络要求)，仅允许可信来源访问必需端口。不要停止或禁用防火墙，也不要使用默认允许所有流量的区域。组件的状态和监控端口仅向需要访问它们的可信来源开放，例如管理网络和 Prometheus 实例。管理端口仅向可信的管理网络开放。
 
 检查 `firewalld` 状态（以下示例使用 CentOS Linux release 7.7.1908 (Core)）：
 
@@ -216,7 +216,7 @@ sudo firewall-cmd --permanent --zone=public \
   --add-rich-rule='rule family="ipv4" source address="<prometheus-ip>/32" port port="20180" protocol="tcp" accept'
 ```
 
-允许集群网络访问 PD 客户端端口和节点通信端口，并允许管理网络通过 PD 客户端端口访问 TiDB Dashboard：
+在 PD 所在机器上，允许集群网络访问 PD 客户端端口和节点通信端口。允许管理网络和 Prometheus 所在机器访问 PD 客户端端口，分别用于访问 TiDB Dashboard 和采集 PD 指标：
 
 ```bash
 sudo firewall-cmd --permanent --zone=public \
@@ -225,6 +225,8 @@ sudo firewall-cmd --permanent --zone=public \
   --add-rich-rule='rule family="ipv4" source address="<cluster-network-cidr>" port port="2380" protocol="tcp" accept'
 sudo firewall-cmd --permanent --zone=public \
   --add-rich-rule='rule family="ipv4" source address="<management-network-cidr>" port port="2379" protocol="tcp" accept'
+sudo firewall-cmd --permanent --zone=public \
+  --add-rich-rule='rule family="ipv4" source address="<prometheus-ip>/32" port port="2379" protocol="tcp" accept'
 ```
 
 允许集群网络访问 TiFlash 服务端口，并允许 Prometheus 所在机器访问 TiFlash metrics 端口：
@@ -258,20 +260,24 @@ for port in 9100 9115; do
 done
 ```
 
-仅允许管理网络访问 Prometheus、Alertmanager、NgMonitoring 和 Grafana 的 Web 端口：
+允许管理网络访问 Prometheus、Alertmanager、NgMonitoring 和 Grafana 的 Web 端口。在每台 Alertmanager 所在机器上，还需允许 Prometheus 所在机器访问 `9093/tcp`，以便 Prometheus 向各个 Alertmanager 实例发送告警：
 
 ```bash
 for port in 9090 9093 12020 3000; do
   sudo firewall-cmd --permanent --zone=public \
     --add-rich-rule="rule family=\"ipv4\" source address=\"<management-network-cidr>\" port port=\"${port}\" protocol=\"tcp\" accept"
 done
+sudo firewall-cmd --permanent --zone=public \
+  --add-rich-rule='rule family="ipv4" source address="<prometheus-ip>/32" port port="9093" protocol="tcp" accept'
 ```
 
-如果部署了多个 Alertmanager 实例，仅允许这些实例所在的集群网络通过 `9094` 端口互相通信：
+如果部署了多个 Alertmanager 实例，请在每台 Alertmanager 所在机器上仅允许其他 Alertmanager 实例访问 `9094/tcp` 和 `9094/udp`，用于实例间同步。将 `<alertmanager-peer-ip>` 替换为对端 Alertmanager 实例的 IP 地址，并为每个对端执行以下命令。如果启用了 [Alertmanager 集群 TLS 传输](https://prometheus.io/docs/alerting/latest/high_availability/#common-pitfalls)，则只需放行 `9094/tcp`。
 
 ```bash
 sudo firewall-cmd --permanent --zone=public \
-  --add-rich-rule='rule family="ipv4" source address="<cluster-network-cidr>" port port="9094" protocol="tcp" accept'
+  --add-rich-rule='rule family="ipv4" source address="<alertmanager-peer-ip>/32" port port="9094" protocol="tcp" accept'
+sudo firewall-cmd --permanent --zone=public \
+  --add-rich-rule='rule family="ipv4" source address="<alertmanager-peer-ip>/32" port port="9094" protocol="udp" accept'
 ```
 
 添加所有永久规则后，重新加载 `firewalld` 使规则立即生效：

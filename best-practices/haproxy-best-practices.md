@@ -201,7 +201,7 @@ listen tidb-cluster                        # 配置 database 负载均衡。
 > - 通过防火墙或安全组将 `8080` 端口限制在受信任的管理网络内，不要将 HAProxy 监控页面直接暴露到公网。`stats auth` 使用 HTTP Basic Authentication；如果未通过传输层安全协议（Transport Layer Security，TLS）或其他受保护的管理通道访问，用户名和密码可能被网络中的其他方截获。
 > - 此示例将监控页面保持为只读。不要向所有通过身份验证的账户授予启用或禁用后端服务器的权限。
 
-如确需通过监控页面管理后端服务器，请删除示例中的 `stats auth` 配置，并使用 `userlist` 和 ACL 将只读账户与管理员账户分开。例如：
+如确需通过监控页面管理后端服务器，请删除示例中的 `stats auth` 和 `stats realm HAProxy` 两行，并使用 `userlist` 和 ACL 将只读账户与管理员账户分开。例如：
 
 ```haproxy
 userlist stats-users
@@ -214,7 +214,7 @@ listen admin_stats
    # ...其余监控页面配置...
    acl AUTH http_auth(stats-users)
    acl AUTH_ADMIN http_auth_group(stats-users) admins
-   stats http-request auth unless AUTH
+   stats http-request auth realm HAProxy unless AUTH
    stats admin if AUTH_ADMIN
 ```
 
