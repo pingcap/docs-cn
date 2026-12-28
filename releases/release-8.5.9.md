@@ -1,17 +1,17 @@
 ---
 title: TiDB 8.5.9 Release Notes
-summary: 了解 TiDB 8.5.9 中的功能特性、兼容性变更、改进和缺陷修复。
+summary: 了解 TiDB 8.5.9 版本的新功能、兼容性变更、改进提升，以及错误修复。
 ---
 
 # TiDB 8.5.9 Release Notes
 
-发布日期：202x 年 xx 月 xx 日
+发布日期：2026 年 12 月 29 日
 
 TiDB 版本：8.5.9
 
-快速入口：[快速开始](https://docs.pingcap.com/tidb/v8.5/quick-start-with-tidb) | [生产环境部署](https://docs.pingcap.com/tidb/v8.5/production-deployment-using-tiup)
+试用链接：[快速体验](https://docs.pingcap.com/zh/tidb/v8.5/quick-start-with-tidb) | [生产部署](https://docs.pingcap.com/zh/tidb/v8.5/production-deployment-using-tiup) | [下载离线包](https://pingkai.cn/download#tidb-community)
 
-## 功能特性
+## 新功能
 
 ### 性能
 
