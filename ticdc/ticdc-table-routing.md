@@ -132,7 +132,17 @@ target-table = "{schema}_{table}"
 
 > **警告：**
 >
-> 在此配置下，如果上游同步 `DROP DATABASE crm` 这类库级 DDL，TiCDC 会将其改写为 `DROP DATABASE archive`。这会删除共享的下游数据库，以及来自 `sales`、`crm` 和 `finance` 的已路由表。将多个上游库路由到同一个目标库时，应避免自动同步库级 DDL，尤其是 `DROP DATABASE`。
+> 按照上述配置，TiCDC 会将上游的 `DROP DATABASE crm` 改写为 `DROP DATABASE archive`。MySQL Sink 一旦成功执行这条语句，**整个 `archive` 库及其中的所有表都会被删除**，包括 `sales_orders` 和 `finance_orders`。如果使用 Kafka Sink 或 Pulsar Sink，是否删除 `archive` 库取决于消费端如何处理改写后的 DDL 事件。
+
+为避免误删 `archive` 库，建议在上述配置中添加以下[事件过滤器](/ticdc/ticdc-filter.md#event-filter-事件过滤器-从-v620-版本开始引入)，过滤这三个上游库的 `DROP DATABASE` 事件：
+
+```toml
+[[filter.event-filters]]
+matcher = ["sales.*", "crm.*", "finance.*"]
+ignore-event = ["drop database"]
+```
+
+配置后，即使在上游删除 `crm` 库，下游的 `archive.crm_orders` 表也会保留。如果不再需要该表，请手动清理。
 
 ### 同时使用表路由和 Kafka Sink Topic、Partition 分发器
 
@@ -190,7 +200,9 @@ RENAME TABLE `archive`.`temp_table_routed` TO `archive`.`renamed_table_routed`;
 
 如果 DDL 语句中包含表引用，且这些表引用匹配表路由规则，TiCDC 也会改写被引用的表名。例如，`CREATE VIEW` 语句中的表引用，以及 `ALTER TABLE` 语句中的外键引用都可以被改写。
 
-对于 `CREATE DATABASE`、`DROP DATABASE` 和 `ALTER DATABASE ... CHARACTER SET/COLLATE` 这类库级 DDL，如果库名匹配表路由规则，TiCDC 会改写库名。**如果同一个上游库匹配多条表路由规则，且这些规则解析出的目标库名不同，TiCDC 无法为该库级 DDL 确定唯一目标库，Changefeed 会返回表路由错误。** 如果多个上游库被路由到同一个目标库，被改写的 `DROP DATABASE` 会删除这个共享目标库及其中所有已路由表。
+对于 `CREATE DATABASE`、`DROP DATABASE` 和 `ALTER DATABASE ... CHARACTER SET/COLLATE` 这类库级 DDL，如果库名匹配表路由规则，TiCDC 会改写库名。**如果同一个上游库匹配多条表路由规则，且这些规则解析出的目标库名不同，TiCDC 无法为该库级 DDL 确定唯一目标库，Changefeed 会返回表路由错误。**
+
+当多个上游库共用一个目标库时，同步任一上游库的 `DROP DATABASE` 语句都可能导致整个目标库被删除。MySQL Sink 会执行改写后的语句，Kafka Sink 和 Pulsar Sink 则将改写后的 DDL 事件发送给消费端处理。预防措施请参见[将多个库路由到同一个目标库](#将多个库路由到同一个目标库)。
 
 创建或更新 Changefeed 时，TiCDC 会基于当前同步范围内的表检查目标表冲突。运行期间，TiCDC 会在同步 `CREATE TABLE`、`RENAME TABLE`、`DROP TABLE`、`DROP DATABASE` 等 DDL 时更新冲突检测状态。库级 DDL 是否能确定唯一目标库，会在同步对应 DDL 时判断。
 
