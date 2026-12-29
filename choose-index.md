@@ -86,7 +86,7 @@ Skyline-Pruning 是一个针对索引的启发式过滤规则，能降低错误�
 
 对于上述维度，如果索引 `idx_a` 在这四个维度上都不比 `idx_b` 差，且有一个维度比 `idx_b` 好，那么 TiDB 会优先选择 `idx_a`。在执行 `EXPLAIN FORMAT = 'verbose' ...` 语句时，如果 Skyline-Pruning 排除了某些索引，TiDB 会输出一条 NOTE 级别的 warning 提示哪些索引在 Skyline-Pruning 排除之后保留下来。
 
-从 v8.5.9 和 v9.0.0 开始，如果某个索引的扫描范围数量超过 [`tidb_opt_range_max_count`](/system-variables.md#tidb_opt_range_max_count-从-v859-和-v900-版本开始引入)（默认值为 `1000`），即使该索引匹配了更多等值或 `IN` 条件，也不一定会被优先选择。Skyline-Pruning 仍会考虑是否需要回表等因素。
+从 v8.5.9 和 v9.0.0 开始，如果某个索引的扫描范围数量超过 [`tidb_opt_range_max_count`](/system-variables.md#tidb_opt_range_max_count-从-v859-和-v900-版本开始引入)（默认值为 `1000`），Skyline-Pruning 不再仅因为匹配了更多等值或 `IN` 条件而优先选择该索引。优化器仍会考虑是否需要回表等因素。
 
 在以下示例中，索引 `idx_b` 和 `idx_e` 均劣于 `idx_b_c`，因而被 Skyline-Pruning 排除，`SHOW WARNING` 的返回结果显示了经过 Skyline-Pruning 后剩余的索引。
 
