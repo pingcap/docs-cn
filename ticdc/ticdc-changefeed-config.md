@@ -463,10 +463,17 @@ consistent 中的字段用于配置 Changefeed 的数据一致性。详细信息
 
 ### sink.mysql-config
 
-以下参数仅在下游为 MySQL 兼容数据库时生效，TiCDC 新架构和老架构均支持。
+以下参数仅在下游为 MySQL 兼容数据库时生效。
+
+#### `async-ddl-timeout` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+
+- 仅适用于 TiCDC 新架构。指定 TiCDC 向下游 TiDB 异步执行 `ADD INDEX` 时读取下游响应的超时时间。
+- 默认值：`2m`（2 分钟）。
+- 如果同时在 sink URI 中指定 `async-ddl-timeout`，以 sink URI 中的值为准。
 
 #### `txn-order-tables` <span class="version-mark">从 v8.5.9 版本开始引入</span>
 
+- TiCDC 新架构和老架构均支持。
 - 指定需要按上游事务提交顺序同步的表，取值为字符串数组。匹配规则采用[表库过滤语法](/table-filter.md#表库过滤语法)，是否区分大小写由 [`case-sensitive`](#case-sensitive) 控制。
 - 默认值：`[]`，表示不开启该功能。
 - 对匹配的表，TiCDC 保留单表事务的完整性，不拆分单个事务，也不合并多个事务，并按上游事务的提交顺序依次提交到下游。未匹配的表保持原有同步行为。
