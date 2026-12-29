@@ -203,6 +203,14 @@ TiDB 将物化视图维护元数据存储在 `mysql` 数据库中。以下表用
 
 行锁等待超时和死锁仍使用原有错误码。详情参见[错误码与故障诊断](/error-codes.md)。
 
+### 自动刷新或日志清理停止
+
+TiDB 计算下次执行时间时，如果 `NEXT` 的求值结果为 `NULL`，就会停止调度该对象的自动刷新或日志清理任务。调度定义中仍保留 `NEXT` 表达式。排查时，请在 TiDB 服务端日志中查找包含 `evaluated to NULL` 的 `ERROR` 级别日志。`SHOW WARNINGS` 不会提示调度已停止。
+
+例如，如果指定 `NEXT CAST(NULL AS DATETIME)` 并省略 `START WITH`，TiDB 会接受该语句，但不会安排自动执行。如果首次执行时间由 `START WITH` 指定，首次任务仍可成功执行。随后，如果 `NEXT` 求值为 `NULL`，TiDB 就不再安排下一次任务。
+
+要恢复自动刷新或日志清理，请使用 `ALTER MATERIALIZED VIEW` 或 `ALTER MATERIALIZED VIEW LOG` 重新指定一个返回未来时间的 `NEXT` 表达式，例如 `DATE_ADD(NOW(), INTERVAL 1 HOUR)`。
+
 ## 使用限制
 
 - 对 `FLOAT` 或 `DOUBLE` 类型的列执行 `SUM` 或 `AVG` 时，`FAST` 刷新的结果可能与直接查询的结果相差很大。例如，`1e30` 和 `1e7` 的和会舍入为 `1e30`。如果刷新后删除 `1e30`，即使还剩下 `1e7`，下次 `FAST` 刷新得到的和与平均值也可能都是 `0`。后续增量刷新可能保留这一偏差。需要精确求和时，请使用精度和小数位数足够的 `DECIMAL`。要消除累积误差，可以执行全量刷新，例如 `REFRESH MATERIALIZED VIEW mv COMPLETE DELTA APPLY`。重新计算的浮点结果仍是近似值。
