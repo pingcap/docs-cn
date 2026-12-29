@@ -59,11 +59,13 @@ summary: 了解如何为 DM 的连接开启加密传输。
 
 ### 认证组件调用者身份
 
-通常被调用者除了校验调用者提供的密钥、证书和 CA 有效性外，还需要校验调用者身份以防止拥有有效证书的非法访问者进行访问（例如：DM-worker 只能被 DM-master 访问，需阻止拥有合法证书但非 DM-master 的其他访问者访问 DM-worker）。
+DM-master 和 DM-worker 既可以作为服务端验证客户端证书，也可以作为客户端验证服务端证书。
 
-要验证调用方的身份，请在生成客户端证书时使用通用名称 (Common Name，CN) 标识调用方，并在被调用方的 `cert-allowed-cn` 列表中指定允许连接的客户端证书 CN。
+要验证通信双方的身份，请在生成证书时使用通用名称 (Common Name，CN) 标识各组件，并在 DM-master 和 DM-worker 的 `cert-allowed-cn` 列表中分别指定允许与其通信的对端证书的 CN。
 
-请使用客户端证书（叶证书）的 CN。如果使用中间 CA 或根 CA 证书的 CN，持有该 CA 签发的其他证书的客户端也可能通过身份验证。
+例如，DM-master 主动连接 DM-worker 时，DM-master 的列表应包含 DM-worker 的服务端证书 CN，DM-worker 的列表应包含 DM-master 的客户端证书 CN。
+
+请使用对端叶证书的 CN。如果使用中间 CA 或根 CA 证书的 CN，持有该 CA 签发的其他证书的组件也可能通过身份验证。
 
 - DM-master
 
