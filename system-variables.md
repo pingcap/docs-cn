@@ -3171,6 +3171,7 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
     - `hint-only`（默认值）：仅在 SQL 中显式指定 [`INDEX_LOOKUP_PUSHDOWN`](/optimizer-hints.md#index_lookup_pushdownt1_name-idx1_name--idx2_name--从-v855-版本开始引入) Hint 时，才将 `IndexLookUp` 算子下推到 TiKV。
     - `affinity-force`：仅对配置了 `AFFINITY` 选项的表自动启用下推。
     - `force`：对所有表开启 `IndexLookUp` 算子下推。
+- 当 [`tidb_max_keys_read`](#tidb_max_keys_read-从-v859-版本开始引入) 大于 `0` 时，即使该策略设为 `force` 或 `affinity-force`，TiDB 也不会下推 `IndexLookUp` 算子。
 
 ### `tidb_index_merge_intersection_concurrency` <span class="version-mark">从 v6.5.0 版本开始引入</span>
 
@@ -3460,6 +3461,21 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 > 如果部分 TiDB 节点显式设置了 [`tidb_service_scope`](#tidb_service_scope-从-v740-版本开始引入)，则分布式执行框架仅会将任务调度到这些节点中执行。此时，即使 `tidb_max_dist_task_nodes` 设置了更大的值，实际使用的 TiDB 节点数也不会超过显式设置了 `tidb_service_scope` 的 TiDB 节点数。
 >
 > 例如，集群有 10 个 TiDB 节点，其中 4 个节点均设置了 `tidb_service_scope = group1`。此时即使设置 `tidb_max_dist_task_nodes = 5`，实际参与任务执行的节点数仍为 4。
+
+### `tidb_max_keys_read` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：是
+- 类型：整数型
+- 默认值：`0`
+- 范围：`[0, 18446744073709551615]`
+- 限制单条 [`SELECT` 语句](/sql-statements/sql-statement-select.md#限制单条查询读取的-key-数量)通过 Coprocessor 请求读取的 Key 数量。`0` 表示不限制。超过限制时，TiDB 中止该语句并返回错误 `8274 (HY000): tidb_max_keys_read limit exceeded`。此限制不适用于 `INSERT`、`UPDATE` 或 `DELETE` 语句。
+- `Point_Get` 和 `Batch_Point_Get` 算子读取的 Key 不计入该上限。
+- 同一条语句的所有 Coprocessor 请求共用一个上限。例如，执行 `IndexLookUp` 时，扫描索引和回表读取的 Key 都计入该上限。由于多个请求可能并行执行，实际读取的 Key 数量可能超过设定值。
+- 命中[下推计算结果缓存](/coprocessor-cache.md)时，缓存结果对应的 Key 仍计入上限。如果查询达到 `LIMIT` 指定的行数后提前结束，TiDB 不统计已预读但未使用的 Coprocessor 响应中的 Key。`tidb_keys_examined` 也按这两条规则计数。
+- 当该变量大于 `0` 时，TiDB 禁用 `IndexLookUp` 下推。此时指定 `INDEX_LOOKUP_PUSHDOWN` Hint 不生效，TiDB 会返回警告。
+- 要查看当前会话累计检查的 Key 数量，请查看状态变量 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined-从-v859-版本开始引入)。
 
 ### `tidb_max_paging_size` <span class="version-mark">从 v6.3.0 版本开始引入</span>
 
