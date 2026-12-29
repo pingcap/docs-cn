@@ -516,7 +516,7 @@ TiDB 兼容 MySQL 的错误码，在大多数情况下，返回和 MySQL 一样�
 
 * Error Number: 9015
 
-    TiDB 将[共享锁](/pessimistic-transaction.md#共享锁读)升级为排他锁时发现共享锁已丢失，已回滚该事务。请重试整个事务。
+    TiDB 在[将共享锁升级为排他锁](/pessimistic-transaction.md#共享锁的获取和升级)时发现原共享锁已丢失，已回滚该事务。请重试整个事务。
 
 ### MySQL 原生报错汇总
 

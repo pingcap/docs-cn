@@ -44,8 +44,8 @@ BEGIN /*T! PESSIMISTIC */;
 
 - 悲观事务中引入快照读和当前读的概念：
 
-    - 快照读是一种不加锁读，读的是该事务开始时刻前已提交的版本。`SELECT` 语句中的读是快照读。
-    - 当前读是一种加锁读，读取的是最新已提交的版本，`UPDATE`、`DELETE` 、`INSERT`、`SELECT FOR UPDATE` 语句中的读是当前读。
+    - 快照读是一种不加锁读。普通 `SELECT` 在可重复读隔离级别下读取事务开始时已提交的数据，在读已提交隔离级别下读取语句开始时已提交的数据。
+    - 当前读是一种加锁读，读取最新已提交的数据。`UPDATE`、`DELETE`、`INSERT`、`SELECT ... FOR UPDATE` 和启用[共享锁读](#共享锁读)后的 `SELECT ... FOR SHARE` 都使用当前读。
 
     以下示例是对快照读和当前读的详细说明：
 
@@ -62,19 +62,19 @@ BEGIN /*T! PESSIMISTIC */;
     | COMMIT; -- 释放锁，session 3 的 SELECT FOR UPDATE 操作获得锁，使用当前读，读到最新已提交的版本 (a=2) |  |  |
     |  | SELECT * FROM t; -- 使用快照读，读取本事务开始前已提交的版本，返回(a=1) |  |
 
-- 悲观锁会在事务提交或回滚时释放。其他尝试修改这一行的写事务会被阻塞，等待悲观锁的释放。其他尝试*读取*这一行的事务不会被阻塞，因为 TiDB 采用多版本并发控制机制 (MVCC)。
+- 悲观锁在事务提交或回滚时释放。其他事务可以通过快照读读取已加锁的行。如果其他事务请求的锁与已有的锁冲突，则需要等待持锁事务释放锁。
 
 - 需要检查唯一性约束的悲观锁可以通过设置系统变量 [`tidb_constraint_check_in_place_pessimistic`](/system-variables.md#tidb_constraint_check_in_place_pessimistic-从-v630-版本开始引入) 控制是否跳过，详见[约束](/constraints.md#悲观事务)。
 
-- 如果多个事务尝试获取各自的锁，会出现死锁，并被检测器自动检测到。其中一个事务会被随机终止掉并返回兼容 MySQL 的错误码 `1213`。
+- 如果多个事务相互等待对方释放锁，TiDB 会检测到死锁。对于无法自动重试的死锁，TiDB 会回滚其中一个事务并返回错误 `1213`。详情见 [`DEADLOCKS` 表](/information-schema/information-schema-deadlocks.md)。
 
 - 通过 `innodb_lock_wait_timeout` 变量，设置事务等锁的超时时间（默认值为 `50`，单位为秒）。等锁超时后返回兼容 MySQL 的错误码 `1205`。如果多个事务同时等待同一个锁释放，会大致按照事务 `start ts` 顺序获取锁。
 
 - 乐观事务和悲观事务可以共存，事务可以任意指定使用乐观模式或悲观模式来执行。
 
-- 支持 `FOR UPDATE NOWAIT` 语法，遇到锁时不会阻塞等锁，而是返回兼容 MySQL 的错误码 `3572`。
+- `FOR UPDATE NOWAIT` 和启用[共享锁读](#共享锁读)后的 `FOR SHARE NOWAIT` 在遇到锁冲突时立即返回错误 `3572`。
 
-- 如果 `Point Get` 和 `Batch Point Get` 算子没有读到数据，依然会对给定的主键或者唯一键加锁，阻塞其他事务对相同主键唯一键加锁或者进行写入操作。
+- 如果 `Point Get` 和 `Batch Point Get` 算子没有读到数据，TiDB 依然会对给定的主键或唯一键加锁。其他事务要写入同一个键或获取与该锁冲突的锁时，需要等待。
 
     > **注意：**
     >
@@ -84,25 +84,44 @@ BEGIN /*T! PESSIMISTIC */;
 
 ## 共享锁读
 
-在 TiDB Classic 上启用 `tidb_enable_select_for_share` 后，多个事务可以同时读取相同的行，并阻止其他事务修改这些行。启用前，请确认集群满足[升级要求](/system-variables.md#tidb_enable_select_for_share)。
+在 TiDB Classic 的悲观事务中，你可以使用 `SELECT ... FOR SHARE` 或 `SELECT ... LOCK IN SHARE MODE` 对读取的行加共享锁。多个事务可以同时持有同一行的共享锁，其他事务要修改该行则需要等锁。启用前，请确认集群满足[升级要求](/system-variables.md#tidb_enable_select_for_share)。
 
-假设表 `t` 的主键为 `id`，以下事务会对 `id = 1` 的行加共享锁，直到事务提交。
+### 启用共享锁读
+
+共享锁读默认关闭。要为当前会话启用共享锁读，请在事务开始前执行以下语句：
+
+{{< copyable "sql" >}}
 
 ```sql
 SET SESSION tidb_enable_select_for_share = ON;
-BEGIN PESSIMISTIC;
-SELECT * FROM t WHERE id = 1 FOR SHARE;
-COMMIT;
 ```
 
-`FOR SHARE` 读取最新已提交的数据。在访问路径和隔离级别相同的情况下，`FOR SHARE` 与 `FOR UPDATE` 锁定相同的行，但加的是共享锁。多个事务可以同时持有同一行的共享锁。默认情况下，其他事务执行与之冲突的 `FOR UPDATE`、`UPDATE` 或 `DELETE` 时，需要等待共享锁释放。`LOCK IN SHARE MODE` 等同于不带其他选项的 `FOR SHARE`。
+### 使用条件和限制
 
-- 使用 `BEGIN PESSIMISTIC` 开启悲观事务，或设置 `tidb_txn_mode = 'pessimistic'` 后开启事务。共享锁读仅支持 `REPEATABLE READ` 和 `READ COMMITTED` 隔离级别。在乐观事务中执行共享锁读会返回错误 `1235`。跳过隔离级别检查并使用 `SERIALIZABLE` 时，执行共享锁读也会返回该错误。开启自动提交且未显式开启事务时，单独执行 `SELECT ... FOR SHARE` 不会对行加锁。
-- 共享锁读只需要 `SELECT` 权限。`FOR UPDATE` 和被提升为 `FOR UPDATE` 的 `FOR SHARE` 还要求对要加锁的表具有 `UPDATE`、`DELETE` 或 `LOCK TABLES` 权限之一。如果目标数据库已通过 `ALTER DATABASE ... READ ONLY = 1` 设为只读，未获只读限制豁免的用户执行加锁读时会收到错误 `3989`。
-- 同一事务随后执行 `FOR UPDATE` 或写入该行时，TiDB 会在其他事务释放该行的共享锁后，将本事务的共享锁升级为排他锁。如果一个事务正在等待升级，另一个事务也申请升级同一行的共享锁，TiDB 会回滚后者并返回死锁错误 `1213`。如果升级时共享锁已丢失，TiDB 会回滚该事务并返回错误 `9015`。这两种情况下都需要重试整个事务。
-- 事务获取共享锁后，TiDB 会对该事务禁用公平锁、单阶段提交 (1PC) 和异步提交 (Async Commit)。Pipelined DML 不支持共享锁。
+- 使用 `BEGIN PESSIMISTIC` 开启悲观事务，或将 `tidb_txn_mode` 设为 `'pessimistic'` 后开启事务。开启自动提交且未显式开启事务时，单独执行 `SELECT ... FOR SHARE` 不会对行加锁。
+- 共享锁读支持 `REPEATABLE READ` 和 `READ COMMITTED` 隔离级别。在显式乐观事务中，或在跳过隔离级别检查后使用 `SERIALIZABLE` 的悲观事务中，执行共享锁读会返回错误 `1235`。
+- 共享锁读只需要 `SELECT` 权限。使用 `FOR UPDATE` 或通过 [`tidb_enable_shared_lock_promotion`](/system-variables.md#tidb_enable_shared_lock_promotion-从-v830-版本开始引入) 将 `FOR SHARE` 视为 `FOR UPDATE` 时，还需对要加锁的表具有 `UPDATE`、`DELETE` 或 `LOCK TABLES` 权限之一。
+- 如果目标数据库已通过 `ALTER DATABASE ... READ ONLY = 1` 设为只读，受只读限制的用户执行加锁读时会收到错误 `3989`。
+- 事务获取共享锁后，TiDB 会对该事务禁用公平锁、一阶段提交 (1PC) 和异步提交 (Async Commit)。Pipelined DML 不支持共享锁。
 
-要查看哪些事务正在等待加锁或升级锁，可查询 [`INFORMATION_SCHEMA.DATA_LOCK_WAITS`](/information-schema/information-schema-data-lock-waits.md) 表的 `REQUESTED_LOCK_MODE` 列。
+### 共享锁的获取和升级
+
+在访问路径和隔离级别相同的情况下，`FOR SHARE` 与 `FOR UPDATE` 锁定相同的行。`LOCK IN SHARE MODE` 等同于不带其他选项的 `FOR SHARE`。如果持有共享锁的事务随后更新该行或对该行执行 `SELECT ... FOR UPDATE`，TiDB 会尝试将共享锁升级为排他锁。
+
+假设表 `t` 的主键为 `id`，且存在 `id = 1` 的行。在两个会话中分别启用共享锁读后，按下表从上到下的顺序执行语句：
+
+| 会话 A | 会话 B | 执行结果 |
+| --- | --- | --- |
+| `BEGIN PESSIMISTIC;` | `BEGIN PESSIMISTIC;` | 两个事务均已开启。 |
+| `SELECT * FROM t WHERE id = 1 FOR SHARE;` | | 事务 A 获取共享锁。 |
+| | `SELECT * FROM t WHERE id = 1 LOCK IN SHARE MODE;` | 事务 B 也获取同一行的共享锁。 |
+| `SELECT * FROM t WHERE id = 1 FOR UPDATE;` | | 事务 A 请求将共享锁升级为排他锁，等待事务 B 释放共享锁。 |
+| | `COMMIT;` | 事务 B 释放共享锁，事务 A 获得排他锁，查询返回结果。 |
+| `COMMIT;` | | 事务 A 释放排他锁。 |
+
+如果事务 B 在事务 A 等待升级时也对同一行执行 `SELECT ... FOR UPDATE` 或修改该行，TiDB 会回滚事务 B 并返回[死锁错误 `1213`](/information-schema/information-schema-deadlocks.md#共享锁升级冲突)。如果 TiDB 在升级锁时发现共享锁已丢失，会回滚请求升级的事务并返回[错误 `9015`](/error-codes.md)。遇到这两种错误时，应用程序需要重试整个事务。
+
+要查看正在等待升级的事务和阻塞它的事务，请参阅[排查共享锁升级冲突](/troubleshoot-lock-conflicts.md#共享锁升级冲突)。
 
 ## 和 MySQL InnoDB 的差异
 
@@ -143,7 +162,7 @@ COMMIT;
     
     使用悲观事务模式时，autocommit 事务首先尝试使用开销更小的乐观事务模式提交。如果发生了写冲突，重试时才会使用悲观事务提交。所以 `tidb_retry_limit = 0` 时，autocommit 事务遇到写冲突仍会报 `Write Conflict` 错误。
 
-    自动提交的 `SELECT FOR UPDATE` 语句不会等锁。
+    开启自动提交且未显式开启事务时，单独执行 `SELECT ... FOR UPDATE` 或 `SELECT ... FOR SHARE` 不会等锁。
 
 6. TiDB 不会自动锁定语句中嵌入的 `SELECT`（如 `INSERT ... SELECT`、`UPDATE`、`DELETE` 或加锁 `SELECT` 中的子查询）所读取的行。要锁定这些行，请在内层 `SELECT` 中指定加锁子句。
 

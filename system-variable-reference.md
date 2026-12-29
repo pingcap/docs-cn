@@ -1933,6 +1933,7 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 
 引用该变量的文档：
 
+- [TiDB 悲观事务模式](/pessimistic-transaction.md)
 - [系统变量](/system-variables.md#tidb_enable_shared_lock_promotion-从-v830-版本开始引入)
 - [TiDB 8.3.0 Release Notes](/releases/release-8.3.0.md)
 

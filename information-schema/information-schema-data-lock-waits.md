@@ -34,7 +34,7 @@ DESC data_lock_waits;
 * `CURRENT_HOLDING_TRX_ID`：当前持有锁的事务 ID，即 `start_ts`。
 * `SQL_DIGEST`：当前正在等锁的事务中被阻塞的 SQL 语句的 Digest。
 * `SQL_DIGEST_TEXT`：当前正在等锁的事务中被阻塞的 SQL 语句的归一化形式，即去除了参数和格式的 SQL 语句。与 `SQL_DIGEST` 对应。
-* `REQUESTED_LOCK_MODE`：等锁事务请求的锁模式。`S` 表示共享锁，`X` 表示排他锁，`S->X` 表示从共享锁升级为排他锁。旧版本 TiKV 未上报锁模式或 TiDB 在本地处理锁冲突时，该列为 `NULL`。
+* `REQUESTED_LOCK_MODE`：`TRX_ID` 对应的事务请求的锁模式。`S` 表示共享锁，`X` 表示排他锁，`S->X` 表示请求将已持有的共享锁[升级为排他锁](/pessimistic-transaction.md#共享锁的获取和升级)。如果 TiKV 未上报锁模式，或该等待记录仅来自 TiDB 本地的锁解析过程，该列为 `NULL`。
 
 > **警告：**
 >
@@ -88,6 +88,8 @@ CURRENT_HOLDING_TRX_ID: 426790590082449409
 ```
 
 以上查询结果显示，ID 为 `426790594290122753` 的事务在执行 Digest 为 `"38b03afa5debbdf0326a014dbe5012a62c51957f1982b3093e748460f8b00821"`、形如 ``update `t` set `v` = `v` + ? where `id` = ?`` 的语句的过程中，试图在 `"7480000000000000355F728000000000000001"` 这个 key 上获取悲观锁，但是该 key 上的锁目前被 ID 为 `426790590082449409` 的事务持有。
+
+如果 TiKV 上报的等锁记录和 TiDB 本地的锁解析记录中，`KEY`、`TRX_ID` 和 `CURRENT_HOLDING_TRX_ID` 均相同，TiDB 只显示 TiKV 上报的记录。排查锁升级等待的示例见[共享锁升级冲突](/troubleshoot-lock-conflicts.md#共享锁升级冲突)。
 
 ## 另请参阅
 
