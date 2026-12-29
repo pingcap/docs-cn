@@ -17,10 +17,7 @@ name = "worker1"
 # Log configuration.
 log-level = "info"
 log-file = "dm-worker.log"
-<<<<<<< HEAD
-=======
 redact-info-log = true  # 从 v8.5.9 和 v9.0.0 开始引入
->>>>>>> 52a7978335 (docs: enable log redaction by default from v8.5.9 (#22185))
 
 # DM-worker listen address.
 worker-addr = ":8262"
@@ -55,8 +52,6 @@ cert-allowed-cn = ["dm"]
 
 - 日志文件。如果不配置，日志会输出到标准输出中。
 
-<<<<<<< HEAD
-=======
 #### `redact-info-log` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
 
 - 控制是否开启日志脱敏。该配置项值设为 `true` 时，DM-worker 会将日志中的敏感信息（包括详细的查询参数）替换为 `?`。具体使用方法参见 [DM-worker 组件日志脱敏](/log-redaction.md#dm-worker-组件日志脱敏)。
@@ -64,7 +59,6 @@ cert-allowed-cn = ["dm"]
 - 可选值：`false`、`true`
 - 你也可以通过 `--redact-info-log` 命令行参数设置此配置项。命令行中的显式取值会覆盖配置文件中的设置。要禁用日志脱敏，请将此配置项设为 `false`，或传入 `--redact-info-log=false`。
 
->>>>>>> 52a7978335 (docs: enable log redaction by default from v8.5.9 (#22185))
 #### `worker-addr`
 
 - DM-worker 服务的地址，可以省略 IP 信息，例如：`":8262"`。
