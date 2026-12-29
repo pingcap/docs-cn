@@ -1,6 +1,7 @@
 ---
 title: 脱敏策略
 summary: 了解如何在 TiDB 中使用列脱敏策略来控制敏感数据在查询结果中的显示方式、管理脱敏规则以及限制数据复制。
+aliases: ['/zh/tidb/dev/masking-policy/']
 ---
 
 # 脱敏策略 <span class="version-mark">从 v8.5.9 和 v9.0.0 开始引入</span>
