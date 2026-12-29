@@ -1395,8 +1395,8 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 
 引用该变量的文档：
 
-- [SHOW [GLOBAL|SESSION] VARIABLES](/sql-statements/sql-statement-show-variables.md)
 - [TiDB 功能概览](/basic-features.md)
+- [Optimizer Hints](/optimizer-hints.md#use_cascadesboolean_value)
 - [系统变量](/system-variables.md#tidb_enable_cascades_planner)
 - [TiDB 3.0 Beta Release Notes](/releases/release-3.0-beta.md)
 

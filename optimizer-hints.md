@@ -791,6 +791,12 @@ SELECT /*+ USE_TOJA(TRUE) */ t1.a, t1.b FROM t1 WHERE t1.a in (SELECT t2.a FROM 
 
 除了 Hint 外，系统变量 `tidb_opt_insubq_to_join_and_agg` 也能决定是否开启该功能。
 
+### USE_CASCADES(boolean_value)
+
+从 v8.5.9 开始，TiDB 已移除旧版 Cascades planner。包含 `USE_CASCADES(TRUE)` 或 `USE_CASCADES(FALSE)` 的 SQL 语句仍可执行，但 TiDB 会忽略该 Hint。你也无法通过系统变量 [`tidb_enable_cascades_planner`](/system-variables.md#tidb_enable_cascades_planner) 启用 Cascades planner。
+
+在 v8.5.9 之前，`USE_CASCADES(TRUE)` 和 `USE_CASCADES(FALSE)` 分别用于在当前语句中启用和禁用旧版 Cascades planner。
+
 ### MAX_EXECUTION_TIME(N)
 
 `MAX_EXECUTION_TIME(N)` 把语句的执行时间限制在 `N` 毫秒以内，超时后服务器会终止这条语句的执行。
@@ -901,7 +907,7 @@ SELECT /*+ STRAIGHT_JOIN() */ * FROM t t1, t t2 WHERE t1.a = t2.a;
 
 如果指定的 `N` 超出了物理优化阶段的搜索范围，TiDB 会返回 warning，并根据不存在该 Hint 时一样的策略选择最优物理计划。
 
-该 Hint 在启用 cascades planner 的情况下不会生效。
+在 v8.5.9 之前，如果启用了 Cascades 优化器，该 Hint 不会生效。
 
 以下示例会强制优化器在物理阶段选择搜索到的第 3 个物理计划：
 
