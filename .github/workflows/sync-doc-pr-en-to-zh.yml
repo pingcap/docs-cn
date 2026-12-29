@@ -46,7 +46,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: "qiancai/ai-markdown-translator"
-          ref: "40b4d30eac28c1089e045696f026a3bfd1f50a3e" # main
+          ref: "1820d8fb8d76aaccb0c4cdeea2785987e14439a9" # main
           path: "ai-markdown-translator"
           persist-credentials: false
 

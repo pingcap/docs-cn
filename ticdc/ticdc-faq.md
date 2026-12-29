@@ -512,16 +512,19 @@ mysql://user:password@host:port/?safe-mode=true
 
 ## 为什么 TiCDC 同步到 Kafka 的任务经常因 `broken pipe` 报错而失败？
 
-TiCDC 同步数据到 Kafka 时使用了 Sarama 客户端。为了避免数据乱序，TiCDC 禁用了 Sarama 的自动重试机制（将重试次数设为 0）。因此，如果 TiCDC 和 Kafka 之间的连接在空闲一段时间后被 Kafka 主动关闭，后续 TiCDC 写入数据时就会触发 `write: broken pipe` 错误，导致同步任务失败。
+从 v8.5.7 开始，TiCDC 默认会重试 Kafka producer 发送过程中的瞬时失败。Kafka sink URI 参数 `max-retry` 的默认值为 `5`，这有助于容忍因 broker 关闭空闲连接而导致的陈旧连接和临时性的 `write: broken pipe` 错误。
 
-虽然 Changefeed 可能会因该报错而失败，但 TiCDC 会自动重启该 Changefeed，因此同步任务仍可继续正常运行。需要注意的是，在重启过程中，Changefeed 的同步延迟 (lag) 可能会出现一次性的小幅增加，通常在 30 秒以内，之后会自动恢复正常。
+在更早版本中，为了避免数据乱序，TiCDC 禁用了 Sarama producer 的重试机制。因此，如果 TiCDC 和 Kafka 之间的连接在空闲一段时间后被 Kafka 主动关闭，后续 TiCDC 写入数据时可能会触发 `write: broken pipe` 错误，导致 Changefeed 失败。
+
+如果瞬时故障在重试次数耗尽后仍然持续，TiCDC 会自动重启受影响的 Changefeed，因此同步任务仍可继续正常运行。需要注意的是，在重启过程中，Changefeed 的同步延迟 (lag) 可能会出现一次性的小幅增加，通常在 30 秒以内，之后会自动恢复正常。
 
 如果业务对 Changefeed 的延迟非常敏感，建议进行以下操作：
 
 1. 在 Kafka broker 的配置文件中调大 Kafka 的连接空闲超时时间，例如：
 
     ```properties
-    connections.max.idle.ms=86400000  # 设置为 1 天
+    # Set to 1 day.
+    connections.max.idle.ms=86400000
     ```
 
     建议结合业务的实际同步情况来调整 `connections.max.idle.ms` 值。如果 TiCDC Changefeed 在几十分钟内一定会有数据同步发生，可以将 `connections.max.idle.ms` 设置为几十分钟即可，无需设置过大。
