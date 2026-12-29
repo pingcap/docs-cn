@@ -96,7 +96,7 @@ sync-diff-inspector 的配置总共分为五个部分：
 # 检查数据的线程数量，上下游数据库的连接数会略大于该值。
 check-thread-count = 4
 
-# 在 v8.5.9 及后续 v8.5 版本，以及 v9.0.0 及后续版本中，默认启用日志脱敏。
+# 在 v8.5.9 及后续 v8.5 版本中，默认启用日志脱敏。
 # 将其设置为 false 可禁用脱敏。显式指定 --redact-info-log=false 会覆盖此设置。
 # 更早的版本无法识别此配置项。除非你使用的版本支持该功能，否则请保持该配置项为注释状态。
 # redact-info-log = true
@@ -197,9 +197,9 @@ chunk-size = 0
 collation = ""
 ```
 
-## 日志脱敏 <span class="version-mark">v8.5.9 和 v9.0.0 新增</span>
+## 日志脱敏 <span class="version-mark">v8.5.9 新增</span>
 
-从 v8.5.9 和 v9.0.0 开始，sync-diff-inspector 默认启用日志脱敏。将顶层配置项 `redact-info-log` 设置为 `false`，或传入 `--redact-info-log=false`，即可禁用该功能。显式指定的命令行参数值会覆盖配置文件中的设置。
+从 v8.5.9 开始，sync-diff-inspector 默认启用日志脱敏。将顶层配置项 `redact-info-log` 设置为 `false`，或传入 `--redact-info-log=false`，即可禁用该功能。显式指定的命令行参数值会覆盖配置文件中的设置。
 
 启用日志脱敏后，sync-diff-inspector 会将日志中包含敏感信息的字段替换为 `?`。这包括 SQL 语句及其参数、行数据、chunk 和直方图边界、配置转储、列元信息以及比对过程中产生的错误。SQL 文本可能包含已配置 `range` 中的字面量，列定义可能包含默认值、生成列表达式以及 enum 或 set 字面量。发送到数据库的查询、checkpoint 以及生成的修复 SQL 会保留原始值。控制台和报告中的错误仍会包含连接地址和文件路径。错误中的其他补充说明以及包含数据的消息会被替换为 `details redacted`。
 
