@@ -120,7 +120,7 @@ curl http://127.0.0.1:10080/plan_replayer/dump/replayer_JOGvpu4t7dssySqJfTtS4A==
 
 > **注意：**
 >
-> 从 v9.0.0 开始，下载接口按原样返回 `PLAN REPLAYER` 文件，不再补充历史统计信息。如果旧版本在 [`tidb_enable_historical_stats_for_capture`](/system-variables.md#tidb_enable_historical_stats_for_capture) 为 `ON` 时生成了 `capture_replayer_*` 文件，该文件可能不包含统计信息。
+> 在 v9.0.0 之前，如果将 [`tidb_enable_historical_stats_for_capture`](/system-variables.md#tidb_enable_historical_stats_for_capture) 设置为 `ON`，TiDB 可能在下载 `capture_replayer_*` 文件时才补充历史统计信息。从 v9.0.0 开始，下载接口按原样返回文件，不再补充历史统计信息。因此，升级到 v9.0.0 或更高版本后，下载升级前生成的 `capture_replayer_*` 文件时，文件中可能缺少统计信息。
 
 ## 使用 `PLAN REPLAYER` 导入集群信息
 
