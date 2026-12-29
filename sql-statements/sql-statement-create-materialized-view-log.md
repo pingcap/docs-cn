@@ -5,7 +5,7 @@ summary: 了解如何使用 CREATE MATERIALIZED VIEW LOG 在 TiDB 中定义物�
 
 # CREATE MATERIALIZED VIEW LOG
 
-`CREATE MATERIALIZED VIEW LOG` 语句在基表上定义物化视图日志。你可以指定表选项、清理计划和日志积压告警阈值。
+`CREATE MATERIALIZED VIEW LOG` 语句在基表或父物化视图上创建物化视图日志。你可以指定表选项、清理计划和日志积压告警阈值。
 
 ## 语法图
 
@@ -40,6 +40,8 @@ MLogAccumulationAlertClauseOpt ::=
     ( 'ALERT' 'ROWS' SignedNum )?
 ```
 
+设置周期性计划时，必须指定 `NEXT`，可以省略 `START WITH`。单独指定 `START WITH` 会返回语法错误 `1064`。TiDB 能解析 `PURGE IMMEDIATE` 语法，但执行时会返回错误 `8200`。
+
 `START WITH` 和 `NEXT` 表达式的返回类型必须为 `DATE`、`DATETIME` 或 `TIMESTAMP`。表达式不能引用用户自定义变量或系统变量，也不能调用 `DATABASE()`、`SCHEMA()` 等依赖会话状态的函数。TiDB 还禁止在这些表达式中使用 `SLEEP()` 和 `BENCHMARK()`。
 
 提交 DDL 任务前，TiDB 会对指定的每个表达式求值。即使 `START WITH` 指定了未来的时间或求值结果为 `NULL`，TiDB 也会对 `NEXT` 求值。如果任一表达式求值失败，TiDB 会拒绝该语句。
@@ -57,11 +59,10 @@ MLogAccumulationAlertClauseOpt ::=
 
 ## 示例
 
-创建物化视图日志，并配置立即清理和积压告警：
+创建物化视图日志并配置积压告警。
 
 ```sql
 CREATE MATERIALIZED VIEW LOG ON t (a, b)
-    PURGE IMMEDIATE
     ALERT ROWS 10;
 ```
 

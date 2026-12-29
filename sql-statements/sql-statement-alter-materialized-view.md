@@ -31,6 +31,10 @@ MViewStartWithOrNext ::=
 |   'NEXT' Expression
 ```
 
+`COMMENT` 的长度上限为 2048 字节。如果注释超出此限制，TiDB 在严格 SQL 模式下返回错误 `1628`，在非严格 SQL 模式下将注释截断至 2048 字节并返回警告 `1628`。
+
+`REFRESH` 子句会替换整个刷新计划。如果只想修改开始时间，请在 `START WITH` 之后重复指定原有的 `NEXT` 表达式。单独指定 `START WITH` 会返回语法错误 `1064`，原有计划保持不变。单独指定 `REFRESH` 可关闭自动刷新。
+
 `START WITH` 和 `NEXT` 表达式的返回类型必须为 `DATE`、`DATETIME` 或 `TIMESTAMP`。表达式不能引用用户自定义变量或系统变量，也不能调用 `DATABASE()`、`SCHEMA()` 等依赖会话状态的函数。TiDB 还禁止在这些表达式中使用 `SLEEP()` 和 `BENCHMARK()`。
 
 提交 DDL 任务前，TiDB 会对指定的每个表达式求值。即使 `START WITH` 指定了未来的时间或求值结果为 `NULL`，TiDB 也会对 `NEXT` 求值。如果任一表达式求值失败，TiDB 会拒绝该语句。
@@ -62,7 +66,7 @@ ALTER MATERIALIZED VIEW mv
 ALTER MATERIALIZED VIEW mv
     COMMENT = 'updated comment',
     REFRESH NEXT DATE_ADD(NOW(), INTERVAL 1 HOUR),
-    ATTRIBUTES = 'updated attributes';
+    ATTRIBUTES = 'mview_alert_refresh_failed=yes';
 ```
 
 ## 另请参阅

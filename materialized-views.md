@@ -29,6 +29,8 @@ TiDB 物化视图存储从查询派生的数据。本文介绍如何创建、刷
 
 ### 创建物化视图
 
+在 `FAST` 模式下，物化视图只能读取同一数据库中的一张非分区表或一个物化视图。要创建嵌套物化视图，请等待父视图完成初始构建，再使用 `CREATE MATERIALIZED VIEW LOG` 为父视图创建日志。日志必须包含子视图在 `SELECT`、`WHERE` 和 `GROUP BY` 中引用的所有父视图列。每条依赖链最多包含 16 层物化视图，基表不计入层数。
+
 如果指定名称已被使用，可以通过 `IF NOT EXISTS` 跳过创建。
 
 该语句的语法参见 [`CREATE MATERIALIZED VIEW`](/sql-statements/sql-statement-create-materialized-view.md)。
@@ -52,6 +54,8 @@ TiDB 使用内部维护会话构建物化视图。你可以通过以下系统变
 
 ### 配置后台维护
 
+TiDB 根据服务器的本地时钟判断何时执行刷新或日志清理任务。请使用 NTP 等方式保持各 TiDB 服务器的时钟同步。时钟偏差可能导致任务提前或延后执行。
+
 TiDB 在后台调度物化视图自动刷新和物化视图日志清理任务。可以使用以下全局系统变量控制每个 TiDB 服务器上的任务并发度：
 
 - [`tidb_mview_task_max`](/system-variables.md#tidb_mview_task_max)：设置刷新和清理任务的总并发上限。默认值 `0` 表示使用 Go 运行时的 `GOMAXPROCS` 值，最小值为 `2`。将该变量设置为 `1` 时，有效上限也为 `2`。
@@ -74,6 +78,8 @@ SET GLOBAL tidb_mview_task_refresh_ratio = 0.6;
 ### 刷新物化视图
 
 使用 [`REFRESH MATERIALIZED VIEW`](/sql-statements/sql-statement-refresh-materialized-view.md) 手动刷新物化视图。你可以使用 `FAST` 刷新应用物化视图日志中的变更，或使用 `COMPLETE` 刷新重新计算物化视图查询的完整结果。
+
+要将基表变更传递到嵌套物化视图，请先刷新父视图，等刷新成功后再刷新子视图。刷新子视图时，TiDB 读取父视图已提交的数据，不会触发父视图刷新。自动调度不保证按依赖顺序刷新。
 
 `COMPLETE` 刷新需要指定以下方法之一。虽然 `DELTA APPLY` 只修改存在差异的行，但 TiDB 会先重新执行完整的物化视图查询，再应用差异，因此它仍属于全量刷新方法。
 
@@ -199,6 +205,7 @@ TiDB 将物化视图维护元数据存储在 `mysql` 数据库中。以下表用
 
 ## 使用限制
 
+- 对 `FLOAT` 或 `DOUBLE` 类型的列执行 `SUM` 或 `AVG` 时，`FAST` 刷新的结果可能与直接查询的结果相差很大。例如，`1e30` 和 `1e7` 的和会舍入为 `1e30`。如果刷新后删除 `1e30`，即使还剩下 `1e7`，下次 `FAST` 刷新得到的和与平均值也可能都是 `0`。后续增量刷新可能保留这一偏差。需要精确求和时，请使用精度和小数位数足够的 `DECIMAL`。要消除累积误差，可以执行全量刷新，例如 `REFRESH MATERIALIZED VIEW mv COMPLETE DELTA APPLY`。重新计算的浮点结果仍是近似值。
 - 你不能删除、重命名物化视图分组列上自动创建的索引，也不能将其设置为不可见，即使该索引是主键也不例外。刷新操作需要使用此索引。你可以管理额外的用户创建的非唯一索引。详情参见[索引限制](/sql-statements/sql-statement-create-materialized-view.md#索引限制)。
 - <!-- TODO: list unsupported DDL, DML, replication, or optimizer cases from the spec. -->
 - <!-- TODO: add size, freshness, or compatibility limits if they exist. -->
