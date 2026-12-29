@@ -28,7 +28,7 @@ TiCDC 提供 OpenAPI 功能，你可以通过 OpenAPI v2 对 TiCDC 集群进行�
 - [驱逐 owner 节点](#驱逐-owner-节点)
 - [动态调整 TiCDC Server 日志级别](#动态调整-ticdc-server-日志级别)
 
-所有 API 的请求体与返回值统一使用 JSON 格式数据。请求如果成功，则统一返回 `200 OK`。本文档以下部分描述当前提供的 API 的具体使用方法。
+所有 API 的请求体均使用 JSON 格式，返回值默认使用 JSON 格式。[查询特定同步任务](#查询特定同步任务)接口还支持通过 `Accept` 请求头指定返回 TOML 格式。请求如果成功，则统一返回 `200 OK`。本文档以下部分描述当前提供的 API 的具体使用方法。
 
 在下文的示例描述中，假设 TiCDC server 的监听 IP 地址为 `127.0.0.1`，端口为 `8300`。在启动 TiCDC server 时，可以通过 `--addr=ip:port` 指定 TiCDC 绑定的 IP 地址和端口。
 
@@ -167,6 +167,9 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
           ],
           "ignore_update_new_value_expr": "string",
           "ignore_update_old_value_expr": "string",
+          "ignore_update_only_columns": [
+            "string"
+          ],
           "matcher": [
             "string"
           ]
@@ -290,6 +293,7 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
 | `ignore_sql`                   | `STRING ARRAY` 类型，如 `["^drop", "add column"]` 表示过滤掉以 `DROP` 开头或者包含 `ADD COLUMN` 的 DDL。（非必选） |
 | `ignore_update_new_value_expr` | `STRING ARRAY` 类型，如 `"gender = 'male'"` 表示过滤掉新值 `gender = 'male'` 的 UPDATE DML。（非必选）          |
 | `ignore_update_old_value_expr` | `STRING ARRAY` 类型，如 `"age < 18"` 表示过滤掉旧值 `age < 18` 的 UPDATE DML。（非必选）                        |
+| `ignore_update_only_columns`   | `STRING ARRAY` 类型，从 v8.5.9 版本开始引入，仅适用于 Kafka 下游。如果 UPDATE 事件中发生值变更的列全部包含在该数组中，则过滤掉该事件，例如 `["version", "updated_at"]`。（非必选） |
 | `matcher`                      | `STRING ARRAY` 类型，是一个白名单，如 `["test.worker"]`，表示该过滤规则只应用于 `test` 库中的 `worker` 表。（非必选）             |
 
 `mounter` 参数说明如下：
@@ -306,15 +310,25 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
 | `csv`                         | CSV 配置。（非必选）                                                                                       |
 | `date_separator`              | `STRING` 类型，文件路径的日期分隔类型。可选类型有 `none`、`year`、`month` 和 `day`。默认值为 `none`，即不使用日期分隔。（非必选）             |
 | `dispatchers`                 | 事件分发配置数组。（非必选）                                                                                     |
-| `encoder_concurrency`         | `INT` 类型。MQ sink 中编码器的线程数。默认值为 `16`。（非必选）                                                          |
+| `encoder_concurrency`         | `INT` 类型。编码器的线程数，各类下游的行为说明见下文。（非必选）                                                    |
 | `protocol`                    | `STRING` 类型，对于 MQ 类的 Sink，可以指定消息的协议格式。目前支持以下协议：`canal-json`、`open-protocol`、`avro`、`debezium` 和 `simple`。    |
 | `schema_registry`             | `STRING` 类型，schema registry 地址。（非必选）                                                               |
 | `terminator`                  | `STRING` 类型，换行符，用来分隔两个数据变更事件。默认值为空，表示使用 `"\r\n"` 作为换行符。（非必选）                                       |
 | `transaction_atomicity`       | `STRING` 类型，事务一致性等级。（非必选）                                                                          |
 | `only_output_updated_columns` | `BOOLEAN` 类型，对于 MQ 类型的 Sink 中的 `canal-json` 和 `open-protocol`，表示是否只向下游同步有内容更新的列。默认值为 `false`。（非必选） |
+| `mysql_config`                | MySQL Sink 配置。（非必选） |
 | `cloud_storage_config`        | storage sink 配置。（非必选）                                                                              |
 | `open`                        | Open Protocol 配置。（非必选）                                                                             |
 | `debezium`                    | Debezium Protocol 配置。（非必选）                                                                             |
+| `simple` | Simple 协议配置。（非必选） |
+
+`sink.encoder_concurrency` 的行为按下游类型和 TiCDC 架构区分：
+
+- 消息队列下游：新老架构均支持配置编码器线程数，默认值为 `32`。
+- 存储服务下游（TiCDC 老架构）：固定使用 `8` 个编码器线程，不受该参数控制。
+- 存储服务下游（TiCDC 新架构）：从 v8.5.9 起，支持配置编码器线程数。v8.5.9 之前，固定使用 `8` 个编码器线程；从 v8.5.9 开始，线程数由该参数的配置值决定，默认值为 `32`。
+
+TiCDC 新架构支持该参数后，对于已有存储服务任务中该配置值缺失或为 `0` 的情况，仍使用 `8` 个编码器线程。更多信息，参见 [`encoder-concurrency`](/ticdc/ticdc-changefeed-config.md#encoder-concurrency)。
 
 `sink.column_selectors` 是一个数组，元素参数说明如下：
 
@@ -348,6 +362,12 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
 | `partition` | `STRING` 类型，事件分发的目标 partition。    |
 | `topic`     | `STRING` 类型，事件分发的目标 topic。        |
 
+`sink.mysql_config` 参数说明如下：
+
+| 参数名 | 说明 |
+|:---|:---|
+| `txn_order_tables` | `STRING ARRAY` 类型，从 v8.5.9 起支持。指定需要保持上游事务提交顺序的表，默认值为 `[]`。仅在下游为 MySQL 兼容数据库时生效。详情参见 [`txn-order-tables`](/ticdc/ticdc-changefeed-config.md#txn-order-tables-从-v859-版本开始引入)。（非必选） |
+
 `sink.cloud_storage_config` 参数说明如下：
 
 | 参数名         | 说明                                |
@@ -371,6 +391,13 @@ curl -X GET http://127.0.0.1:8300/api/v2/health
 | 参数名                | 说明                                                                 |
 |:-------------------|:-------------------------------------------------------------------|
 | `output_old_value` | `BOOLEAN` 类型，是否输出行数据更改前的值。默认值为 `true`。关闭后，Update 事件不会输出 "before" 字段的数据。 |
+| `include_start_ts` | `BOOLEAN` 类型，默认值为 `false`。需要使用 TiCDC 新架构和 `protocol=debezium` 的 MQ sink。开启后，Debezium JSON DML 消息包含 `source.start_ts`。显式指定的 URI 参数 `debezium-include-start-ts` 优先于该配置项，包括使用 `false` 覆盖 `true`。在其他协议（包括 `debezium-avro`）中开启该选项会被拒绝。 |
+
+`sink.simple` 参数说明如下：
+
+| 参数名 | 说明 |
+|:-------|:-----|
+| `include_start_ts` | `BOOLEAN` 类型，默认值为 `false`。需要使用 TiCDC 新架构，以及 `protocol=simple` 和 JSON 编码的 MQ sink。开启后，DML 消息包含顶层整数字段 `startTs`。显式指定的 URI 参数 `simple-include-start-ts` 优先于该配置项，包括使用 `false` 覆盖 `true`。在其他协议或 `encoding-format=avro` 下开启该选项会被拒绝。 |
 
 ### 使用样例
 
@@ -413,6 +440,9 @@ curl -X POST -H "Content-type: application/json" http://127.0.0.1:8300/api/v2/ch
           ],
           "ignore_update_new_value_expr": "string",
           "ignore_update_old_value_expr": "string",
+          "ignore_update_only_columns": [
+            "string"
+          ],
           "matcher": [
             "string"
           ]
@@ -598,6 +628,9 @@ curl -X DELETE http://127.0.0.1:8300/api/v2/changefeeds/test1
           ],
           "ignore_update_new_value_expr": "string",
           "ignore_update_old_value_expr": "string",
+          "ignore_update_only_columns": [
+            "string"
+          ],
           "matcher": [
             "string"
           ]
@@ -666,7 +699,7 @@ curl -X DELETE http://127.0.0.1:8300/api/v2/changefeeds/test1
 | `sink_uri`       | `STRING` 类型，同步任务下游的地址。（非必选)             |
 | `replica_config` | sink 的配置参数, 必须是完整的配置。（非必选）              |
 
-以上参数含义与[创建同步任务](#创建同步任务)中的参数相同，此处不再赘述。
+以上参数含义与[创建同步任务](#创建同步任务)中的参数相同，此处不再赘述。更新 `replica_config.sink.mysql_config.txn_order_tables` 时，显式传入空数组 `[]` 会关闭事务顺序保证功能，传入非空数组会替换已有规则。在 TiCDC 新架构中，省略该字段会保留已有规则。在 TiCDC 老架构中，如果请求包含 `replica_config`，则需要显式保留已有规则，否则会关闭该功能。
 
 ### 使用样例
 
@@ -752,7 +785,15 @@ curl -X GET http://127.0.0.1:8300/api/v2/changefeeds?state=normal
 |:----------------|:----------------------------|
 | `changefeed_id` | 需要查询的同步任务 (changefeed) 的 ID |
 
+#### 请求头
+
+| 请求头名称 | 说明 |
+|:----------|:-----|
+| `Accept` | 响应格式。从 v8.5.9 开始，[TiCDC 新架构](/ticdc/ticdc-architecture.md)支持通过该接口返回 TOML 格式的响应。将该请求头设置为 `application/toml` 时，接口返回 TOML 格式的响应。如果不设置该请求头或将其设置为 `application/json`，接口返回 JSON 格式的响应。（可选） |
+
 ### 使用样例
+
+#### 返回 JSON
 
 以下请求会查询 ID 为 `test1` 的同步任务的详细信息。
 
@@ -761,6 +802,18 @@ curl -X GET http://127.0.0.1:8300/api/v2/changefeeds/test1
 ```
 
 响应的 JSON 格式以及字段含义与[创建同步任务](#创建同步任务)中的响应参数相同，此处不再赘述。
+
+#### 返回 TOML
+
+如需以 TOML 格式返回详细信息，请将 `Accept` 请求头设置为 `application/toml`：
+
+```shell
+curl -X GET -H "Accept: application/toml" http://127.0.0.1:8300/api/v2/changefeeds/test1
+```
+
+如果请求成功，响应头为 `Content-Type: application/toml; charset=utf-8`。TiCDC 以 TOML 格式返回同步任务的详细信息。字段名通常采用 kebab-case（例如 `sink-uri`）。如果同步任务存在运行错误，`[error]` 表中的字段名为 `Time`、`Addr`、`Code` 和 `Message`。
+
+同步任务的配置位于 `[config]` 表及其子表中。部分时长字段以可读字符串形式返回，例如 `sync-point-interval = "10m0s"`。时间字段的类型有所不同：`checkpoint-time` 以带引号的字符串形式返回，例如 `"2026-06-30 10:20:30.000"`；`create-time` 则以不带引号的 TOML 日期时间格式返回。
 
 ## 查询特定同步任务是否完成
 
