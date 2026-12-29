@@ -2282,11 +2282,12 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 可选值：`ON`、`OFF`、`WARN`
 - 默认情况下，用户尝试将某些语法用于尚未实现的功能时，TiDB 会报错。若将该变量值设为 `ON`，TiDB 则自动忽略此类功能不可用的情况，即不会报错。若用户无法更改 SQL 代码，可考虑将变量值设为 `ON`。
 - 启用 `noop` 函数可以控制以下行为：
-    * `FOR SHARE` 和 `LOCK IN SHARE MODE` 语法（仅当 [`tidb_enable_select_for_share`](#tidb_enable_select_for_share) 和 [`tidb_enable_shared_lock_promotion`](#tidb_enable_shared_lock_promotion-从-v830-版本开始引入) 均为 `OFF` 时生效）
     * `SQL_CALC_FOUND_ROWS` 语法
     * `START TRANSACTION READ ONLY` 和 `SET TRANSACTION READ ONLY` 语法
     * `tx_read_only`、`transaction_read_only`、`offline_mode`、`super_read_only`、`read_only` 以及 `sql_auto_is_null` 系统变量
     * `GROUP BY <expr> ASC|DESC` 语法
+
+仅当 [`tidb_enable_select_for_share`](#tidb_enable_select_for_share) 和 [`tidb_enable_shared_lock_promotion`](#tidb_enable_shared_lock_promotion-从-v830-版本开始引入) 均为 `OFF` 时，`tidb_enable_noop_functions` 才控制 `FOR SHARE` 和 `LOCK IN SHARE MODE` 的行为。此时，TiDB 默认返回错误 `1235`。将 `tidb_enable_noop_functions` 设为 `ON` 或 `WARN` 后，TiDB 会忽略加锁子句。设为 `WARN` 时，TiDB 还会返回警告。
 
 > **警告：**
 >
