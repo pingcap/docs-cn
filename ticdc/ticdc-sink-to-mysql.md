@@ -75,7 +75,7 @@ URI 中可配置的参数如下：
 | `transaction-atomicity`      | 指定事务的原子性级别（可选，默认值为 `none`）。当该值为 `table` 时 TiCDC 保证单表事务的原子性，当该值为 `none` 时 TiCDC 可以拆分单表事务。对于 [`txn-order-tables`](/ticdc/ticdc-changefeed-config.md#txn-order-tables-从-v859-版本开始引入) 匹配的表，即使该值为 `none`，TiCDC 也不会拆分单表事务。 |
 | `batch-dml-enable` | 开启 batch-dml 批量写入特性（可选，默认值为 `true`）。|
 | `read-timeout` | go-sql-driver 参数，[I/O 读取超时](https://pkg.go.dev/github.com/go-sql-driver/mysql#readme-readtimeout)（可选，默认值为 `2m`）。|
-| `async-ddl-timeout` | 从 v8.5.9 和 v9.0.0 开始，使用 TiCDC 新架构向下游 TiDB 异步执行 `ADD INDEX` 时，可通过该参数设置读取下游响应的超时时间，默认值为 `2m`（2 分钟）。如果同时在 sink URI 和 Changefeed 配置文件中设置该参数，以 sink URI 中的值为准。 |
+| `async-ddl-timeout` | 从 v8.5.9 和 v9.0.0 开始，使用 TiCDC 新架构在下游 TiDB 异步执行 `ADD INDEX` 时，可通过该参数设置读取下游响应的超时时间，默认值为 `2m`（2 分钟）。该参数不限制下游创建索引所需的时间。如果同时在 sink URI 和 Changefeed 配置文件中设置该参数，以 sink URI 中的值为准。 |
 | `write-timeout` | go-sql-driver 参数，[I/O 写入超时](https://pkg.go.dev/github.com/go-sql-driver/mysql#readme-writetimeout)（可选，默认值为 `2m`）。|
 | `timeout` | go-sql-driver 参数，[建立连接的超时时间](https://pkg.go.dev/github.com/go-sql-driver/mysql#readme-timeout)，即拨号超时（可选，默认值为 `2m`）。|
 | `tidb-txn-mode` | 设置环境变量 [`tidb_txn_mode`](/system-variables.md#tidb_txn_mode)（可选，默认值为 `optimistic`）。 |

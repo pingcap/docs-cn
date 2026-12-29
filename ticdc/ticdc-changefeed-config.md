@@ -467,8 +467,8 @@ consistent 中的字段用于配置 Changefeed 的数据一致性。详细信息
 
 #### `async-ddl-timeout` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
 
-- 仅适用于 TiCDC 新架构。指定 TiCDC 向下游 TiDB 异步执行 `ADD INDEX` 时读取下游响应的超时时间。
-- 默认值：`2m`（2 分钟）。
+- 仅适用于 TiCDC 新架构。TiCDC 在下游 TiDB 异步执行 `ADD INDEX` 时，使用该参数设置读取下游响应的超时时间。该参数独立于 `read-timeout`，不限制下游创建索引所需的时间。
+- 默认值：`"2m"`（2 分钟）。
 - 如果同时在 sink URI 中指定 `async-ddl-timeout`，以 sink URI 中的值为准。
 
 #### `txn-order-tables` <span class="version-mark">从 v8.5.9 版本开始引入</span>
