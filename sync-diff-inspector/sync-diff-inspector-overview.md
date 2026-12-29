@@ -346,9 +346,12 @@ REPLACE INTO `sbtest`.`sbtest99`(`id`,`k`,`c`,`pad`) VALUES (3700000,2501808,'he
 * 如果上下游表的主键不一致，例如在 MySQL 中进行分表后合并到 TiDB，并使用原主键和分片键组成复合主键的场景，sync-diff-inspector 将不会使用原主键列来划分 chunk。此时，你需要通过 `index-fields` 配置原主键列，并将 `check-data-only` 设置为 `true`。
 * 从 v8.5.9 和 v9.0.0 开始，你可以通过顶层配置项 `splitter-strategy` 指定划分 chunk 的策略。
 
-    - `"auto"`（默认值）：在 TiDB 上按 chunk 计算校验和时，优先使用统计信息中的直方图桶 (bucket) 划分 chunk。如果无法按 bucket 划分，则改用随机采样。为保证统计信息准确，可以在**业务空闲期**手动执行 `ANALYZE TABLE {table_name}`。
+    - `"auto"`（默认值）：对 TiDB 表进行分块校验时，优先根据统计信息中的直方图桶 (bucket) 划分 chunk。如果无法使用 bucket，则改用随机采样。对 MySQL 表进行分块校验或使用 TiDB 全局校验和模式时，直接使用随机采样。为保证统计信息准确，可以在**业务空闲期**手动执行 `ANALYZE TABLE {table_name}`。
     - `"random"`：直接通过随机采样确定 chunk 的边界。
-    - `"limit"`：按切分列排序后，使用 `LIMIT` 确定 chunk 的边界。如果大表缺少 bucket 统计信息，可以使用该策略使各个 chunk 的行数更均匀，降低校验超时的风险。
+    - `"limit"`：按切分列排序后，使用 `LIMIT` 确定 chunk 的边界。如果大表缺少 bucket 统计信息，可以使用该策略使各个 chunk 的行数更均匀，降低校验超时的风险。该策略需要额外查询 chunk 的边界，可能增加数据库负载。
+
+    如果校验任务已生成 checkpoint，切换 `splitter-strategy` 后无法从原有 checkpoint 恢复校验。请将 `output-dir` 设置为新的输出目录，然后重新执行校验。
+
 * table-rule 的规则需要特殊注意，例如设置了 `schema-pattern="test1"`，`table-pattern = "t_1"`，`target-schema="test2"`，`target-table = "t_2"`，会对比 source 中的表 `test1`.`t_1` 和 target 中的表 `test2`.`t_2`。sync-diff-inspector 默认开启 sharding，如果 source 中还有表 `test2`.`t_2`，则会把 source 端的表 `test1`.`t_1` 和表 `test2`.`t_2` 作为 sharding 与 target 中的表 `test2`.`t_2` 进行一致性校验。
 * 生成的 SQL 文件仅作为修复数据的参考，需要确认后再执行这些 SQL 修复数据。
 
