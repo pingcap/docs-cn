@@ -91,7 +91,7 @@ TSO 和 Scheduling 服务在其配置文件中对 `security.redact-info-log` 使
 
 ## BR 日志脱敏
 
-从 v8.5.9 和 v9.0.0 开始，BR 命令行参数 `--redact-info-log` 的默认值从 `false` 改为 `true`。BR 默认对日志中的敏感信息进行脱敏。如需禁用日志脱敏，请在执行 BR 命令时指定 `--redact-info-log=false`。
+从 v8.5.9 和 v9.0.0 开始，[BR 命令行参数](/br/use-br-command-line-tool.md#常用选项) `--redact-info-log` 的默认值从 `false` 改为 `true`。BR 默认对日志中的敏感信息进行脱敏。如需禁用日志脱敏，请在执行 BR 命令时指定 `--redact-info-log=false`。
 
 ## TiDB Lightning 日志脱敏
 
