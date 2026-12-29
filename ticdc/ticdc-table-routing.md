@@ -130,6 +130,10 @@ target-table = "{schema}_{table}"
 >
 > 该配置仅适用于合库，不适用于合表。表路由不支持将多个不同库中的同名表合并到同一张下游表。
 
+> **警告：**
+>
+> 在此配置下，如果上游同步 `DROP DATABASE crm` 这类库级 DDL，TiCDC 会将其改写为 `DROP DATABASE archive`。这会删除共享的下游数据库，以及来自 `sales`、`crm` 和 `finance` 的已路由表。将多个上游库路由到同一个目标库时，应避免自动同步库级 DDL，尤其是 `DROP DATABASE`。
+
 ### 同时使用表路由和 Kafka Sink Topic、Partition 分发器
 
 同一条 dispatcher 规则可以同时包含表路由字段和已有的分发字段：
@@ -186,7 +190,7 @@ RENAME TABLE `archive`.`temp_table_routed` TO `archive`.`renamed_table_routed`;
 
 如果 DDL 语句中包含表引用，且这些表引用匹配表路由规则，TiCDC 也会改写被引用的表名。例如，`CREATE VIEW` 语句中的表引用，以及 `ALTER TABLE` 语句中的外键引用都可以被改写。
 
-对于 `CREATE DATABASE`、`DROP DATABASE` 和 `ALTER DATABASE ... CHARACTER SET/COLLATE` 这类库级 DDL，如果库名匹配表路由规则，TiCDC 会改写库名。**如果同一个上游库匹配多条表路由规则，且这些规则解析出的目标库名不同，TiCDC 无法为该库级 DDL 确定唯一目标库，Changefeed 会返回表路由错误。**
+对于 `CREATE DATABASE`、`DROP DATABASE` 和 `ALTER DATABASE ... CHARACTER SET/COLLATE` 这类库级 DDL，如果库名匹配表路由规则，TiCDC 会改写库名。**如果同一个上游库匹配多条表路由规则，且这些规则解析出的目标库名不同，TiCDC 无法为该库级 DDL 确定唯一目标库，Changefeed 会返回表路由错误。** 如果多个上游库被路由到同一个目标库，被改写的 `DROP DATABASE` 会删除这个共享目标库及其中所有已路由表。
 
 创建或更新 Changefeed 时，TiCDC 会基于当前同步范围内的表检查目标表冲突。运行期间，TiCDC 会在同步 `CREATE TABLE`、`RENAME TABLE`、`DROP TABLE`、`DROP DATABASE` 等 DDL 时更新冲突检测状态。库级 DDL 是否能确定唯一目标库，会在同步对应 DDL 时判断。
 
