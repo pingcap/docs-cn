@@ -132,7 +132,7 @@ target-table = "{schema}_{table}"
 - `crm.orders` 会路由到 `archive.crm_orders`。
 - `finance.orders` 会路由到 `archive.finance_orders`。
 
-按照上述配置，删除上游的 `crm` 库后，`archive` 库中所有来自 `crm` 的表（如 `crm_orders`）都会保留。如果不再需要这些表，请在下游手动删除。
+按照上述配置，删除上游的 `crm` 库后，`archive` 库中所有来自 `crm` 的表（如 `crm_orders`）都会保留。如果不再需要这些表，请先确认删库前的所有相关变更都已写入下游，再手动删除这些表。使用 MySQL Sink 时，可以运行 `cdc cli changefeed query`，确认 `checkpoint_time` 晚于上游完成删库的时间。
 
 > **警告：**
 >
