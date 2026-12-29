@@ -618,7 +618,7 @@ TiDB 配置文件比命令行参数支持更多的选项。你可以在 [config/
 
 + 用于控制 TiDB 是否启用统计信息缓存的内存上限。启用后，可通过系统变量 [`tidb_stats_cache_mem_quota`](/system-variables.md#tidb_stats_cache_mem_quota-从-v610-版本开始引入) 调整该上限。
 + 默认值：`true`
-+ 从 v8.5.9 开始，TiDB 废弃该配置项的 `false` 取值。将该配置项设置为 `false` 仍可关闭内存上限，但 TiDB 会在启动时记录废弃警告。
++ 从 v8.5.9 开始，TiDB 废弃该配置项的 `false` 取值。将该配置项设置为 `false` 仍可关闭内存上限，但 TiDB 启动时会在服务端日志中输出警告，提示 `false` 取值已废弃。
 
 ### `concurrently-init-stats` <span class="version-mark">从 v8.1.0 和 v7.5.2 版本开始引入</span>
 
