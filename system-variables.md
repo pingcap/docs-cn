@@ -1538,6 +1538,8 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 
 > **注意：**
 >
+> * 为用户表添加索引时，如果要关闭索引加速功能并使用 `txn` 回填模式，请先将 `tidb_ddl_enable_fast_reorg` 和 [`tidb_enable_dist_task`](#tidb_enable_dist_task-从-v710-版本开始引入) 都设置为 `OFF`。如果仅将 `tidb_ddl_enable_fast_reorg` 设置为 `OFF`，而 `tidb_enable_dist_task` 仍为 `ON`（默认值），执行 `ALTER TABLE ... ADD INDEX` 或 `CREATE INDEX` 时会报错。
+>
 > * 要使用索引加速功能，你需要提供一个可写且具有足够空余空间的临时路径 [`temp-dir`](/tidb-configuration-file.md#temp-dir-从-v630-版本开始引入)。如果 `temp-dir` 无法使用，TiDB 会退回到非加速的索引创建方式。建议将 `temp-dir` 挂载在 SSD 磁盘上。
 >
 > * 在升级到 v6.5.0 及以上版本时，请确保 TiDB 的 [`temp-dir`](/tidb-configuration-file.md#temp-dir-从-v630-版本开始引入) 路径已正确挂载了 SSD 磁盘，并确保运行 TiDB 的操作系统用户对该目录有读写权限，否则在运行时可能产生不可预知的问题。该参数是 TiDB 的配置参数，设置后需要重启 TiDB 才能生效。因此，在升级前提前进行设置，可以避免再次重启。
@@ -1668,6 +1670,16 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 该变量是由 v7.6.0 中引入的 [`tidb_ddl_version`](https://docs-archive.pingcap.com/zh/tidb/v7.6/system-variables#tidb_ddl_version-从-v760-版本开始引入) 更名而来。从 v8.0.0 开始，`tidb_ddl_version` 不再生效。
 - 从 TiDB v8.5.0 开始，新创建的集群默认开启 TiDB 加速建表功能，即 `tidb_enable_fast_create_table` 默认值为 `ON`。如果从 v8.4.0 及之前版本的集群升级至 v8.5.0 及之后的版本，`tidb_enable_fast_create_table` 的默认值不发生变化。
 
+### `tidb_opt_selectivity_factor` <span class="version-mark">从 v9.0.0 版本开始引入</span>
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：是
+- 类型：浮点数
+- 取值范围：`[0, 1]`
+- 默认值：`0.8`
+- 该变量用于指定 TiDB 优化器的默认选择率。在某些情况下，当优化器无法根据统计信息推导出谓词选择率时，优化器将使用此默认选择率作为替代值。**不建议**修改此值。
+
 ### `tidb_default_string_match_selectivity` <span class="version-mark">从 v6.2.0 版本开始引入</span>
 
 - 作用域：SESSION | GLOBAL
@@ -1768,6 +1780,16 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 >
 > - 对于新创建的集群，默认值为 ON。对于升级版本的集群，如果升级前是 v5.0 以下版本，升级后默认值为 `OFF`。
 > - 启用该参数仅意味着一阶段提交成为可选的事务提交模式，实际由 TiDB 自行判断选择最合适的提交模式进行事务提交。
+
+### `tidb_enable_adaptive_limit_scan` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：布尔型
+- 默认值：`ON`
+- 该变量用于控制是否对部分有序 `LIMIT` 查询启用自适应准入控制，根据查询还需要处理的行数动态调整扫描工作量，以减少不必要的资源消耗。
+- 对于 v8.5.9 或更高版本的新建集群，该变量的默认值为 `ON`。对于从早期版本升级到 v8.5.9 或更高版本的集群，升级后该变量的默认值为 `OFF`。
 
 ### `tidb_enable_analyze_snapshot` <span class="version-mark">从 v6.2.0 版本开始引入</span>
 
@@ -1933,6 +1955,16 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 默认值：`ON`，在 v8.3.0 之前，默认值为 `OFF`。
 - 这个变量用于控制是否开启 TiDB 对 `PREDICATE COLUMNS` 的收集。关闭该变量后，之前收集的 `PREDICATE COLUMNS` 会被清除。详情见[收集部分列的统计信息](/statistics.md#收集部分列的统计信息)。
 
+### `tidb_enable_connection_event_log` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
+
+- 作用域：GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：布尔型
+- 默认值：`OFF`
+- 该变量用于控制 TiDB 是否将客户端成功登录事件和通过 `COM_QUIT` 命令主动退出连接的事件写入 TiDB 日志。
+- 如果你的业务负载会频繁创建和关闭连接，开启该变量可能会产生大量日志。
+
 ### `tidb_enable_ddl` <span class="version-mark">从 v6.3.0 版本开始引入</span>
 
 - 作用域：GLOBAL
@@ -2002,6 +2034,7 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 默认值：`OFF`
 - 可选值：`OFF` 和 `ON`
 - `tidb_restricted_read_only`和 [`tidb_super_read_only`](#tidb_super_read_only-从-v531-版本开始引入) 的作用相似。在大多数情况下，你只需要使用 [`tidb_super_read_only`](#tidb_super_read_only-从-v531-版本开始引入) 即可。
+- 如需限制对单个数据库的写入，请参见[数据库级只读模式](/database-read-only.md)。即使你将某个数据库设为可写，集群级只读限制仍然生效。
 - 拥有 `SUPER` 或 `SYSTEM_VARIABLES_ADMIN` 权限的用户可以修改该变量。如果 TiDB 开启了[安全增强模式](#tidb_enable_enhanced_security)，你还需要额外的 `RESTRICTED_VARIABLES_ADMIN` 权限才能读取或修改该变量。
 - `tidb_restricted_read_only` 的设置将影响 [`tidb_super_read_only`](#tidb_super_read_only-从-v531-版本开始引入) 的值：
 
@@ -2931,8 +2964,8 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 - 如果指定了 [`log.general-log-file`](/tidb-configuration-file.md#general-log-file-从-v800-版本开始引入) 配置项，general log 将被单独写入到指定的文件中。
 - 通过 [`log.format`](/tidb-configuration-file.md#format) 配置项可以配置日志消息的格式，无论 general log 是在单独的文件中还是合并在其它日志文件中。
 - 通过 [`tidb_redact_log`](#tidb_redact_log) 变量可以对 general log 中记录的 SQL 语句进行脱敏处理。
-- 只有执行成功的语句才会被记录在 general log 中。失败的语句不会记录在 general log 中，而是以 `command dispatched failed` 消息的形式记录在 TiDB 日志中。
-- 在 TiDB 配置项 [`log.level`](/tidb-configuration-file.md#level) 为 `"info"` 或 `"debug"` 时，通过查询 `"GENERAL_LOG"` 字符串可以定位到该功能在日志中的所有记录。日志会记录以下内容：
+- general log 在 SQL 语句通过编译后、执行前写入，因此执行时报错的语句也可能被记录。解析或编译失败的语句不会记录在 general log 中。
+- general log 以 info 级别写入，不受 TiDB 配置项 [`log.level`](/tidb-configuration-file.md#level) 的限制。通过查询 `"GENERAL_LOG"` 字符串可以定位日志记录。日志会记录以下内容：
     - `time`：事件发生时间
     - `conn`：当前会话对应的 ID
     - `user`：当前会话用户
@@ -3189,6 +3222,7 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
     - `hint-only`（默认值）：仅在 SQL 中显式指定 [`INDEX_LOOKUP_PUSHDOWN`](/optimizer-hints.md#index_lookup_pushdownt1_name-idx1_name--idx2_name--从-v855-和-v900-版本开始引入) Hint 时，才将 `IndexLookUp` 算子下推到 TiKV。
     - `affinity-force`：仅对配置了 `AFFINITY` 选项的表自动启用下推。
     - `force`：对所有表开启 `IndexLookUp` 算子下推。
+- 当 [`tidb_max_keys_read`](#tidb_max_keys_read-从-v859-和-v900-版本开始引入) 大于 `0` 时，即使该策略设为 `force` 或 `affinity-force`，TiDB 也不会下推 `IndexLookUp` 算子。
 
 ### `tidb_index_merge_intersection_concurrency` <span class="version-mark">从 v6.5.0 版本开始引入</span>
 
@@ -3477,6 +3511,21 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 > 如果部分 TiDB 节点显式设置了 [`tidb_service_scope`](#tidb_service_scope-从-v740-版本开始引入)，则分布式执行框架仅会将任务调度到这些节点中执行。此时，即使 `tidb_max_dist_task_nodes` 设置了更大的值，实际使用的 TiDB 节点数也不会超过显式设置了 `tidb_service_scope` 的 TiDB 节点数。
 >
 > 例如，集群有 10 个 TiDB 节点，其中 4 个节点均设置了 `tidb_service_scope = group1`。此时即使设置 `tidb_max_dist_task_nodes = 5`，实际参与任务执行的节点数仍为 4。
+
+### `tidb_max_keys_read` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：是
+- 类型：整数型
+- 默认值：`0`
+- 范围：`[0, 18446744073709551615]`
+- 限制单条 [`SELECT` 语句](/sql-statements/sql-statement-select.md#限制单条查询读取的-key-数量)通过 Coprocessor 请求读取的 Key 数量。`0` 表示不限制。超过限制时，TiDB 中止该语句并返回错误 `8274 (HY000): tidb_max_keys_read limit exceeded`。此限制不适用于 `INSERT`、`UPDATE` 或 `DELETE` 语句。
+- `Point_Get` 和 `Batch_Point_Get` 算子读取的 Key 不计入该上限。
+- 同一条语句的所有 Coprocessor 请求共用一个上限。例如，执行 `IndexLookUp` 时，扫描索引和回表读取的 Key 都计入该上限。由于多个请求可能并行执行，实际读取的 Key 数量可能超过设定值。
+- 命中[下推计算结果缓存](/coprocessor-cache.md)时，缓存结果对应的 Key 仍计入上限。如果查询达到 `LIMIT` 指定的行数后提前结束，TiDB 不统计已预读但未使用的 Coprocessor 响应中的 Key。`tidb_keys_examined` 也按这两条规则计数。
+- 当该变量大于 `0` 时，TiDB 禁用 `IndexLookUp` 下推。此时指定 `INDEX_LOOKUP_PUSHDOWN` Hint 不生效，TiDB 会返回警告。
+- 要查看当前会话累计检查的 Key 数量，请查看状态变量 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined-从-v859-和-v900-版本开始引入)。
 
 ### `tidb_max_paging_size` <span class="version-mark">从 v6.3.0 版本开始引入</span>
 
@@ -4410,6 +4459,20 @@ explain select * from t where age=5;
 - `Projection` 算子最终下推与否，还取决于优化器对查询代价的综合评估。
 - 对于从 v8.3.0 以前的版本升级到 v8.3.0 或更新版本的 TiDB 集群，该变量将默认为 `OFF`。
 
+### `tidb_opt_range_max_count` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：是
+- 类型：整数型
+- 默认值：`1000`
+- 取值范围：`[0, 9223372036854775807]`
+- 该变量用于设置优化器选择索引时的扫描范围的数量阈值。多个 `IN` 条件组合后可能生成大量扫描范围，增加查找开销。
+- 在 [Skyline-Pruning](/choose-index.md#skyline-pruning) 阶段，当某个索引的扫描范围数量超过该阈值时，优化器不再仅因为匹配了更多等值或 `IN` 条件而优先选择该索引。将该变量设置为 `0` 可禁用此阈值。
+- 从 v9.0.0 开始，超过阈值时，优化器还可能仅使用联合唯一索引的前几列构造扫描范围，以减少查找次数。
+- 该变量不限制扫描范围的数量。要限制构造扫描范围时的内存用量，请设置 [`tidb_opt_range_max_size`](#tidb_opt_range_max_size-从-v640-版本开始引入)。
+- 升级时，TiDB 会保留已有设置。若未设置，TiDB 会使用默认值 `1000`。对于扫描范围数量超过 `1000` 的查询，升级后优化器可能会选择不同的索引。
+
 ### `tidb_opt_range_max_size` <span class="version-mark">从 v6.4.0 版本开始引入</span>
 
 - 作用域：SESSION | GLOBAL
@@ -5124,10 +5187,11 @@ EXPLAIN FORMAT='brief' SELECT COUNT(1) FROM t WHERE a = 1 AND b IS NOT NULL;
 - 是否持久化到集群：是
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
 - 类型：枚举型
-- 默认值：`OFF`
+- 默认值：`ON`
 - 可选值：`OFF`、`ON`、`MARKER`
 - 这个变量用于控制在记录 TiDB 日志和慢日志时，是否将 SQL 中的用户信息遮蔽。
-- 默认值为 `OFF`，即对用户输入的信息不做任何处理。
+- 对于新建集群，从 v8.5.9 和 v9.0.0 开始，默认值为 `ON`。对于从更早版本升级的现有集群，该变量的持久化值保持不变。在 v8.5.9 和 v9.0.0 之前，默认值为 `OFF`。
+- 将该变量设置为 `OFF` 后，对用户输入的信息不做任何处理。
 - 将该变量设置为 `ON` 后，用户输入的信息被遮蔽。假设执行的 SQL 为 `INSERT INTO t VALUES (1,2)`，则日志中记录的 SQL 语句为 `INSERT INTO t VALUES (?,?)`。
 - 将该变量设置为 `MARKER` 后，用户输入的信息被标记符号 `‹ ›` 包裹。假设执行的 SQL 为 `INSERT INTO t VALUES (1,2)`，则日志中记录的 SQL 语句为 `INSERT INTO t VALUES (‹1›,‹2›)`。用户数据中的 `‹` 会转义成 `‹‹`，`›` 会转义成 `››`。基于标记后的日志，你可以在展示日志时决定是否对被标记信息进行脱敏处理。
 
@@ -5573,6 +5637,17 @@ Query OK, 0 rows affected, 1 warning (0.00 sec)
 - 单位：MiB
 - 只读变量。表示当开启 [statement summary tables 持久化](/statement-summary-tables.md#持久化-statements-summary)后持久化数据单个文件的大小限制。该变量的值与配置文件中 [`tidb_stmt_summary_file_max_size`](/tidb-configuration-file.md#tidb_stmt_summary_file_max_size-从-v660-版本开始引入) 的取值相同。
 
+### `tidb_stmt_summary_group_by_user` <span class="version-mark">从 v8.5.9 版本开始引入</span> {#tidb_stmt_summary_group_by_user}
+
+- 作用域：GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：布尔型
+- 默认值：`OFF`
+- 这个变量用于控制是否将执行 SQL 的用户纳入 [statement summary tables](/statement-summary-tables.md) 的聚合维度。当该变量值为 `OFF` 时，不同用户的执行记录只有在 SQL digest、执行计划摘要 (plan digest)、资源组等所有聚合维度均相同时，才会聚合到同一行，`SAMPLE_USER` 字段显示其中一个采样用户。当该变量值为 `ON` 时，不同用户执行的相同 SQL digest 会聚合为不同行，每行的 `SAMPLE_USER` 字段表示该行对应的执行用户。
+- 修改该变量值会清空当前内存中的 statement summary 数据，因为修改前后的数据使用了不同的聚合维度。已经持久化到磁盘的历史数据不受影响。
+- 开启该变量后，statement summary 记录数可能随同一 SQL digest 的不同执行用户数量增加，进而增加内存占用。
+
 ### `tidb_stmt_summary_history_size` <span class="version-mark">从 v4.0 版本开始引入</span>
 
 - 作用域：GLOBAL
@@ -5616,6 +5691,17 @@ Query OK, 0 rows affected, 1 warning (0.00 sec)
 > **注意:**
 >
 > 当启用 [`tidb_stmt_summary_enable_persistent`](/statement-summary-tables.md#持久化-statements-summary) 时，`tidb_stmt_summary_max_stmt_count` 仅限制 [`statements_summary`](/statement-summary-tables.md#statements_summary) 表在内存中可存储的 SQL digest 数量。
+
+### `tidb_stmt_summary_persist_evicted` <span class="version-mark">从 v8.5.9 版本开始引入</span> {#tidb_stmt_summary_persist_evicted}
+
+- 作用域：GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：布尔型
+- 默认值：`OFF`
+- 这个变量用于控制是否在开启 [statement summary tables 持久化](/statement-summary-tables.md#持久化-statements-summary)后，将被 LRU 驱逐的 statement summary 记录逐条写入 statement summary 日志。写入的 JSON 记录会带有 `"evicted": true` 标记，便于下游日志消费者识别这些记录。
+- 该变量仅对持久化的 statement summary 实现生效。`"evicted": true` 的记录不会作为 `statements_summary_history` 或 `cluster_statements_summary_history` 查询结果返回。
+- 开启该变量会使 statement summary 日志量随 LRU 驱逐频率增加。驱逐记录写入采用异步缓冲机制；当缓冲队列已满时，新的驱逐记录可能被丢弃。
 
 ### `tidb_stmt_summary_refresh_interval` <span class="version-mark">从 v4.0 版本开始引入</span>
 
@@ -5690,6 +5776,7 @@ Query OK, 0 rows affected, 1 warning (0.00 sec)
 - 类型：布尔型
 - 默认值: `OFF`。
 - `tidb_super_read_only` 用于实现对 MySQL 变量 `super_read_only` 的替代。然而，由于 TiDB 是一个分布式数据库，开启 `tidb_super_read_only` 后数据库各个 TiDB 服务器进入只读模式的时刻不是强一致的，而是最终一致的。
+- 如需限制对单个数据库的写入，请参见[数据库级只读模式](/database-read-only.md)。即使你将某个数据库设为可写，集群级只读限制仍然生效。
 - 拥有 `SUPER` 或 `SYSTEM_VARIABLES_ADMIN` 权限的用户可以修改该变量。
 - 该变量可以控制整个集群的只读状态。开启后（即该值为 `ON`），整个集群中的 TiDB 服务器都将进入只读状态，只有 `SELECT`、`USE`、`SHOW` 等不会修改数据的语句才能被执行，其他如 `INSERT`、`UPDATE` 等语句会被拒绝执行。
 - 该变量开启只读模式只保证整个集群最终进入只读模式，当变量修改状态还没被同步到其他 TiDB 服务器时，尚未同步的 TiDB 仍然停留在非只读模式。
@@ -5972,6 +6059,7 @@ Query OK, 0 rows affected, 1 warning (0.00 sec)
 - 范围：`[1, 2147483647]`
 - 单位：秒
 - 这个变量用来设置 `SPLIT REGION` 语句的执行超时时间，默认值是 300 秒，如果超时还未完成，就返回一个超时错误。
+- 对于 [`PRE_SPLIT_REGIONS AUTO`](/sql-statements/sql-statement-add-index.md#自动-region-预切分)，一个 DDL 任务中的所有 `AUTO` 索引默认共享 330 秒的时间预算。该预算由 DDL worker 内部会话中此变量的值（默认 300 秒）和为加载统计信息固定预留的 30 秒组成。在提交 `ADD INDEX` 或 `CREATE INDEX` 的会话中更改此变量不会影响该预算。加载统计信息、切分 Region 以及将其打散都会消耗该预算。
 
 ### `tidb_window_concurrency` <span class="version-mark">从 v4.0 版本开始引入</span>
 

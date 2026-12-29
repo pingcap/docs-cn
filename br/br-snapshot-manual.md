@@ -19,6 +19,7 @@ summary: 介绍备份与恢复 TiDB 集群快照的命令行。
     - [恢复单个数据库的数据](#恢复单个数据库的数据)
     - [恢复单张表的数据](#恢复单张表的数据)
     - [使用表库功能过滤恢复数据](#使用表库功能过滤恢复数据)
+    - [恢复到不同的库表名](#恢复到不同的库表名)
     - [恢复系统表中存储的执行计划绑定信息](#恢复系统表中存储的执行计划绑定信息)
 - [恢复加密的快照备份数据](#恢复加密的快照备份数据)
 - [校验和](#校验和)
@@ -110,7 +111,7 @@ tiup br backup full \
 
 从 TiDB v7.5.0 开始，br 命令行工具引入参数 `--ignore-stats`。当指定该参数值为 `false` 时，br 命令行工具支持备份数据库的列、索引、和表级别的统计信息，因此从备份中恢复的 TiDB 数据库不再需要手动运行统计信息收集任务，也无需等待自动收集任务的完成，从而简化了数据库维护工作，并提升了查询性能。
 
-当未指定该参数值为 `false` 时，br 命令行工具默认 `--ignore-stats=true`，即在备份数据时不备份统计信息。
+`--ignore-stats` 默认为 `true`，即默认不将统计信息导出为 JSON。该参数不控制全量备份中统计信息表的数据备份；满足下文所述条件时，BR 可以物理恢复这些表。
 
 下面是备份集群快照数据并备份表统计信息的示例，需要设置 `--ignore-stats=false`：
 
@@ -131,7 +132,7 @@ tiup br restore full \
 >
 > 从 v8.5.5 和 v9.0.0 开始，当参数 `--load-stats` 设置为 `false` 时，br 不再向 `mysql.stats_meta` 表写入恢复表的统计信息。你可以在恢复完成后手动执行 [`ANALYZE TABLE`](/sql-statements/sql-statement-analyze-table.md)，以更新相关统计信息。
 
-备份恢复功能在备份时，将统计信息通过 JSON 格式存储在 `backupmeta` 文件中。在恢复时，将 JSON 格式的统计信息导入到集群中。详情请参考 [LOAD STATS](/sql-statements/sql-statement-load-stats.md)。
+采用逻辑导入方式时，BR 在备份时通过 `--ignore-stats=false` 将统计信息以 JSON 格式存入备份，在恢复时将备份中的 JSON 格式统计信息导入到集群中。详情请参考 [LOAD STATS](/sql-statements/sql-statement-load-stats.md)。
 
 从 v8.5.5 和 v9.0.0 开始，BR 引入参数 `--fast-load-sys-tables`，该参数默认开启。在使用 br 命令行工具将数据恢复到一个全新集群，且上下游的表和分区 ID 能够复用的前提下（否则会自动回退为逻辑导入统计信息），开启 `--fast-load-sys-tables` 后，br 会先将统计信息相关表恢复至临时系统库 `__TiDB_BR_Temporary_mysql` 中，再通过 `RENAME TABLE` 语句将这些表与 `mysql` 库下的原有表进行原子性替换。使用示例如下：
 
@@ -180,7 +181,7 @@ tiup br restore full \
 
 以上命令中，
 
-- `--with-sys-table`：恢复集群数据的同时恢复**部分系统表**的数据，包括恢复账号权限数据、 SQL Binding 信息和统计信息数据(详细参考[备份统计信息](/br/br-snapshot-manual.md#备份统计信息))，但暂不支持恢复统计信息表 (`mysql.stat_*`) 和系统参数 (`mysql.tidb`, `mysql.global_variables`) 等信息，更多信息详见[恢复 `mysql` 数据库下的表](/br/br-snapshot-guide.md#恢复-mysql-数据库下的表)。
+- `--with-sys-table`：恢复集群数据的同时恢复**部分系统表**的数据，包括账号权限数据和 SQL Binding 信息，但不包括系统变量表（`mysql.tidb`、`mysql.global_variables`）。是否恢复备份中的统计信息由 `--load-stats` 控制（默认为 `true`），与 `--with-sys-table` 无关。采用逻辑导入方式时，需要在备份时设置 `--ignore-stats=false`。详情参见[备份统计信息](#备份统计信息)和[恢复 `mysql` 数据库下的表](/br/br-snapshot-guide.md#恢复-mysql-数据库下的表)。
 - `--ratelimit`：**每个 TiKV** 执行恢复任务的速度上限（单位 MiB/s）。
 - `--log-file`：备份日志写入的目标文件。
 
@@ -231,7 +232,8 @@ tiup br restore db \
 
 > **注意：**
 >
-> 由于备份数据的元文件 `backupmeta` 记录了数据库名 `--db`，因此只能将数据恢复到同名的数据库，否则无法恢复成功。推荐把备份文件恢复到另一个集群的同名数据库中。
+> - 默认情况下，由于备份数据的元文件 `backupmeta` 记录了数据库名 `--db`，只能将数据恢复到同名的数据库，否则无法恢复成功。推荐把备份文件恢复到另一个集群的同名数据库中。
+> - 从 TiDB v8.5.9 和 v9.0.0 开始，你可以通过 `--rename` 把数据恢复到不同名的数据库，例如 `--rename 'test:test_restore'`，该功能为实验特性，详情参见[恢复到不同的库表名](#恢复到不同的库表名)。
 
 ### 恢复单张表的数据
 
@@ -264,6 +266,66 @@ tiup br restore full \
     --storage "s3://${backup_collection_addr}/snapshot-${date}?access-key=${access-key}&secret-access-key=${secret-access-key}" \
     --log-file restorefull.log
 ```
+
+### 恢复到不同的库表名
+
+> **警告：**
+>
+> 该功能为实验特性，不建议在生产环境中使用。该功能可能会在未事先通知的情况下发生变化或删除。如果发现 bug，请在 GitHub 上提 [issue](https://github.com/pingcap/tidb/issues) 反馈。
+
+从 TiDB v8.5.9 和 v9.0.0 开始，你可以使用 `--rename` 把快照备份数据恢复到与备份时不同名的数据库或表。该功能适用于以下场景：
+
+- 把备份数据恢复到同一个集群，同时避免与已有库表重名。
+- 做数据对比或回归验证时，把生产备份恢复到测试集群的另一个库名下。
+
+`--rename` 支持库级和表级两种规则：
+
+- `源库名:目标库名`：把整个源库恢复到目标库。
+- `源库名.源表名:目标库名.目标表名`：把源库中的单张表恢复到目标库或同一库下的另一张表。
+
+规则中的源和目标必须同为库名或同为表名，否则 BR 会报错。如果库名或表名包含 `-` 等特殊字符，可以使用 MySQL 反引号包裹标识符。
+
+一条恢复命令中可以指定多个 `--rename`，也可以指定多组库级和表级规则。当同一个源对象同时匹配库级规则和表级规则时，表级规则优先。
+
+`--rename` 的库表名匹配不区分大小写，因此 `--rename 'a:b'` 和 `--rename 'A:c'` 会被判定为两条重复的源库规则。BR 会在恢复开始前校验重命名规则，以下情况会直接报错：
+
+- 两条库级规则指定了相同的源库，或两条表级规则指定了相同的源表。
+- 两条库级规则指定了相同的目标库，或两条表级规则指定了相同的目标表。
+- 多个源对象映射到同一个目标对象。
+- 源对象与目标对象相同，例如 `--rename 'test:test'`。
+- 重命名规则没有匹配任何待恢复的库表，例如源表不在备份中，或已被 `--filter` 排除。
+
+如果多个恢复任务需要写入同一个目标库，BR 会将同时运行的任务视为冲突。请等待前一个恢复任务完成后，再启动下一个恢复任务。
+
+由于 `--rename` 不支持同时恢复系统表，而系统表恢复默认开启，因此必须设置 `--with-sys-table=false`，跳过系统表恢复。`--rename` 只修改目标库表名，不过滤数据。如果需要只恢复部分库表，请配合 `--filter` 使用。
+
+以下示例只恢复 `rename_source` 库。库级规则将该库中的表恢复到 `restored_schema` 库，表级规则则优先将 `rename_source.orders` 恢复为 `archive.orders_backup`：
+
+```shell
+tiup br restore full \
+    --pd "${PD_IP}:2379" \
+    --with-sys-table=false \
+    --filter 'rename_source.*' \
+    --rename 'rename_source:restored_schema' \
+    --rename 'rename_source.orders:archive.orders_backup' \
+    --storage "s3://${backup_collection_addr}/snapshot-${date}?access-key=${access-key}&secret-access-key=${secret-access-key}" \
+    --log-file restorefull.log
+```
+
+恢复完成后，`rename_source.orders` 会恢复为 `archive.orders_backup`，而不是 `restored_schema.orders`。该命令不会新建原来的 `rename_source` 库或 `rename_source.orders` 表。
+
+`--rename` 的使用限制如下：
+
+- 不支持 `br restore raw`、`br restore txn` 和基于 EBS 快照的恢复。
+- 不支持增量快照恢复，详情参见[增量备份与恢复](/br/br-incremental-guide.md#使用限制)。
+- 待恢复对象不能包含视图。BR 不会改写视图定义或外键引用。如果待恢复表的外键所引用的库或表被重命名，恢复会报错。仅重命名外键子表、且其引用对象不变的情况不受此限制。
+- 不能与 `--no-schema` 同时使用。
+- 不能重命名系统库、BR 临时系统库或 checkpoint 库中的对象，也不能将这些库作为重命名目标。
+
+> **注意：**
+>
+> - 可以复用已有的目标库，但在首次恢复开始前，目标表必须不存在。即使已有目标表为空，也会因表冲突而恢复失败。
+> - 即使通过 `--rename` 新建的库中的表都被映射到其他库，新建的库也会保留。
 
 ### 恢复系统表中存储的执行计划绑定信息
 

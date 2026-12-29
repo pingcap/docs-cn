@@ -1147,7 +1147,8 @@ raftstore 相关的配置项。
 ### `inspect-interval`
 
 + TiKV 每隔一段时间会检测 Raftstore 组件的延迟情况，该配置项设置检测的时间间隔。当检测的延迟超过该时间，该检测会被记为超时。
-+ 根据超时的检测延迟的比例计算判断 TiKV 是否为慢节点。
++ 根据超时检测次数占总检测次数的比例计算 `SlowScore`，并据此判断 TiKV 是否为慢节点。`raftstore.inspect-interval` 同时影响检测频率和超时判定阈值：TiKV 会每隔约 `raftstore.inspect-interval` 触发一次检测，当节点 CPU 使用率未达到 `raftstore.inspect-cpu-util-thd` 繁忙阈值，且本次检测的磁盘 I/O 延迟达到或超过该配置值时，TiKV 才会将本次检测计为超时。
++ 在 v7.5.1 之前，默认值为 `500ms`；从 v7.5.1 开始，默认值调整为 `100ms`。如果从默认值仍为 `500ms` 的版本升级到 v7.5.1 或更高版本，且未显式配置该参数，TiKV 会使用新的默认值。此时检测频率会从每秒约 2 次提高到每秒约 10 次，原先超过 `100ms` 但未超过 `500ms` 的检测延迟也会被计入超时统计。因此，在磁盘性能较差或 Raftstore 排队较多的节点上，更容易导致 `SlowScore` 升高。更多说明请参阅 [TiKV 节点故障处理策略](/best-practices/pd-scheduling-best-practices.md#tikv-节点故障处理策略)。
 + 默认值：100ms
 + 最小值：1ms
 
@@ -2246,7 +2247,10 @@ Raft Engine 相关的配置项。
 + 若设置为 `false` 或 `"off"`，即对用户日志不做处理。
 + 若设置为 `true` 或 `"on"`，日志中的用户数据会以 `?` 代替显示。
 + 若设置为 `"marker"`，日志中的用户数据会被标记符号 `‹ ›` 包裹。用户数据中的 `‹` 会转义成 `‹‹`，`›` 会转义成 `››`。基于标记后的日志，你可以在展示日志时决定是否对被标记信息进行脱敏处理。
-+ 默认值：`false`
++ 默认值：`true`。在 v8.5.9 和 v9.0.0 之前，默认值为 `false`。
++ 如果省略此配置项，则会启用日志脱敏，包括升级后也是如此。若要保持日志不脱敏，请将此配置项设置为 `false` 或 `"off"`。
++ 此配置项支持在线修改。应用在线配置变更后，新值即可生效。在 v8.5 系列中，此功能从 v8.5.9 开始支持；v8.5.8 及更早的 v8.5 版本需要重启 TiKV 才能使修改生效。
++ 在线修改可能会将此配置项以字符串 `"true"` 或 `"false"` 的形式持久化，而 TiKV v8.5.8 及更早的 v8.5 版本在启动时无法解析这两个字符串。降级至这些版本前，请将配置文件中的这两个字符串转换为对应的不带引号的 TOML 布尔值（`true` 或 `false`），或字符串（`"on"` 或 `"off"`）。
 + 具体使用方法参见[日志脱敏](/log-redaction.md#tikv-组件日志脱敏)。
 
 ## security.encryption
@@ -2281,7 +2285,7 @@ Raft Engine 相关的配置项。
 
 ## import
 
-用于 TiDB Lightning 导入及 BR 恢复相关的配置项。
+用于配置 TiDB Lightning 导入、BR 恢复和 DDL 数据导入的行为。
 
 ### `num-threads`
 
@@ -2303,6 +2307,13 @@ Raft Engine 相关的配置项。
 > **注意：**
 >
 > 在小于 v6.5.0 的版本中，PITR 仅支持将备份文件下载到本地进行恢复。
+
+### `use-direct-io-for-ingest` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
+
++ 控制 TiKV 是否在 DDL 数据导入时使用直接 I/O。启用后，TiKV 在写入 SST 文件和校验文件完整性时会绕过操作系统的页缓存。其他导入和恢复操作不受此配置项影响。例如，在大表上执行快速加索引操作时，大量读写 SST 文件可能会占用操作系统的页缓存，导致经常访问的数据被移出缓存。后续查询可能需要重新从磁盘读取这些数据，从而增加查询延迟。启用此配置项有助于减少这种影响。
++ 启用前，请确保 TiKV 数据目录所在的文件系统支持直接 I/O（在 Linux 上为 `O_DIRECT`），否则 DDL 数据导入期间的 SST 文件写入会失败。
++ 修改此配置项后，需要重启 TiKV 才能生效。
++ 默认值：`false`
 
 ## gc
 
@@ -2371,10 +2382,17 @@ Raft Engine 相关的配置项。
 + 最小值：`0`
 + 最大值：`100`
 
+### `redundant-bytes-threshold` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
+
++ 当此阈值大于 `0` 且单个 Region 的预估可回收空间达到此阈值时，即使冗余 MVCC 数据行或 RocksDB tombstone 的数量和占比均未达到相应阈值，TiKV 也会将该 Region 列为自动 compaction 的候选。
++ TiKV 对这类 Region 执行自动 compaction 时，即使 [`bottommost-level-force`](#bottommost-level-force-从-v757v854-和-v900-版本开始引入) 为 `false`，也会强制对 RocksDB 最底层文件进行 compaction。
++ 设置为 `"0"` 时，TiKV 不再根据此阈值将 Region 列为候选，也不会因该阈值强制执行最底层 compaction。其他自动 compaction 条件仍然生效，预估可回收空间仍会影响候选 Region 的优先级。
++ 默认值：`"384MiB"`，为 `coprocessor.region-split-size` 默认值的 1.5 倍。修改 `coprocessor.region-split-size` 不会自动调整此阈值。
+
 ### `bottommost-level-force` <span class="version-mark">从 v7.5.7、v8.5.4 和 v9.0.0 版本开始引入</span>
 
-+ 控制是否强制对 RocksDB 最底层文件进行 compaction。
-+ 默认值：`true`
++ 控制是否强制对 RocksDB 最底层文件进行 compaction。即使此配置项为 `false`，如果 `redundant-bytes-threshold` 大于 `0` 且 Region 的预估可回收空间达到该阈值，TiKV 仍会在自动 compaction 时强制对最底层文件进行 compaction。
++ 默认值：`false`
 
 ### `mvcc-read-aware-enabled` <span class="version-mark">从 v8.5.6 和 v9.0.0 版本开始引入</span>
 
@@ -2726,6 +2744,13 @@ Raft Engine 相关的配置项。
 >
 > - 逻辑 I/O 指 TiKV 存储层处理请求时涉及的逻辑数据量，例如读取过程中扫描或处理的数据量，以及写请求自身的逻辑写入字节数。
 > - 物理 I/O 指底层存储设备实际发生的磁盘读写流量，会受到 block cache、compaction、flush 等因素的影响。
+
+### `enable-detailed-io-collection` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span> {#enable-detailed-io-collection}
+
++ 是否为 [Top SQL](/dashboard/top-sql.md) 开启 TiKV 详细 I/O 维度。该配置仅在 `enable-network-io-collection` 同时开启时生效。
++ 开启后，TiKV 会额外记录 RocksDB block read 次数，并分别根据逻辑读字节数、逻辑写字节数和 RocksDB block read 次数筛选 Top N 记录，将这些指标上报给 Top SQL。
++ Top SQL 将前台 TiKV 请求上下文中记录的 RocksDB block read 次数展示为 `Read IOPS`。该指标不等同于底层存储设备的实际 IOPS。
++ 默认值：false
 
 ## resource-control
 

@@ -108,12 +108,6 @@ TiDB Cloud 核心特性与应用场景简介
 
 </DocHomeCard>
 
-<DocHomeCard href="https://ossinsight.io/" label="OSS Insight" icon="global-tidb-ossinsight">
-
-一款由 TiDB Cloud 驱动的强大有趣的洞察工具，帮您深入分析 GitHub 仓库
-
-</DocHomeCard>
-
 <DocHomeCard href="https://github.com/pingcap/docs-cn/blob/master/CONTRIBUTING.md" label="贡献内容" icon="global-tidb-contribute">
 
 欢迎为 TiDB 文档做贡献，一起打造更好的 TiDB 文档！

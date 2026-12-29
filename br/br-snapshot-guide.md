@@ -146,6 +146,32 @@ tiup br restore full \
 --storage "s3://backup-101/snapshot-202209081330?access-key=${access-key}&secret-access-key=${secret-access-key}"
 ```
 
+**恢复到不同的库表名（实验特性）**
+
+从 TiDB v8.5.9 和 v9.0.0 开始，你可以使用 `--rename` 在恢复时修改目标库表名。由于 `--rename` 不支持同时恢复系统表，而系统表恢复默认开启，因此必须同时设置 `--with-sys-table=false`，跳过系统表恢复。
+
+```shell
+tiup br restore full \
+--pd "${PD_IP}:2379" \
+--with-sys-table=false \
+--filter 'test.*' \
+--rename 'test:test_restore' \
+--storage "s3://backup-101/snapshot-202209081330?access-key=${access-key}&secret-access-key=${secret-access-key}"
+```
+
+也可以只恢复一张表并修改表名，例如把 `test.usertable` 恢复为 `test.usertable_restore`：
+
+```shell
+tiup br restore full \
+--pd "${PD_IP}:2379" \
+--with-sys-table=false \
+--filter 'test.usertable' \
+--rename 'test.usertable:test.usertable_restore' \
+--storage "s3://backup-101/snapshot-202209081330?access-key=${access-key}&secret-access-key=${secret-access-key}"
+```
+
+`--rename` 可以指定多个，且表级规则优先于库级规则。该功能目前为实验特性，不建议在生产环境中使用。详细说明和注意事项参见[恢复到不同的库表名](/br/br-snapshot-manual.md#恢复到不同的库表名)。
+
 ### 恢复 `mysql` 数据库下的表
 
 在使用快照备份功能备份集群时，BR 会将系统表备份为库名带有 `__TiDB_BR_Temporary_` 前缀的表。例如，`mysql.user` 表会被备份为 `__TiDB_BR_Temporary_mysql.user`。因此，在执行快照恢复时，BR 会首先恢复这些带有 `__TiDB_BR_Temporary_` 前缀的表，避免与目标集群中现有的系统表数据发生冲突。在恢复系统表时，BR 会通过 `REPLACE INTO` 语句将数据从带有 `__TiDB_BR_Temporary_` 前缀的表写入对应的系统表。
@@ -155,7 +181,7 @@ tiup br restore full \
 - `br` v7.6.0 开始，恢复参数 `--with-sys-table` 默认开启，即默认支持恢复数据的同时恢复**部分系统表相关数据**。
 - `br` v8.5.5 和 v9.0.0 开始，增加恢复参数 `--fast-load-sys-tables` 支持物理恢复系统表。通过 `RENAME TABLE` DDL 将 `__TiDB_BR_Temporary_mysql` 下的系统表和 `mysql` 库下的系统表进行原子交换。与通过 `REPLACE INTO` SQL 写入的逻辑恢复系统表方式不同，物理恢复系统表将会完全覆盖系统表中原有的数据。
 
-**可恢复的部分系统表**：
+**可通过 `--with-sys-table` 恢复的部分系统表**：
 
 ```
 +----------------------------------+
@@ -171,9 +197,8 @@ tiup br restore full \
 +----------------------------------+
 ```
 
-**不能恢复以下系统表**：
+**`--with-sys-table` 不能恢复的系统表**：
 
-- 统计信息表 (`mysql.stat_*`) (但可以恢复统计信息，详细参考[备份统计信息](/br/br-snapshot-manual.md#备份统计信息))
 - 系统变量表 (`mysql.tidb`、`mysql.global_variables`)
 - 其他系统表
 
@@ -232,6 +257,12 @@ tiup br restore full \
 - 目标集群需要存在备份中的系统权限表。
 - 目标集群系统权限表**列数**需要与备份数据中一致，列的顺序可以有差异。
 - 目标集群系统权限表的列需要与备份数据兼容。如果为带长度类型（包括整型、字符串等类型），前者长度需大于或等于后者，如果为 `ENUM` 类型，则应该为后者超集。
+
+**恢复统计信息**
+
+统计信息是查询优化器用于估算行数和选择执行计划的数据，存储在统计信息表（例如 `mysql.stats_histograms`、`mysql.stats_buckets`）中。统计信息的恢复由 `--load-stats` 控制（默认为 `true`），与上述 `--with-sys-table` 的系统表恢复范围无关。
+
+采用逻辑导入方式恢复统计信息时，需要在备份时设置 `--ignore-stats=false`，将统计信息导出为 JSON 并写入备份。在满足物理恢复条件时，BR 也可以通过 `--fast-load-sys-tables` 恢复备份中的相关统计信息表，该方式不要求备份时设置 `--ignore-stats=false`。具体条件和恢复方式参见[备份统计信息](/br/br-snapshot-manual.md#备份统计信息)。
 
 ## 性能与影响
 

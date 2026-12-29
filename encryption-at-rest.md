@@ -417,13 +417,23 @@ tiup br backup full --pd <pd-address> --storage "s3://<bucket>/<prefix>" --s3.ss
 
 若要使用用户创建和拥有的自定义 AWS KMS CMK，需另外传递 `--s3.sse-kms-key-id` 参数。此时，BR 进程和集群中的所有 TiKV 节点都需访问该 KMS CMK（例如，通过 AWS IAM），并且该 KMS CMK 必须与存储备份的 S3 bucket 位于同一 AWS 区域。建议通过 AWS IAM 向 BR 进程和 TiKV 节点授予对 KMS CMK 的访问权限。参见 AWS 文档中的 [IAM](https://docs.aws.amazon.com/zh_cn/IAM/latest/UserGuide/introduction.html)。示例如下：
 
-```
+```shell
 tiup br backup full --pd <pd-address> --storage "s3://<bucket>/<prefix>" --s3.sse aws:kms --s3.sse-kms-key-id 0987dcba-09fe-87dc-65ba-ab0987654321
 ```
 
-恢复备份时，不需要也不可指定 `--s3.sse` 和 `--s3.sse-kms-key-id` 参数。S3 将自动相应进行解密。用于恢复备份数据的 BR 进程和集群中的 TiKV 节点也需要访问 KMS CMK，否则恢复将失败。示例如下：
+从 v8.5.9 开始，如果 AWS KMS 密钥策略要求在 SSE-KMS 请求中附带自定义加密上下文，可以通过 `--s3.sse-kms-context` 参数（或在 `--storage` 的 S3 URI 中通过 `sse-kms-context` 参数，详见[外部存储服务的 URI 格式](/external-storage-uri.md#amazon-s3-uri-格式)）指定。参数值须为 UTF-8 编码的 JSON 对象（键名唯一且所有值均为字符串，BR 会自动进行 Base64 编码），且需配合 `--s3.sse aws:kms` 或 `--s3.sse aws:kms:dsse` 使用。启用该参数时，BR 工具与集群中所有 TiKV 节点均需为 v8.5.9 及之后版本。示例如下：
 
+```shell
+tiup br backup full --pd <pd-address> \
+    --storage "s3://<bucket>/<prefix>" \
+    --s3.sse aws:kms \
+    --s3.sse-kms-key-id 0987dcba-09fe-87dc-65ba-ab0987654321 \
+    --s3.sse-kms-context '{"tenant":"team-a","env":"prod"}'
 ```
+
+恢复备份时，S3 会自动对读取的对象进行解密，参与恢复的 BR 进程和 TiKV 节点均需具备访问对应 KMS CMK 的权限。仅读取备份数据的快照恢复无需指定上述加密参数；若操作涉及向 S3 写入数据（例如 PITR 恢复、`br log truncate` 或使用 S3 存储 checkpoint），在 KMS 策略要求时仍需指定相同的 `--s3.sse`、`--s3.sse-kms-key-id` 和 `--s3.sse-kms-context` 参数。示例如下：
+
+```shell
 tiup br restore full --pd <pd-address> --storage "s3://<bucket>/<prefix>"
 ```
 

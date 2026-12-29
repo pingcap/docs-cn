@@ -7,27 +7,34 @@ on:
     types:
       - created
 
-permissions:
-  contents: read
-  pull-requests: write
-  issues: write
+permissions: {}
 
 jobs:
-  review:
-    runs-on: ubuntu-latest
-    if: >
+  authorize:
+    if: >-
       github.event_name == 'workflow_dispatch' ||
-      (
-        github.event_name == 'issue_comment' &&
-        contains(github.event.comment.body, '/bot-review') &&
-        (github.event.comment.user.login == 'lilin90' || github.event.comment.user.login == 'qiancai' || github.event.comment.user.login == 'seominjea1942')
-      )
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/bot-review'))
+    uses: ./.github/workflows/authorize-privileged-workflow.yml
+    permissions:
+      actions: read
+
+  review:
+    needs: authorize
+    # A partial rerun can reuse a successful gate from an earlier attempt.
+    if: needs.authorize.outputs.attempt == github.run_attempt
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
     steps:
 
       - name: Checkout Repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0  # Fetch all history for all branches and tags
+          persist-credentials: false
 
       - name: Extract review parameters
         id: extract

@@ -57,6 +57,17 @@ TiDB Lightning 的配置文件分为“全局”和“任务”两种类别，�
     - `false`：即只输出和导入有关的日志，不会输出依赖的其他组件的日志。
     - `true`：既输出和导入相关的日志，也输出依赖的其他组件的日志，并开启 GRPC debug，可用于问题诊断。
 
+### security {#global-security}
+
+#### `redact-info-log`
+
+- 控制是否对 TiDB Lightning 日志中的敏感信息进行脱敏。当值为 `true` 时，敏感信息会被替换为 `?`。
+- 日志脱敏由启动时加载的全局配置或 `--redact-info-log=<bool>` 命令行参数控制。在 server 模式下，已提交的任务无法更改此设置。要更改它，请使用所需的全局配置或命令行参数重启 TiDB Lightning。
+- 默认值：`true`。在 v8.5.9 和 v9.0.0 之前，默认值为 `false`。
+- 从 v8.5.9 和 v9.0.0 开始，如果在全局配置中省略此项，且未显式指定 `--redact-info-log` 命令行参数，则会启用日志脱敏，包括升级后也是如此。若要保持日志不脱敏，请在全局配置中将此项设置为 `false`。
+- 可选值：`false`、`true`
+- 从 v8.5.9 和 v9.0.0 开始，显式指定的命令行参数值会覆盖全局配置文件。在早于 v8.5.9 和 v9.0.0 的版本中，`--redact-info-log=false` 不会覆盖配置文件中 `redact-info-log = true` 的设置。要在这些版本中禁用日志脱敏，请在配置文件中设置 `redact-info-log = false`。
+
 ## TiDB Lightning 任务配置
 
 ### lightning
@@ -223,7 +234,10 @@ TiDB Lightning 的配置文件分为“全局”和“任务”两种类别，�
 - 设置 TiDB Lightning 导入数据的模式。
 - 默认值：`"local"`
 - 可选值：
-    - `"local"`：[物理导入模式 (Physical Import Mode)](/tidb-lightning/tidb-lightning-physical-import-mode.md)。适用于导入 TiB 级以上的数据量。采用该导入模式时，在数据导入期间，下游 TiDB 无法对外提供服务。
+    - `"local"`：[物理导入模式 (Physical Import Mode)](/tidb-lightning/tidb-lightning-physical-import-mode.md)。适用于导入 TiB 级以上的数据量。采用该导入模式时，在数据导入期间，下游 TiDB 只能提供有限服务。如果 TiDB Lightning 版本为 v6.2.0 及以上且 TiDB 版本为 v6.1.0 及以上，TiDB Lightning 默认只会暂停目标表对应 Region 的调度。导入仍可能影响集群性能。
+
+        导入期间，请勿对目标表执行 DDL 或 DML 操作。避免读取目标表，因为读取结果可能不一致。
+
     - `"tidb"`：[逻辑导入模式 (Logical Import Mode)](/tidb-lightning/tidb-lightning-logical-import-mode.md)。适用于导入 TiB 级以下的数据量。采用该导入模式时，在数据导入期间，下游 TiDB 仍可正常提供服务。
 
 #### `parallel-import`
@@ -446,6 +460,7 @@ TiDB Lightning 的配置文件分为“全局”和“任务”两种类别，�
 
 - 行尾定界字符，支持一个或多个字符。
 - 默认值：`""`，表示 `"\n"`（换行）和 `"\r\n"`（回车+换行），均表示行尾
+- 如果你设置了 `mydumper.strict-format = true`，则需要将该参数设置为与源文件行尾定界符一致的非空值。若该值为空，TiDB Lightning 会报告配置错误。
 
 #### `header`
 

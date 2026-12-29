@@ -20,29 +20,53 @@ on:
       #   options: ['en', 'zh']
       #   description: "The language"
 
+permissions: {}
+
 jobs:
+  authorize:
+    uses: ./.github/workflows/authorize-privileged-workflow.yml
+    permissions:
+      actions: read
+
   flush-pdf:
+    needs: authorize
+    # A partial rerun can reuse a successful gate from an earlier attempt.
+    if: needs.authorize.outputs.attempt == github.run_attempt
     name: Flush PDF by Version
     runs-on: ubuntu-latest
     env:
-      TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
-      TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
       CDN_BASE_URL: "https://docs-download.pingcap.com/pdf"
     steps:
+      - name: Validate version
+        env:
+          DOCUMENT_TYPE: ${{ inputs.type }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$DOCUMENT_TYPE" == "tidb cloud" ]]; then
+            exit 0
+          fi
+
+          if [[ ! "$VERSION" =~ ^(dev|stable|v[0-9]+\.[0-9]+(\.[0-9]+)?)$ ]]; then
+            echo "Invalid version: expected dev, vMAJOR.MINOR, or vMAJOR.MINOR.PATCH" >&2
+            exit 1
+          fi
+
       - name: Set up Python environment
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
           architecture: 'x64'
 
       - name: Install Tencent Cloud CLI
-        run: pip3 install tccli
+        run: pip3 install tccli==3.1.194.1
 
       - name: Print PDF to a file (tidb)
         if: ${{ inputs.type == 'tidb' }}
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          echo "${CDN_BASE_URL}/tidb-${{inputs.version}}-en-manual.pdf" >> links.txt
-          echo "${CDN_BASE_URL}/tidb-${{inputs.version}}-zh-manual.pdf" >> links.txt
+          printf '%s\n' "${CDN_BASE_URL}/tidb-${VERSION}-en-manual.pdf" >> links.txt
+          printf '%s\n' "${CDN_BASE_URL}/tidb-${VERSION}-zh-manual.pdf" >> links.txt
           cat links.txt
 
       - name: Print PDF to a file (tidb cloud)
@@ -53,12 +77,17 @@ jobs:
 
       - name: Print PDF to a file (tidb operator)
         if: ${{ inputs.type == 'tidb operator' }}
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          echo "${CDN_BASE_URL}/tidb-in-kubernetes-${{inputs.version}}-en-manual.pdf" >> links.txt
-          echo "${CDN_BASE_URL}/tidb-in-kubernetes-${{inputs.version}}-zh-manual.pdf" >> links.txt
+          printf '%s\n' "${CDN_BASE_URL}/tidb-in-kubernetes-${VERSION}-en-manual.pdf" >> links.txt
+          printf '%s\n' "${CDN_BASE_URL}/tidb-in-kubernetes-${VERSION}-zh-manual.pdf" >> links.txt
           cat links.txt
 
       - name: Refresh URLs
+        env:
+          TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
+          TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
         run: |
           cat links.txt | jq -nR '[inputs | select(length>0)]' | tee links.json
           tccli cdn PurgeUrlsCache --Urls "$(cat links.json)" | tee result.json

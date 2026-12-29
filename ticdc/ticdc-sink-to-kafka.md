@@ -83,6 +83,8 @@ URI 中可配置的参数如下：
 | `compression`        | 设置发送消息时使用的压缩算法（可选值为 `none`、`lz4`、`gzip`、`snappy` 和 `zstd`，默认值为 `none`）。注意 Snappy 压缩文件必须遵循[官方 Snappy 格式](https://github.com/google/snappy)。不支持其他非官方压缩格式。|
 | `auto-create-topic` | 当传入的 `topic-name` 在 Kafka 集群不存在时，TiCDC 是否要自动创建该 topic（可选，默认值 `true`）。 |
 | `enable-tidb-extension` | 可选，默认值是 `false`。当输出协议为 `canal-json` 时，如果该值为 `true`，TiCDC 会发送 [WATERMARK 事件](/ticdc/ticdc-canal-json.md#watermark-event)，并在 Kafka 消息中添加 TiDB 扩展字段。从 6.1.0 开始，该参数也可以和输出协议 `avro` 一起使用。如果该值为 `true`，TiCDC 会在 Kafka 消息中添加[三个 TiDB 扩展字段](/ticdc/ticdc-avro-protocol.md#tidb-扩展字段)。|
+| `debezium-include-start-ts` | 可选，默认值为 `false`。需要使用 TiCDC 新架构和 `protocol=debezium`。开启后，Debezium JSON DML 消息包含 `source.start_ts`（源事务的 TSO）。显式指定的 URI 参数优先于 `[sink.debezium] include-start-ts`，包括使用 `false` 覆盖 `true`。在其他协议（包括 `debezium-avro`）中开启该选项会被拒绝。详见 [TiCDC Debezium Protocol](/ticdc/ticdc-debezium.md#包含事务开始-tso)。 |
+| `simple-include-start-ts` | 可选，默认值为 `false`。需要使用 TiCDC 新架构、`protocol=simple` 和 JSON 编码。开启后，DML 消息包含顶层整数字段 `startTs`（源事务的 TSO）。显式指定的 URI 参数优先于 `[sink.simple] include-start-ts`，包括使用 `false` 覆盖 `true`。在其他协议或 `encoding-format=avro` 下开启该选项会被拒绝。详见 [TiCDC Simple Protocol](/ticdc/ticdc-simple-protocol.md#包含事务开始-tso)。 |
 | `max-batch-size` |  从 v4.0.9 开始引入。当消息协议支持把多条变更记录输出至一条 Kafka 消息时，该参数用于指定这一条 Kafka 消息中变更记录的最多数量。目前，仅当 Kafka 消息的 `protocol` 为 `open-protocol` 时有效（可选，默认值 `16`）。|
 | `enable-tls` | 连接下游 Kafka 实例是否使用 TLS（可选，默认值 `false`）。 |
 | `ca`       | 连接下游 Kafka 实例所需的 CA 证书文件路径（可选）。 |
@@ -103,8 +105,8 @@ URI 中可配置的参数如下：
 | `dial-timeout` | 和下游 Kafka 建立连接的超时时长，默认值为 `10s`。 |
 | `read-timeout` | 读取下游 Kafka 返回的 response 的超时时长，默认值为 `10s`。 |
 | `write-timeout` | 向下游 Kafka 发送 request 的超时时长，默认值为 `10s`。 |
-| `avro-decimal-handling-mode` | 仅在输出协议是 `avro` 时有效。该参数决定了如何处理 DECIMAL 类型的字段，值可以是 `string` 或 `precise`，表明映射成字符串还是浮点数。 |
-| `avro-bigint-unsigned-handling-mode` | 仅在输出协议是 `avro` 时有效。该参数决定了如何处理 BIGINT UNSIGNED 类型的字段，值可以是 `string` 或 `long`，表明映射成字符串还是 64 位整型。|
+| `avro-decimal-handling-mode` | 仅在输出协议是 `avro` 和 `debezium-avro` 时有效。该参数决定了 Avro 如何处理 DECIMAL 字段。`string` 表示将 DECIMAL 字段映射为字符串；`precise` 表示将其映射为精确浮点数。 |
+| `avro-bigint-unsigned-handling-mode` | 仅在输出协议是 `avro` 和 `debezium-avro` 时有效。该参数决定了 Avro 如何处理 BIGINT UNSIGNED 字段。`string` 表示将 BIGINT UNSIGNED 字段映射为字符串；`long` 表示将其映射为 64 位有符号整数。|
 | `avro-include-before-value` | 从 v8.5.9 开始引入，仅适用于 [TiCDC 新架构](/ticdc/ticdc-architecture.md)，且仅在输出协议是 `avro` 时有效，默认值为 `false`。开启后，Value 中新增 `_ticdc_before` 字段，用于输出行数据更改前的值；Delete 事件也包含 Value，并通过 `_tidb_op=d` 标识。即使未开启 `enable-tidb-extension`，消息也会包含 `_tidb_op` 字段。详情请参考[输出旧值](/ticdc/ticdc-avro-protocol.md#输出旧值)。 |
 
 ### 最佳实践
@@ -274,10 +276,14 @@ Topic 表达式的基本规则为 `[prefix]{schema}[middle][{table}][suffix]`，
 
 例如，对于 `matcher = ['test.*'], topic = {schema}_{table}` 这样的 dispatchers 配置，DDL 事件分发情况如下：
 
-- 若 DDL 事件中涉及单张表，则将 DDL 事件原样发送到相应的 topic 中。
+- 若 DDL 事件中涉及单张表，则将该 DDL 事件发送到相应的 topic 中。
     - 对于 DDL 事件 `drop table test.table1`，该事件会被发送到名为 `test_table1` 的 topic 中。
 - 若 DDL 事件中涉及多张表（`rename table` / `drop table` / `drop view` 都可能涉及多张表），则将单个 DDL 事件拆分为多个发送到相应的 topic 中。
     - 对于 DDL 事件 `rename table test.table1 to test.table10, test.table2 to test.table20`，则将 `rename table test.table1 to test.table10` 的 DDL 事件发送到名为 `test_table1` 的 topic 中，将 `rename table test.table2 to test.table20` 的 DDL 事件发送到名为 `test.table2` 的 topic 中。
+
+DDL 消息中的 SQL 文本可能经过格式化或重建。在新架构中，单表 `ALTER TABLE ... RENAME` 语句会被改写为带完整库表名的 `RENAME TABLE` 语句。新架构拆分多表 `RENAME TABLE` 语句后，每条 SQL 语句都以分号结尾。消费者解析时需支持这些 SQL 形式。
+
+多表 Rename 拆分后不保证上游原始 DDL 语句的原子性。互换表名时，消费者需按正确顺序处理所有相关的重命名步骤。详情参见 [Rename table 类型的 DDL 注意事项](/ticdc/ticdc-ddl.md#rename-table-类型的-ddl-注意事项) 和 [DDL SQL 文本的处理](/ticdc/ticdc-ddl.md#ddl-sql-文本的处理)。
 
 ### Partition 分发器
 
@@ -355,7 +361,7 @@ column-selectors = [
 
 ## 横向扩展大单表的负载到多个 TiCDC 节点
 
-该功能可以按照大单表的数据量和每分钟的修改行数将表的同步范围切分为多个，并使各个范围之间所同步的数据量和修改行数基本相同。该功能将这些范围分布到多个 TiCDC 节点进行同步，使得多个 TiCDC 节点可以同时同步大单表。该功能可以解决以下两个问题：
+该功能可以将大单表的同步范围切分为多个，并分发到多个 TiCDC 节点并行同步。启用该功能后，TiCDC 可以根据表的 Region 数量拆分同步范围；当 `write-key-threshold` 大于 `0` 时，也可以根据写入流量拆分同步范围。在 TiCDC 老架构中，`write-key-threshold` 使用上游 PD Region 的 `written_keys` 统计信息；在 TiCDC 新架构中，`write-key-threshold` 使用 Sink DML event 的每秒字节数。该功能可以解决以下两个问题：
 
 - 单个 TiCDC 节点不能及时同步大单表。
 - TiCDC 节点之间资源（CPU、内存等）消耗不均匀。
@@ -372,14 +378,16 @@ column-selectors = [
 enable-table-across-nodes = true
 # 打开该功能后，该功能只对 Region 个数大于 `region-threshold` 值的表生效。对于 TiCDC 新架构，该参数默认值为 `10000`；对于 TiCDC 老架构，该参数默认值为 `100000`。
 region-threshold = 10000
-# 打开该功能后，该功能会对每分钟修改行数大于 `write-key-threshold` 值的表生效。
+# 打开该功能后，该功能会对写入流量大于 `write-key-threshold` 值的表生效。
 # 注意：
-# * 该参数默认值为 0，代表该功能默认不会按表的修改行数来切分表的同步范围。
-# * 你可以根据集群负载来配置该参数，如 30000，代表当表每分钟的更新行数超过 30000 时，该功能将会切分表的同步范围。
+# * 该参数默认值为 0，表示默认关闭按流量切分表同步范围的模式。
+# * 在 TiCDC 老架构中，`write-key-threshold` 使用上游 PD Region 的 `written_keys` 统计信息。
+# * 在 TiCDC 新架构中，`write-key-threshold` 的单位是 Sink DML event 的每秒字节数。如果设置了大于 0 且小于 10485760（10 MiB）的值，TiCDC 会自动将其调整为 10485760，因此不要直接沿用老架构中的取值。
+# * 在 TiCDC 新架构中，10485760（10 MiB）是不需要再被自动调整的最小正值。
 # * 当 `region-threshold` 和 `write-key-threshold` 同时配置时，
-#   TiCDC 将优先检查修改行数是否大于 `write-key-threshold`，
+#   TiCDC 将优先检查写入流量是否大于 `write-key-threshold`，
 #   如果不超过，则再检查 Region 个数是否大于 `region-threshold`。
-write-key-threshold = 30000
+write-key-threshold = 10485760
 ```
 
 一个表包含的 Region 个数可用如下 SQL 查询：
@@ -474,7 +482,13 @@ large-message-handle-option = "handle-key-only"
 }
 ```
 
-Kafka 消费者收到消息之后，首先检查 `onlyHandleKey` 字段。如果该字段存在且为 `true`，表示该消息只包含 Handle Key 的数据。此时，你需要查询上游 TiDB，通过 [`tidb_snapshot` 读取历史数据](/read-historical-data.md)来获取完整的数据。
+Kafka 消费者收到 Canal-JSON 消息之后，首先检查 `onlyHandleKey` 字段。如果该字段存在且为 `true`，表示该消息只包含完整数据的 Handle Key。此时，你需要查询上游 TiDB，通过 [`tidb_snapshot` 读取历史数据](/read-historical-data.md)来获取完整的数据。
+
+当 Kafka 消费者收到 Open Protocol 消息时，会检查消息 key 中的 `ohk` 字段。如果该字段为 `true`，则该消息只包含完整数据的 Handle Key。使用上述相同的方法获取完整数据。
+
+对于 Canal-JSON 消息，使用 `_tidb.commitTs` 作为 `tidb_snapshot`。对于 Open Protocol 消息，使用消息 key 中的 `ts` 作为 `tidb_snapshot`。如果要读取插入后的数据或更新后的数据，请使用该事务的时间戳；如果要读取删除前的数据或更新前的数据，请使用该时间戳减 1（`commitTs - 1` 或 `ts - 1`）。
+
+对于这些 TSO 值，请确保消费端以无损方式解析，并使用精确整数运算完成减 1。在某些语言中，这些值可能超出标准 `JSON` 数值类型的安全整数范围。
 
 > **警告：**
 >
@@ -564,6 +578,7 @@ Kafka 消费者会收到一条含有大消息在外部存储服务中的地址�
 配置样例如下所示：
 
 ```toml
+[sink]
 protocol = "simple"
 
 [sink.kafka-config.large-message-handle]

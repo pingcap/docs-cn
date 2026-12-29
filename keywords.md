@@ -38,6 +38,8 @@ CREATE TABLE `select` (BEGIN int, END int);
 Query OK, 0 rows affected (0.09 sec)
 ```
 
+从 v8.5.9 和 v9.0.0 开始，`AUTO` 是非保留关键字。将 `AUTO` 用作角色名时，需要使用反引号包裹，例如 ``CREATE ROLE `auto`;`` 或 ``SET ROLE `auto`;``。
+
 有一种特殊情况，如果使用了限定符 `.`，那么也不需要用反引号：
 
 ```sql
@@ -70,6 +72,7 @@ TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/informa
 - AFFINITY
 - AGAINST
 - AGO
+- ALERT
 - ALGORITHM
 - ALL (R)
 - ALTER (R)
@@ -82,8 +85,10 @@ TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/informa
 - AS (R)
 - ASC (R)
 - ASCII
+- ASYNC
 - ATTRIBUTE
 - ATTRIBUTES
+- AUTO
 - AUTO_ID_CACHE
 - AUTO_INCREMENT
 - AUTO_RANDOM
@@ -161,6 +166,8 @@ TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/informa
 - COMMIT
 - COMMITTED
 - COMPACT
+- COMPARE
+- COMPLETE
 - COMPRESSED
 - COMPRESSION
 - COMPRESSION_LEVEL
@@ -216,6 +223,7 @@ TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/informa
 - DELAY_KEY_WRITE
 - DELAYED (R)
 - DELETE (R)
+- DELTA
 - DENSE_RANK (R-Window)
 - DEPENDENCY
 - DEPTH
@@ -281,6 +289,7 @@ TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/informa
 
 - FAILED_LOGIN_ATTEMPTS
 - FALSE (R)
+- FAST
 - FAULTS
 - FETCH (R)
 - FIELDS
@@ -338,6 +347,7 @@ TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/informa
 - IGNORE (R)
 - IGNORE_STATS
 - ILIKE (R)
+- IMMEDIATE
 - IMPORT
 - IMPORTS
 - IN (R)
@@ -425,6 +435,7 @@ TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/informa
 - MASKING
 - MASTER
 - MATCH (R)
+- MATERIALIZED
 - MAXVALUE (R)
 - MAX_CONNECTIONS_PER_HOUR
 - MAX_IDXNUM
@@ -497,6 +508,7 @@ TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/informa
 - ONLINE
 - ONLY
 - OPEN
+- OPERATE
 - OPTIMISTIC
 - OPTIMIZE (R)
 - OPTION (R)
@@ -507,6 +519,7 @@ TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/informa
 - OUT (R)
 - OUTER (R)
 - OUTFILE (R)
+- OUTPUT
 - OVER (R-Window)
 
 <a id="P" class="letter" href="#P">P</a>
@@ -529,6 +542,7 @@ TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/informa
 - PER_DB
 - PER_TABLE
 - PESSIMISTIC
+- PLACE
 - PLUGINS
 - POINT
 - POLICY
@@ -596,7 +610,9 @@ TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/informa
 - RESTORE
 - RESTORES
 - RESTRICT (R)
+- RESULT
 - RESUME
+- RETURN
 - RETURNING
 - REUSE
 - REVERSE
@@ -743,6 +759,7 @@ TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/informa
 - TRAILING (R)
 - TRANSACTION
 - TRANSACTIONAL
+- TRANSITIONS
 - TRIGGER (R)
 - TRIGGERS
 - TRUE (R)
@@ -788,6 +805,7 @@ TiDB 从 v7.5.3 和 v7.6.0 开始提供 [`INFORMATION_SCHEMA.KEYWORDS`](/informa
 - VARYING (R)
 - VECTOR
 - VIEW
+- VIEWS
 - VIRTUAL (R)
 - VISIBLE
 

@@ -114,6 +114,12 @@ aliases: ['/docs-cn/tidb-data-migration/dev/command-line-flags/']
 - 默认值为 `"info"`
 - 可选参数
 
+### `--redact-info-log` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
+
+- 控制是否在 DM-worker 中启用日志脱敏。启用后，DM-worker 会将日志中的敏感信息替换为 `?`。
+- 默认值为 `true`
+- 可选参数。将其设置为 `false` 可禁用日志脱敏。显式指定的命令行参数值会覆盖配置文件中的 [`redact-info-log`](/dm/dm-worker-configuration-file.md#redact-info-log-从-v859-和-v900-版本开始引入)。
+
 ### `--name`
 
 - DM-worker 节点名称

@@ -210,7 +210,9 @@ pd-server 相关配置项。
 
 + 控制 PD 日志脱敏的开关
 + 可选值：`false`、`true`、`"marker"`
-+ 默认值：`false`
++ 默认值：`true`。在 v8.5.9 和 v9.0.0 之前，默认值为 `false`。
++ 如果省略此配置项，则会启用日志脱敏，包括升级后也是如此。若要保持日志不脱敏，请将此配置项设为 `false`。
++ 此配置项不支持在线修改。修改后需要重启 PD。
 + 具体使用方法参见[日志脱敏](/log-redaction.md#pd-组件日志脱敏)。
 
 ## log
@@ -491,6 +493,8 @@ pd-server 相关配置项。
 > **注意：**
 >
 > 标签相关的配置项已从 v5.2 开始废弃，建议使用 [Placement Rules](/configure-placement-rules.md#场景二5-副本按-2-2-1-的比例放置在-3-个数据中心且第-3-个中心不产生-leader) 设置副本策略。
+>
+> 在 PD 微服务模式下，`scheduling` 微服务不支持 `label-property`，请使用 [Placement Rules](/configure-placement-rules.md) 或 `evict-leader-scheduler`。
 
 ### `key`（已废弃）
 
