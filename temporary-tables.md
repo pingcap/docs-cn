@@ -282,11 +282,11 @@ Empty set (0.00 sec)
 
 > **注意：**
 >
-> TiDB 只有在会话结束后才能回收为本地临时表数据分配的内存。在同一会话中执行 `DELETE`、`TRUNCATE TABLE`、`DROP TABLE` 或 `DROP TEMPORARY TABLE` 都不会释放这部分内存。
+> TiDB 只有在会话结束后才能回收本地临时表数据占用的内存。在同一会话中执行 `DELETE`、`TRUNCATE TABLE`、`DROP TABLE` 或 `DROP TEMPORARY TABLE` 都不会释放这部分内存。
 >
 > 如果在同一会话中反复使用本地临时表缓存大量中间结果，内存占用可能持续增长。建议在任务完成后及时关闭数据库连接，或将任务拆分到多个较短的会话中执行。如果使用连接池，请注意，将连接归还给连接池并不一定会结束 TiDB 会话。
 
-为了避免内存溢出，你可以通过系统变量 [`tidb_tmp_table_max_size`](/system-variables.md#tidb_tmp_table_max_size-从-v53-版本开始引入) 限制每张临时表的大小。当临时表大小超过限制后 TiDB 会报错。`tidb_tmp_table_max_size` 的默认值是 `64MB`。
+你可以通过系统变量 [`tidb_tmp_table_max_size`](/system-variables.md#tidb_tmp_table_max_size-从-v53-版本开始引入) 限制每张临时表的大小，默认值为 `64MB`。当临时表大小超过限制时，TiDB 会报错。该变量无法限制同一会话中本地临时表累计占用的内存。
 
 例如，将每张临时表的大小限制为 `256MB`：
 
