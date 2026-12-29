@@ -3762,6 +3762,7 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 
 引用该变量的文档：
 
+- [TiDB 配置文件描述](/tidb-configuration-file.md#enable-stats-cache-mem-quota-从-v610-版本开始引入)
 - [SaaS 多租户场景下处理百万张表的最佳实践](/best-practices/saas-best-practices.md)
 - [TiDB OOM 故障排查](/troubleshoot-tidb-oom.md)
 - [系统变量](/system-variables.md#tidb_stats_cache_mem_quota-从-v610-版本开始引入)
