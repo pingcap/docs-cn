@@ -3124,6 +3124,13 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [系统变量](/system-variables.md#tidb_opt_projection_push_down-从-v610-版本开始引入)
 - [TiDB 8.3.0 Release Notes](/releases/release-8.3.0.md)
 
+### tidb_opt_range_max_count
+
+引用该变量的文档：
+
+- [索引的选择](/choose-index.md)
+- [系统变量](/system-variables.md#tidb_opt_range_max_count-从-v859-和-v900-版本开始引入)
+
 ### tidb_opt_range_max_size
 
 引用该变量的文档：
