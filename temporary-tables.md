@@ -282,6 +282,10 @@ Empty set (0.00 sec)
 
 为了避免内存溢出，用户可通过系统变量 [`tidb_tmp_table_max_size`](/system-variables.md#tidb_tmp_table_max_size-从-v53-版本开始引入) 限制每张临时表的大小。当临时表大小超过限制后 TiDB 会报错。`tidb_tmp_table_max_size` 的默认值是 `64MB`。
 
+> **注意：**
+>
+> 对于本地临时表，用于存放表数据的内存只有在会话结束后才会释放。在当前会话中执行 `DELETE`、`TRUNCATE`、`DROP TABLE` 或 `DROP TEMPORARY TABLE` 虽然会删除数据或表定义，但不会立即释放已分配的内存。如果使用本地临时表缓存较大的中间结果，建议在使用后尽快关闭会话，或者将任务拆分到生命周期更短的会话中。
+
 例如，将每张临时表的大小限制为 `256MB`：
 
 {{< copyable "sql" >}}
