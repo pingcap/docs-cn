@@ -75,8 +75,8 @@ URI 中可配置的参数如下：
 | `topic-name`         | 变量，使用的 Kafka topic 名字。                                      |
 | `protocol`           | 输出到 Kafka 的消息协议。可选值有 [`canal-json`](/ticdc/ticdc-canal-json.md)、[`open-protocol`](/ticdc/ticdc-open-protocol.md)、[`avro`](/ticdc/ticdc-avro-protocol.md)、[`debezium`](/ticdc/ticdc-debezium.md) 和 [`simple`](/ticdc/ticdc-simple-protocol.md)。 |
 | `kafka-version`      | 下游 Kafka 版本号。该值需要与下游 Kafka 的实际版本保持一致。 |
-| `kafka-client` | 从 v8.5.9 和 v9.0.0 开始，使用 TiCDC 新架构时，可通过该参数指定 Kafka sink 使用的客户端。可选值为 `sarama`（默认值）和 `franz`。要使用 franz-go，请在 sink URI 中设置 `kafka-client=franz`。 |
-| `kafka-client-id`    | 指定同步任务的 Kafka 客户端的 ID（可选，默认值为 `TiCDC_sarama_producer_同步任务的 ID`）。 |
+| `kafka-client` | 从 v8.5.9 和 v9.0.0 开始，TiCDC 新架构支持选择 Kafka Sink 客户端。默认值为 `sarama`，即使用 Sarama。要使用 franz-go，请在 sink URI 中设置 `kafka-client=franz`。 |
+| `kafka-client-id`    | 指定同步任务的 Kafka 客户端 ID（可选）。如果未指定，TiCDC 会自动生成客户端 ID。 |
 | `partition-num`      | 下游 Kafka partition 数量（可选，不能大于实际 partition 数量，否则创建同步任务会失败，默认值 `3`）。|
 | `max-message-bytes`  | 每次向 Kafka broker 发送消息的最大数据量（可选，默认值 `10MB`，最大值为 `100MB`）。从 v5.0.6 和 v4.0.6 开始，默认值分别从 `64MB` 和 `256MB` 调整至 `10MB`。|
 | `replication-factor` | Kafka 消息保存副本数（可选，默认值 `1`），需要大于等于 Kafka 中 [`min.insync.replicas`](https://kafka.apache.org/33/documentation.html#brokerconfigs_min.insync.replicas) 的值。 |
@@ -104,10 +104,16 @@ URI 中可配置的参数如下：
 | `sasl-gssapi-realm` | gssapi realm 名称（可选）。 |
 | `sasl-gssapi-disable-pafxfast` | gssapi 是否禁用 PA-FX-FAST（可选）。 |
 | `dial-timeout` | 和下游 Kafka 建立连接的超时时长，默认值为 `10s`。 |
-| `read-timeout` | 读取下游 Kafka 返回的 response 的超时时长，默认值为 `10s`。 |
-| `write-timeout` | 向下游 Kafka 发送 request 的超时时长，默认值为 `10s`。 |
+| `read-timeout` | 使用 Sarama 时，指定读取 Kafka 响应的超时时间。使用 franz-go 时，指定 Kafka broker 处理 Produce 请求的超时时间。默认值为 `10s`。 |
+| `write-timeout` | 向 Kafka 发送请求的超时时间，默认值为 `10s`。 |
 | `avro-decimal-handling-mode` | 仅在输出协议是 `avro` 和 `debezium-avro` 时有效。该参数决定了 Avro 如何处理 DECIMAL 字段。`string` 表示将 DECIMAL 字段映射为字符串；`precise` 表示将其映射为精确浮点数。 |
 | `avro-bigint-unsigned-handling-mode` | 仅在输出协议是 `avro` 和 `debezium-avro` 时有效。该参数决定了 Avro 如何处理 BIGINT UNSIGNED 字段。`string` 表示将 BIGINT UNSIGNED 字段映射为字符串；`long` 表示将其映射为 64 位有符号整数。|
+
+> **注意：**
+>
+> 使用 franz-go 时，`read-timeout` 和 `write-timeout` 都必须大于 `0`。TiCDC 会将小于 `10s` 的正值调整为 `10s`，将大于 `15m` 的值调整为 `15m`。
+>
+> 对于 Produce 请求，franz-go 客户端读取响应的超时时间为这两个参数调整后的值之和，默认为 `20s`。
 
 ### 最佳实践
 
