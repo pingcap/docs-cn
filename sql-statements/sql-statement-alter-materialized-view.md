@@ -31,11 +31,15 @@ MViewStartWithOrNext ::=
 |   'NEXT' Expression
 ```
 
-`START WITH` 和 `NEXT` 表达式必须返回 `DATETIME` 或 `TIMESTAMP` 值。
+`START WITH` 和 `NEXT` 表达式的返回类型必须为 `DATE`、`DATETIME` 或 `TIMESTAMP`。表达式不能引用用户自定义变量或系统变量，也不能调用 `DATABASE()`、`SCHEMA()` 等依赖会话状态的函数。TiDB 还禁止在这些表达式中使用 `SLEEP()` 和 `BENCHMARK()`。
+
+提交 DDL 任务前，TiDB 会对指定的每个表达式求值。即使 `START WITH` 指定了未来的时间或求值结果为 `NULL`，TiDB 也会对 `NEXT` 求值。如果任一表达式求值失败，TiDB 会拒绝该语句。
 
 > **重要：**
 >
 > TiDB 在 UTC 时区下计算 `START WITH` 和 `NEXT` 表达式，并在计算调度时间时将其返回值解释为 UTC 时间，不受当前会话 `time_zone` 设置的影响。
+
+如果 TiDB 已保存新的刷新计划，但因锁冲突等原因无法更新下次刷新时间，`ALTER MATERIALIZED VIEW` 语句会执行成功并返回警告。你可以在执行该语句后立即运行 `SHOW WARNINGS` 查看警告。TiDB 会在后台重试更新。如果重试延迟，TiDB 可能会跳过 `START WITH` 指定的首次刷新。
 
 ## 示例
 

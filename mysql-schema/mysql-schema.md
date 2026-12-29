@@ -96,6 +96,7 @@ aliases: ['/docs-cn/dev/system-tables/system-table-overview/','/docs-cn/dev/refe
 
 * `tidb_mview_refresh_info`：每个物化视图当前的刷新调度信息，供自动刷新调度器内部使用。
 * `tidb_mlog_purge_info`：每个物化视图日志当前的清理调度信息，供自动清理调度器内部使用。
+* `tidb_mvservice_schedule_sync_state` 记录物化视图刷新计划和物化视图日志清理计划的变更是否已生效。
 * [`tidb_mview_refresh_hist`](/mysql-schema/mysql-schema-tidb-mview-refresh-hist.md)：物化视图的刷新历史记录。
 * [`tidb_mview_refresh_alert`](/mysql-schema/mysql-schema-tidb-mview-refresh-alert.md)：每个物化视图当前的刷新告警级别。
 * [`tidb_mlog_purge_hist`](/mysql-schema/mysql-schema-tidb-mlog-purge-hist.md)：物化视图日志的清理历史记录。

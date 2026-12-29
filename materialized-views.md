@@ -168,11 +168,12 @@ TiDB 将物化视图维护元数据存储在 `mysql` 数据库中。以下表用
 
 - `mysql.tidb_mview_refresh_info`：存储每个物化视图当前的刷新调度信息。该表供自动刷新调度器内部使用。
 - `mysql.tidb_mlog_purge_info`：存储每个物化视图日志当前的清理调度信息。该表供自动清理调度器内部使用。
+- `mysql.tidb_mvservice_schedule_sync_state` 记录物化视图刷新计划和物化视图日志清理计划的变更是否已生效。TiDB 根据该表中的记录重试尚未完成的更新。
 - [`mysql.tidb_mview_refresh_alert`](/mysql-schema/mysql-schema-tidb-mview-refresh-alert.md)：存储每个物化视图当前的刷新告警级别。
 - [`mysql.tidb_mview_refresh_hist`](/mysql-schema/mysql-schema-tidb-mview-refresh-hist.md)：存储可供用户查询的物化视图刷新历史记录。
 - [`mysql.tidb_mlog_purge_hist`](/mysql-schema/mysql-schema-tidb-mlog-purge-hist.md)：存储可供用户查询的物化视图日志清理历史记录。
 
-`_info` 表是内部维护元数据表。请勿直接修改 TiDB 系统表。
+以 `_info` 结尾的表和 `tidb_mvservice_schedule_sync_state` 表存储 TiDB 内部使用的调度元数据。请勿直接修改 TiDB 系统表。
 
 ### 配置历史记录保留时间
 

@@ -40,7 +40,9 @@ MLogAccumulationAlertClauseOpt ::=
     ( 'ALERT' 'ROWS' SignedNum )?
 ```
 
-`START WITH` 和 `NEXT` 表达式必须返回 `DATETIME` 或 `TIMESTAMP` 值。
+`START WITH` 和 `NEXT` 表达式的返回类型必须为 `DATE`、`DATETIME` 或 `TIMESTAMP`。表达式不能引用用户自定义变量或系统变量，也不能调用 `DATABASE()`、`SCHEMA()` 等依赖会话状态的函数。TiDB 还禁止在这些表达式中使用 `SLEEP()` 和 `BENCHMARK()`。
+
+提交 DDL 任务前，TiDB 会对指定的每个表达式求值。即使 `START WITH` 指定了未来的时间或求值结果为 `NULL`，TiDB 也会对 `NEXT` 求值。如果任一表达式求值失败，TiDB 会拒绝该语句。
 
 `CREATE MATERIALIZED VIEW LOG` 中的各子句必须按以下顺序排列：
 
