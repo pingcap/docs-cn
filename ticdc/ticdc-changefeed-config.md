@@ -465,7 +465,7 @@ consistent 中的字段用于配置 Changefeed 的数据一致性。详细信息
 
 以下参数仅在下游为 MySQL 兼容数据库时生效。
 
-#### `async-ddl-timeout` <span class="version-mark">从 v8.5.9 版本开始引入</span>
+#### `async-ddl-timeout` <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span>
 
 - 仅适用于 TiCDC 新架构。指定 TiCDC 向下游 TiDB 异步执行 `ADD INDEX` 时读取下游响应的超时时间。
 - 默认值：`2m`（2 分钟）。
