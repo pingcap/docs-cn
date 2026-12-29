@@ -2583,14 +2583,6 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [TiDB 3.0.5 Release Notes](/releases/release-3.0.5.md)
 - [TiDB 2.1.18 Release Notes](/releases/release-2.1.18.md)
 
-<<<<<<< HEAD
-=======
-### tidb_max_dist_task_nodes
-
-引用该变量的文档：
-
-- [系统变量](/system-variables.md#tidb_max_dist_task_nodes-从-v856-和-v900-版本开始引入)
-
 ### tidb_max_keys_read
 
 引用该变量的文档：
@@ -2602,7 +2594,6 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [系统变量](/system-variables.md#tidb_max_keys_read-从-v859-和-v900-版本开始引入)
 - [错误码与故障诊断](/error-codes.md)
 
->>>>>>> a8d55e7036 (Document tidb_max_keys_read and tidb_keys_examined (#22181))
 ### tidb_max_paging_size
 
 引用该变量的文档：
