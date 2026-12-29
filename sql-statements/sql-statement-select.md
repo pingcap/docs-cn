@@ -247,11 +247,11 @@ Query OK, 3 rows affected (0.00 sec)
 
 ## 限制单条查询读取的 Key 数量
 
-如果要限制单条 `SELECT` 语句扫描的 Key 数量，可以设置系统变量 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read-从-v859-和-v900-版本开始引入)。`LIMIT` 只限制查询返回的行数。例如，`SELECT COUNT(*) FROM t` 只返回一行结果，但可能需要扫描全表。
+如果要限制单条 `SELECT` 语句扫描的 Key 数量，可以设置系统变量 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read-从-v859-版本开始引入)。`LIMIT` 只限制查询返回的行数。例如，`SELECT COUNT(*) FROM t` 只返回一行结果，但可能需要扫描全表。
 
 扫描的 Key 数量与扫描的表记录数不一定相同。例如，执行 `IndexLookUp` 时，扫描索引和回表读取的 Key 都计入上限。
 
-该上限仅适用于通过 Coprocessor 请求读取的 Key。你可以使用 `EXPLAIN` 查看查询使用了哪些算子。如果执行计划中包含点查算子 [`Point_Get` 或 `Batch_Point_Get`](/explain-indexes.md#point_get-和-batch_point_get)，这些算子读取的 Key 不计入上限，也不会增加会话状态变量 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined-从-v859-和-v900-版本开始引入) 的值。
+该上限仅适用于通过 Coprocessor 请求读取的 Key。你可以使用 `EXPLAIN` 查看查询使用了哪些算子。如果执行计划中包含点查算子 [`Point_Get` 或 `Batch_Point_Get`](/explain-indexes.md#point_get-和-batch_point_get)，这些算子读取的 Key 不计入上限，也不会增加会话状态变量 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined-从-v859-版本开始引入) 的值。
 
 执行 `SET SESSION tidb_max_keys_read = 100000;` 可以将当前会话中每条 `SELECT` 语句的上限设为 100000 个 Key。你也可以使用 `SET_VAR` Hint 为单条语句指定不同的上限。
 

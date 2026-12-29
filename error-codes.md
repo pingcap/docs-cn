@@ -451,7 +451,7 @@ TiDB 兼容 MySQL 的错误码，在大多数情况下，返回和 MySQL 一样�
 
 * Error Number: 8274
 
-    当单条 `SELECT` 语句检查的 Key 数量超过 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read-从-v859-和-v900-版本开始引入) 设置的上限时，TiDB 返回错误 `ERROR 8274 (HY000): tidb_max_keys_read limit exceeded`。
+    当单条 `SELECT` 语句检查的 Key 数量超过 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read-从-v859-版本开始引入) 设置的上限时，TiDB 返回错误 `ERROR 8274 (HY000): tidb_max_keys_read limit exceeded`。
 
     使用 [`EXPLAIN`](/explain-indexes.md) 检查查询的扫描范围和索引使用情况。如果查询确实需要扫描更多 Key，可以使用 `SET_VAR` Hint [调高该语句的读取上限](/sql-statements/sql-statement-select.md#限制单条查询读取的-key-数量)。
 

@@ -23,7 +23,7 @@ ShowLikeOrWhere ::=
 
 ## 示例
 
-以下示例显示当前会话的状态变量。要单独查看 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined-从-v859-和-v900-版本开始引入)，可以执行 `SHOW SESSION STATUS LIKE 'tidb_keys_examined';`。`SHOW GLOBAL STATUS` 不显示该会话状态变量。
+以下示例显示当前会话的状态变量。要单独查看 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined-从-v859-版本开始引入)，可以执行 `SHOW SESSION STATUS LIKE 'tidb_keys_examined';`。`SHOW GLOBAL STATUS` 不显示该会话状态变量。
 
 ```sql
 SHOW SESSION STATUS;

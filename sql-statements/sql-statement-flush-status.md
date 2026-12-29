@@ -5,7 +5,7 @@ summary: TiDB 数据库中 FLUSH STATUS 的使用概况。
 
 # FLUSH STATUS
 
-从 v8.5.9 和 v9.0.0 版本开始，`FLUSH STATUS` 语句将当前会话中 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined-从-v859-和-v900-版本开始引入) 的值重置为 `0`。该操作不会改变 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read-从-v859-和-v900-版本开始引入) 的设置。执行 `FLUSH STATUS` 需要 `RELOAD` 权限。
+从 v8.5.9 版本开始，`FLUSH STATUS` 语句将当前会话中 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined-从-v859-版本开始引入) 的值重置为 `0`。该操作不会改变 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read-从-v859-版本开始引入) 的设置。执行 `FLUSH STATUS` 需要 `RELOAD` 权限。
 
 ## 语法图
 
