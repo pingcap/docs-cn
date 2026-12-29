@@ -245,6 +245,41 @@ Query OK, 3 rows affected (0.00 sec)
 '3','c','3.30'<<<
 ```
 
+## 限制单条查询读取的 Key 数量
+
+如果要限制单条 `SELECT` 语句扫描的 Key 数量，可以设置系统变量 [`tidb_max_keys_read`](/system-variables.md#tidb_max_keys_read-从-v859-和-v900-版本开始引入)。`LIMIT` 只限制查询返回的行数。例如，`SELECT COUNT(*) FROM t` 只返回一行结果，但可能需要扫描全表。
+
+扫描的 Key 数量与扫描的表记录数不一定相同。例如，执行 `IndexLookUp` 时，扫描索引和回表读取的 Key 都计入上限。
+
+该上限仅适用于通过 Coprocessor 请求读取的 Key。你可以使用 `EXPLAIN` 查看查询使用了哪些算子。如果执行计划中包含点查算子 [`Point_Get` 或 `Batch_Point_Get`](/explain-indexes.md#point_get-和-batch_point_get)，这些算子读取的 Key 不计入上限，也不会增加会话状态变量 [`tidb_keys_examined`](/status-variables.md#tidb_keys_examined-从-v859-和-v900-版本开始引入) 的值。
+
+执行 `SET SESSION tidb_max_keys_read = 100000;` 可以将当前会话中每条 `SELECT` 语句的上限设为 100000 个 Key。你也可以使用 `SET_VAR` Hint 为单条语句指定不同的上限。
+
+以下示例创建一个包含 3 行数据的表，并使用 `SET_VAR` Hint 将本次查询的上限设为 2 个 Key。
+
+```sql
+CREATE TABLE key_read_demo (id INT PRIMARY KEY);
+INSERT INTO key_read_demo VALUES (1), (2), (3);
+SELECT /*+ SET_VAR(tidb_max_keys_read=2) */ COUNT(*) FROM key_read_demo;
+```
+
+查询需要扫描 3 个 Key，超过上限，因此 TiDB 返回以下错误。
+
+```
+ERROR 8274 (HY000): tidb_max_keys_read limit exceeded
+```
+
+要查看单条查询检查的 Key 数量，可以在同一会话中先执行 [`FLUSH STATUS`](/sql-statements/sql-statement-flush-status.md) 将 `tidb_keys_examined` 清零，再执行查询并查看计数。执行 `FLUSH STATUS` 需要 `RELOAD` 权限。如果没有该权限，可以在同一会话中分别读取查询前后的计数，用查询后的值减去查询前的值。
+
+以下示例仅对本次查询取消限制，查询结果和计数均为 `3`。
+
+```sql
+FLUSH STATUS;
+SELECT /*+ SET_VAR(tidb_max_keys_read=0) */ COUNT(*) FROM key_read_demo;
+SHOW SESSION STATUS LIKE 'tidb_keys_examined';
+DROP TABLE key_read_demo;
+```
+
 ## MySQL 兼容性
 
 - 不支持 `SELECT ... INTO @variable` 语法。
