@@ -1042,6 +1042,7 @@ MPP 是 TiFlash 引擎提供的分布式计算框架，允许节点之间的数�
 - 这个变量控制 `ANALYZE` 在以下方面的并发情况：
     - 扫描 TiKV Region 的并发度。
     - 为特殊索引（例如，基于虚拟列生成的索引）扫描 Region 的并发度。
+- 从 v9.0.0 开始，对于[内嵌于 DDL 的 Analyze](/ddl_embedded_analyze.md)，扫描并发度由提交 DDL 语句时的会话变量 [`tidb_distsql_scan_concurrency`](/system-variables.md#tidb_distsql_scan_concurrency) 控制。
 
 ### `tidb_analyze_partition_concurrency`
 
