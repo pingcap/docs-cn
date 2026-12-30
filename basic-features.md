@@ -2,7 +2,7 @@
 
 title: TiDB 功能概览
 summary: 了解 TiDB 的功能概览。
-aliases: ['/zh/tidb/v6.5/experimental-features','/zh/tidb/stable/experimental-features']
+aliases: ['/zh/tidb/v6.5/experimental-features']
 ---
 
 # TiDB 功能概览
