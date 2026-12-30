@@ -200,7 +200,7 @@ spec:
 
 1. 如果你的 TiDB 集群中尚无 TiCDC 节点，参考[扩容 TiCDC 节点](/scale-tidb-using-tiup.md#扩容-ticdc-节点)在集群中扩容新的 TiCDC 节点，否则跳过该步骤。
 
-2. 如果你的 TiDB 集群为 v8.5.4 之前版本，需要按照以下方式手动下载 TiCDC 新架构离线包，并将下载的 TiCDC 二进制文件动态替换到你的 TiDB 集群，否则跳过该步骤。
+2. 如果你的 TiCDC 版本早于 v8.5.4，请下载支持新架构的 TiCDC 二进制包。否则，跳过此步骤和步骤 4。
 
     离线包下载链接格式为 `https://tiup-mirrors.pingcap.com/cdc-${version}-${os}-${arch}.tar.gz`。其中，`${version}` 为 TiCDC 版本号（版本号信息可参考 [TiCDC 新架构版本发布列表](https://github.com/pingcap/ticdc/releases)），`${os}` 为你的操作系统，`${arch}` 为组件运行的平台（`amd64` 或 `arm64`）。
 
@@ -217,7 +217,7 @@ spec:
     cdc cli changefeed pause --server=http://<ticdc-host>:8300 --changefeed-id <changefeed-name>
     ```
 
-4. 使用 [`tiup cluster patch`](/tiup/tiup-component-cluster-patch.md) 命令将下载的 TiCDC 二进制文件动态替换到你的 TiDB 集群中：
+4. 如果你在步骤 2 中下载了二进制包，使用 [`tiup cluster patch`](/tiup/tiup-component-cluster-patch.md) 命令替换所有 TiCDC 节点上的 TiCDC 二进制文件：
 
     ```shell
     tiup cluster patch <cluster-name> ./cdc-v{{{ .ticdc-version }}}-linux-amd64.tar.gz -R cdc --overwrite
@@ -235,7 +235,15 @@ spec:
         newarch: true
     ```
 
-6. 参考[恢复同步任务](/ticdc/ticdc-manage-changefeed.md#恢复同步任务)恢复所有的 Changefeed 同步任务。
+    如果任何 `cdc_servers` 条目在 `config` 下设置了 `newarch: false`，请将其改为 `true`，或删除 `newarch` 配置以继承全局值。
+
+6. 运行 [`tiup cluster reload`](/tiup/tiup-component-cluster-reload.md) 应用配置并重启 TiCDC 节点：
+
+    ```shell
+    tiup cluster reload <cluster-name> -R cdc
+    ```
+
+7. 重载成功后，针对步骤 3 中暂停的每个 Changefeed，执行以下命令恢复同步：
 
     ```shell
     # cdc 默认服务端口为 8300
