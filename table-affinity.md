@@ -114,10 +114,10 @@ ALTER TABLE t1 AFFINITY = '';
 
 **示例**：
 
-将非分区表 `t1` 的亲和性均衡策略设置为 `'fixed'`：
+将非分区表 `t2` 的亲和性均衡策略设置为 `'fixed'`：
 
 ```sql
-ALTER TABLE t1 AFFINITY_POLICY = 'fixed';
+ALTER TABLE t2 AFFINITY_POLICY = 'fixed';
 ```
 
 将分区表 `tp1` 的分区 `p0` 的亲和性均衡策略设置为 `'fixed'`：
@@ -166,8 +166,10 @@ ALTER TABLE tp1 AFFINITY_POLICY = 'auto';
     - **[`FLASHBACK CLUSTER`](/sql-statements/sql-statement-flashback-cluster.md)**：在经典 TiDB 架构中，`FLASHBACK CLUSTER` 不会回滚 PD 中运行时的 `Balance_policy` 变更（例如，回闪到设置 `'fixed'` 之前的时间点不会自动恢复为 `'auto'`）。回闪完成后，请通过 `SHOW AFFINITY` 检查各表及分区的 `Balance_policy`，并按需使用 `ALTER TABLE ... AFFINITY_POLICY` 重新调整。在 TiDB X（NextGen）架构中，不支持 `FLASHBACK CLUSTER`，执行该语句会返回 MySQL 错误 `1235`。
     - **备份与恢复（BR / PITR 与快照备份）**：
         - TiDB Cloud NextGen（TiDB X）快照备份与恢复会自动保留 PD 亲和性分组、均衡策略以及 Key Range 规则。
-        - 经典 [BR](/br/backup-and-restore-overview.md) 与 [PITR](/br/br-pitr-guide.md) 会恢复表的 `AFFINITY` 表结构定义，而 PD 运行时亲和性分组会由 TiDB DDL Owner 的后台协调任务在 5 到 10 分钟内自动重建，并统一采用默认策略 `'auto'`。如需保留 `'fixed'` 配置，请在备份或迁移前先通过 `SHOW AFFINITY` 记录各表及分区的 `'fixed'` 策略，待恢复完成后在目标表或分区上重新执行 `ALTER TABLE ... AFFINITY_POLICY = 'fixed'`，并通过 `SHOW AFFINITY` 校验。
-    - **数据同步与迁移（[DM](/dm/dm-overview.md) 与 [TiCDC](/ticdc/ticdc-overview.md)）**：DM 与 TiCDC 不会自动将上游的 `AFFINITY` 表选项或运行时 `AFFINITY_POLICY` 设置同步到下游。如业务需要，请在下游目标表上显式配置 `AFFINITY` 与 `AFFINITY_POLICY`，并通过 `SHOW AFFINITY` 确认结果。
+        - 经典 [BR](/br/backup-and-restore-overview.md) 与 [PITR](/br/br-pitr-guide.md) 会恢复表的 `AFFINITY` 表结构定义，而 PD 运行时亲和性分组会由 TiDB DDL Owner 的后台协调任务在 5 到 10 分钟内自动重建，并统一采用默认策略 `'auto'`。如需保留 `'fixed'` 配置，请在备份或迁移前先通过 `SHOW AFFINITY` 记录各表及分区的 `'fixed'` 策略。恢复完成后，请先通过 `SHOW AFFINITY` 确认目标表或分区的分组已经重建，再在目标表或分区上重新执行 `ALTER TABLE ... AFFINITY_POLICY = 'fixed'`，并通过 `SHOW AFFINITY` 校验。
+    - **数据同步与迁移（[DM](/dm/dm-overview.md) 与 [TiCDC](/ticdc/ticdc-overview.md)）**：
+        - **TiCDC**：对于满足同步条件的表，`CREATE TABLE` 位于 [TiCDC DDL 同步白名单](/ticdc/ticdc-ddl.md)中；当 TiCDC 解析器与下游 TiDB 均支持 `AFFINITY`（v8.5.5 或 v9.0.0 及以上版本）时，`CREATE TABLE` 中的 `AFFINITY` 表选项会随建表语句同步至下游，下游新建分组默认使用 `'auto'` 策略。`ALTER TABLE ... AFFINITY` 与 `ALTER TABLE ... AFFINITY_POLICY`（需 v9.0.0 及以上版本）不在 TiCDC DDL 同步白名单中，TiCDC 不会将这些 `ALTER TABLE` 变更自动同步到下游。
+        - **DM**：DM 主要从上游 MySQL 或 MariaDB 迁移数据（上游原生无 `AFFINITY` 与 `AFFINITY_POLICY` 语法）；若上游 DDL 携带 TiDB 专属 `AFFINITY` 或 `AFFINITY_POLICY` 语法，仅当 DM 内置解析器与下游 TiDB 版本（`AFFINITY` 需 v8.5.5 或 v9.0.0 及以上，`AFFINITY_POLICY` 需 v9.0.0 及以上）均支持该语法时，对应 DDL 才能转发至下游执行。建议在迁移或同步后通过 `SHOW AFFINITY` 检查下游表状态，并按需在下游显式配置 `AFFINITY` 与 `AFFINITY_POLICY`。
     - 升级集群以使用 `AFFINITY_POLICY` 功能时，需先升级 PD，再升级 TiDB。
 
 ## 相关语句与配置
