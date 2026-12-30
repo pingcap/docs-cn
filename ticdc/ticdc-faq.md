@@ -9,7 +9,7 @@ summary: 了解 TiCDC 相关的常见问题。
 
 > **注意：**
 >
-> 本文档 `cdc cli` 命令中指定 server 地址为 `--server=http://127.0.0.1:8300`，在使用时你需要根据实际地址进行替换。
+> 本文档中的 `cdc cli` 命令使用 `--server=http://127.0.0.1:8300` 作为 server 地址。使用时，请将该地址替换为实际的 TiCDC 服务器地址。
 
 ## TiCDC 创建任务时如何选择 start-ts？
 
