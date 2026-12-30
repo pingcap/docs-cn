@@ -49,7 +49,7 @@ EXPLAIN SELECT * FROM t WHERE a > 4;
 
 当 `tidb_stats_update_during_ddl` 设置为 `ON` 时，执行 [`ADD INDEX`](/sql-statements/sql-statement-add-index.md) 操作将在 Reorg 阶段结束后自动执行内嵌的 Analyze 命令。此 Analyze 命令会在新索引对用户可见前，分析相关新建索引的统计信息，然后再继续执行 `ADD INDEX` 的剩余阶段。
 
-`ADD INDEX` 会等待内嵌的 Analyze 执行结束，等待时间没有上限，因此在大表上创建索引可能需要更长时间。即使 Analyze 失败，TiDB 也会继续执行 `ADD INDEX`，此时新索引可见后可能仍缺少统计信息。
+从 v9.0.0 开始，`ADD INDEX` 会等待内嵌的 Analyze 执行结束，等待时间没有上限，因此在大表上创建索引可能需要更长时间。即使 Analyze 失败，TiDB 也会继续执行 `ADD INDEX`，此时新索引可见后可能仍缺少统计信息。
 
 如果在等待期间使用 [`ADMIN CANCEL DDL JOBS`](/sql-statements/sql-statement-admin-cancel-ddl.md) 成功取消该 DDL Job，TiDB 会停止内嵌的 Analyze 并回滚整个 `ADD INDEX` 操作。
 
