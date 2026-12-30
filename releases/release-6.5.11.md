@@ -9,7 +9,7 @@ summary: 了解 TiDB 6.5.11 版本的兼容性变更、改进提升和错误修�
 
 TiDB 版本：6.5.11
 
-试用链接：[快速体验](https://docs.pingcap.com/zh/tidb/v6.5/quick-start-with-tidb) | [生产部署](https://docs.pingcap.com/zh/tidb/v6.5/production-deployment-using-tiup)
+试用链接：[快速体验](https://docs-archive.pingcap.com/zh/tidb/v6.5/quick-start-with-tidb) | [生产部署](https://docs-archive.pingcap.com/zh/tidb/v6.5/production-deployment-using-tiup)
 
 ## 兼容性变更
 
