@@ -24,7 +24,6 @@ For details, see [tips for choosing the affected versions (in Chinese)](https://
 - [ ] v8.1 (TiDB 8.1 versions)
 - [ ] v7.5 (TiDB 7.5 versions)
 - [ ] v7.1 (TiDB 7.1 versions)
-- [ ] v6.5 (TiDB 6.5 versions)
 
 ### What is the related PR or file link(s)?
 
