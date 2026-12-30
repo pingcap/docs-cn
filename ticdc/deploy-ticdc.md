@@ -127,7 +127,7 @@ tiup cluster upgrade <cluster-name> <version> --transfer-timeout 600
         gc-ttl: 172800
     ```
 
-    实例级别 `cdc_servers` 中的 `gc-ttl` 配置会覆盖 `server_configs.cdc.gc-ttl`。如需将 48 小时设置应用到所有 TiCDC 节点，请将每个实例级别的 `gc-ttl` 设为 `172800`，或删除该配置。
+    在 `cdc_servers` 中为单个实例设置的 `gc-ttl` 会覆盖 `server_configs.cdc.gc-ttl`。如需将所有 TiCDC 节点的 `gc-ttl` 设为 48 小时，请将各实例的 `gc-ttl` 改为 `172800`，或删除实例级的 `gc-ttl` 配置。
 
 3. 执行 `tiup cluster reload <cluster-name> -R cdc` 命令重新加载配置。
 

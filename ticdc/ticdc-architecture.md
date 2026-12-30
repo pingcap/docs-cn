@@ -235,7 +235,7 @@ spec:
         newarch: true
     ```
 
-    如果任何 `cdc_servers` 条目在 `config` 下设置了 `newarch: false`，请将其改为 `true`，或删除 `newarch` 配置以继承全局值。
+    如果 `cdc_servers` 中某个节点的 `config` 下配置了 `newarch: false`，请将 `newarch` 改为 `true`，或删除该节点的 `newarch` 配置项，让该节点继承全局配置。
 
 6. 运行 [`tiup cluster reload`](/tiup/tiup-component-cluster-reload.md) 应用配置并重启 TiCDC 节点：
 
@@ -243,7 +243,7 @@ spec:
     tiup cluster reload <cluster-name> -R cdc
     ```
 
-7. 重载成功后，针对步骤 3 中暂停的每个 Changefeed，执行以下命令恢复同步：
+7. 配置重新加载成功后，请对步骤 3 中暂停的每个 Changefeed 分别执行一次以下命令以[恢复同步](/ticdc/ticdc-manage-changefeed.md#恢复同步任务)：
 
     ```shell
     # cdc 默认服务端口为 8300
