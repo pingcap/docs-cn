@@ -1395,8 +1395,8 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 
 引用该变量的文档：
 
-- [SHOW [GLOBAL|SESSION] VARIABLES](/sql-statements/sql-statement-show-variables.md)
 - [TiDB 功能概览](/basic-features.md)
+- [Optimizer Hints](/optimizer-hints.md#use_cascadesboolean_value)
 - [系统变量](/system-variables.md#tidb_enable_cascades_planner)
 - [TiDB 3.0 Beta Release Notes](/releases/release-3.0-beta.md)
 
@@ -2583,6 +2583,17 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [TiDB 3.0.5 Release Notes](/releases/release-3.0.5.md)
 - [TiDB 2.1.18 Release Notes](/releases/release-2.1.18.md)
 
+### tidb_max_keys_read
+
+引用该变量的文档：
+
+- [FLUSH STATUS](/sql-statements/sql-statement-flush-status.md)
+- [Optimizer Hints](/optimizer-hints.md)
+- [SELECT](/sql-statements/sql-statement-select.md#限制单条查询读取的-key-数量)
+- [服务器状态变量](/status-variables.md#tidb_keys_examined-从-v859-版本开始引入)
+- [系统变量](/system-variables.md#tidb_max_keys_read-从-v859-版本开始引入)
+- [错误码与故障诊断](/error-codes.md)
+
 ### tidb_max_paging_size
 
 引用该变量的文档：
@@ -3117,6 +3128,13 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 
 - [系统变量](/system-variables.md#tidb_opt_projection_push_down-从-v610-版本开始引入)
 - [TiDB 8.3.0 Release Notes](/releases/release-8.3.0.md)
+
+### tidb_opt_range_max_count
+
+引用该变量的文档：
+
+- [索引的选择](/choose-index.md)
+- [系统变量](/system-variables.md#tidb_opt_range_max_count-从-v859-版本开始引入)
 
 ### tidb_opt_range_max_size
 
@@ -3824,6 +3842,14 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [系统变量](/system-variables.md#tidb_stmt_summary_filename-从-v660-版本开始引入)
 - [TiDB 6.6.0 Release Notes](/releases/release-6.6.0.md)
 
+### tidb_stmt_summary_group_by_user
+
+引用该变量的文档：
+
+- [SHOW [GLOBAL|SESSION] VARIABLES](/sql-statements/sql-statement-show-variables.md)
+- [Statement Summary Tables](/statement-summary-tables.md)
+- [系统变量](/system-variables.md#tidb_stmt_summary_group_by_user)
+
 ### tidb_stmt_summary_history_size
 
 引用该变量的文档：
@@ -3862,6 +3888,14 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [TiDB 5.1.1 Release Notes](/releases/release-5.1.1.md)
 - [TiDB 5.0.4 Release Notes](/releases/release-5.0.4.md)
 - [TiDB 4.0.14 Release Notes](/releases/release-4.0.14.md)
+
+### tidb_stmt_summary_persist_evicted
+
+引用该变量的文档：
+
+- [SHOW [GLOBAL|SESSION] VARIABLES](/sql-statements/sql-statement-show-variables.md)
+- [Statement Summary Tables](/statement-summary-tables.md)
+- [系统变量](/system-variables.md#tidb_stmt_summary_persist_evicted)
 
 ### tidb_stmt_summary_refresh_interval
 
