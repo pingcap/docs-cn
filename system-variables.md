@@ -2180,25 +2180,29 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 
 ### `tidb_enable_historical_stats`
 
+> **警告：**
+>
+> 该变量从 v8.5.9 开始废弃。从 v9.0.0 开始，历史统计信息功能已移除。该变量仅为兼容旧配置而保留，不再生效。将该变量设置为 `ON` 时会返回警告。
+
 - 作用域：GLOBAL
 - 是否持久化到集群：是
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
 - 类型：布尔型
 - 默认值：`OFF`。在 v8.2.0 之前，默认值为 `ON`。
-- 这个变量用来控制是否开启历史统计信息。默认值为 `OFF`，表示默认关闭历史统计信息。
+- 在 v9.0.0 之前，这个变量用来控制是否开启历史统计信息。默认值为 `OFF`，表示默认关闭历史统计信息。
 
 ### `tidb_enable_historical_stats_for_capture`
 
 > **警告：**
 >
-> 当前版本中该变量控制的功能尚未完全生效，请保留默认值。
+> 该变量从 v8.5.9 开始废弃。从 v9.0.0 开始，历史统计信息功能已移除。该变量仅为兼容旧配置而保留，不再生效。将该变量设置为 `ON` 时会返回警告。
 
 - 作用域：GLOBAL
 - 是否持久化到集群：是
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
 - 类型：布尔型
 - 默认值：`OFF`
-- 这个变量用来控制 `PLAN REPLAYER CAPTURE` 抓取的内容是否默认带历史统计信息。默认值为 `OFF`，表示默认不带历史统计信息。
+- 在 v9.0.0 之前，这个变量用来控制 `PLAN REPLAYER CAPTURE` 抓取的内容是否默认带历史统计信息。默认值为 `OFF`，表示默认不带历史统计信息。
 
 ### `tidb_enable_index_merge` <span class="version-mark">从 v4.0 版本开始引入</span>
 
@@ -3116,12 +3120,16 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 
 ### `tidb_historical_stats_duration` <span class="version-mark">从 v6.6.0 版本开始引入</span>
 
+> **警告：**
+>
+> 该变量从 v8.5.9 开始废弃。从 v9.0.0 开始，历史统计信息功能已移除。该变量仅为兼容旧配置而保留，不再生效。设置该变量时会返回警告。
+
 - 作用域：GLOBAL
 - 是否持久化到集群：是
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
 - 类型：Duration
 - 默认值：`168h`，即 7 天
-- 这个变量用来控制历史统计信息在存储中的保留时间。
+- 在 v9.0.0 之前，这个变量用来控制历史统计信息在存储中的保留时间。
 
 ### `tidb_idle_transaction_timeout` <span class="version-mark">从 v7.6.0 版本开始引入</span>
 
