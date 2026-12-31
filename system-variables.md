@@ -2134,6 +2134,10 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 
 ### `tidb_enable_historical_stats`
 
+> **警告：**
+>
+> 从 v8.5.9 开始，该变量已废弃。设置该变量时会返回废弃警告。历史统计信息功能仍保留，但将在未来版本中移除。
+
 - 作用域：GLOBAL
 - 是否持久化到集群：是
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
@@ -2144,6 +2148,8 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 ### `tidb_enable_historical_stats_for_capture`
 
 > **警告：**
+>
+> 从 v8.5.9 开始，该变量已废弃。设置该变量时会返回废弃警告。历史统计信息功能仍保留，但将在未来版本中移除。
 >
 > 当前版本中该变量控制的功能尚未完全生效，请保留默认值。
 
@@ -2417,6 +2423,7 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 类型：布尔型
 - 默认值：`OFF`
 - 这个变量用来控制是否开启 [`PLAN REPLAYER CONTINUOUS CAPTURE` 功能](/sql-plan-replayer.md#使用-plan-replayer-continuous-capture)。默认值 `OFF` 代表关闭功能。
+- 将该变量设为 `ON` 前，请将 [`tidb_enable_historical_stats`](#tidb_enable_historical_stats) 设为 `ON`，否则 TiDB 会报错。
 
 ### `tidb_enable_point_get_cache`
 
@@ -3064,6 +3071,10 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 - 默认值 `-1` 表示使用 `tidb_executor_concurrency` 的值。
 
 ### `tidb_historical_stats_duration` <span class="version-mark">从 v6.6.0 版本开始引入</span>
+
+> **警告：**
+>
+> 从 v8.5.9 开始，该变量已废弃。设置该变量时会返回废弃警告。历史统计信息功能仍保留，但将在未来版本中移除。
 
 - 作用域：GLOBAL
 - 是否持久化到集群：是
