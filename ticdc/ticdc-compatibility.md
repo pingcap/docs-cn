@@ -41,7 +41,7 @@ TiCDC 新架构支持 v7.5.0 及以上版本的 TiDB 集群，部分特殊的兼
 
 TiCDC 依赖 TiDB、TiKV 和 PD 提供的上游变更数据及相关接口。随着 TiDB 及相关组件的持续演进，这些数据格式和接口可能发生变化，例如 TiDB 的并行 DDL、快速建表等功能会修改相关逻辑和数据处理流程，TiCDC 需要进行相应适配。因此，**老架构 TiCDC 不保证在跨版本的 TiDB/TiKV/PD 混合部署环境中提供正式的向上和向下兼容性**。新架构 TiCDC 支持对 v7.5.0 及以上版本的 TiDB 集群提供**向下兼容性**。
 
-从 v8.5.9 和 v9.0.0 开始，TiCDC 都只匹配客户端叶证书的 CN。如果此前依赖中间 CA 或根 CA 证书的 CN 进行身份验证，请在升级前将所有需要连接的客户端的叶证书 CN 加入 [`security.cert-allowed-cn`](/ticdc/ticdc-server-config.md#cert-allowed-cn) 列表，否则这些客户端可能无法连接 TiCDC。
+从 v8.5.9 开始，TiCDC 都只匹配客户端叶证书的 CN。如果此前依赖中间 CA 或根 CA 证书的 CN 进行身份验证，请在升级前将所有需要连接的客户端的叶证书 CN 加入 [`security.cert-allowed-cn`](/ticdc/ticdc-server-config.md#cert-allowed-cn) 列表，否则这些客户端可能无法连接 TiCDC。
 
 如果你在启动 TiCDC 时指定了 `--cert-allowed-cn`，该参数会覆盖配置文件中的 `security.cert-allowed-cn`。此时，请将上述客户端的叶证书 CN 加入该参数指定的列表。
 
