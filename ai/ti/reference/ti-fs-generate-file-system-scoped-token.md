@@ -45,8 +45,8 @@ ti fs generate-file-system-scoped-token
 
 ## 选项 {#options}
 
-- `--ttl <duration>`：设置一个有限的正令牌有效期，并解析为整秒。此选项为必需项。
-- `--allow <prefix:ops>`：允许在一个远程路径前缀下执行操作。对多个前缀可重复使用此选项。操作包括 `read`、`list`、`search`、`write` 和 `delete`；其中 `search` 需要 `read`。此选项为必需项。
+- `--ttl <duration>`：设置 Token 的有效期，最长为 7 天（`168h`），且换算成秒后必须为正整数。此选项为必需项。服务端会强制执行此有效期上限。
+- `--allow <prefix:ops>`：允许在一个远程路径前缀下执行操作。多次指定此选项后，同一个 Token 最多可以访问 100 个不同的路径前缀。无论指定多少个操作，每个 `--allow` 选项都只算作一个条目。例如，`--allow /workspace:read,list,write` 算作一个条目。操作包括 `read`、`list`、`search`、`write` 和 `delete`；其中 `search` 需要 `read`。此选项为必需项。
 - `--file-system-id <string>`：校验嵌入在所有者令牌中的文件系统 ID。仅当加载本地存储的所有者令牌时，此选项才是必需的。
 - `--fs-token <string>`：提供文件系统所有者令牌。如果省略，命令会使用 `TI_FS_TOKEN` 环境变量。如果两者都未提供，命令会使用为所选文件系统本地存储的令牌。
 - `--subject <string>`：设置一个可选的服务端审计标签，最大长度为 64 字节。它不是唯一选择器。

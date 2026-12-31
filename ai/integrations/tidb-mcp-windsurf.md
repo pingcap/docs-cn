@@ -40,7 +40,7 @@ summary: 本指南将向你展示如何在 Windsurf 中配置 TiDB MCP Server。
   "mcpServers": {
     "TiDB": {
       "command": "uvx",
-      "args": ["--from", "pytidb[mcp]", "tidb-mcp-server"],
+      "args": ["--from", "pytidb[mcp]==0.0.15", "tidb-mcp-server"],
       "env": {
         "TIDB_HOST": "<YOUR_TIDB_HOST>",
         "TIDB_PORT": "<YOUR_TIDB_PORT>",
