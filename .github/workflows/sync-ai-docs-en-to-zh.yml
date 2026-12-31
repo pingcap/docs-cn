@@ -35,7 +35,7 @@ env:
   SOURCE_BRANCH: release-8.5
   TERMS_BRANCH: master
   AI_TRANSLATOR_REPO: qiancai/ai-markdown-translator
-  AI_TRANSLATOR_REF: 1820d8fb8d76aaccb0c4cdeea2785987e14439a9 # main
+  AI_TRANSLATOR_REF: e3cabd8f1e2920b911a7799b5c39df1935d1be82 # main
   SOURCE_FOLDER: ai
   SOURCE_TOC_FILE: TOC-ai.md
   # Manual all-updated runs use the same global cursor behavior as scheduled runs.
