@@ -80,7 +80,7 @@ TiDB MCP Server 默认使用 STDIO，因此你无需提前启动独立的 server
       {
         "mcpServers": {
           "TiDB": {
-            "command": "uvx --from pytidb[mcp] tidb-mcp-server",
+            "command": "uvx --from pytidb[mcp]==0.0.15 tidb-mcp-server",
             "env": {
               "TIDB_HOST": "localhost",
               "TIDB_PORT": "4000",
@@ -122,7 +122,7 @@ MCP 规范已弃用 HTTP+SSE，转而推荐使用 streamable HTTP。TiDB MCP Ser
 5. 在同一个 shell 会话中，使用 `--transport sse` 选项启动 TiDB MCP Server：
 
     ```bash
-    uvx --from "pytidb[mcp]" tidb-mcp-server --transport sse
+    uvx --from "pytidb[mcp]==0.0.15" tidb-mcp-server --transport sse
     ```
 
 6. 在 AI 应用的 `mcpServers` 配置文件 section 中添加 `TiDB` MCP server 配置。
