@@ -89,6 +89,10 @@ TSO 和 Scheduling 服务在其配置文件中对 `security.redact-info-log` 使
 
 该配置不会对所有日志内容进行脱敏。例如，DDL 查询及其默认值、库名、表名和列名仍可能包含敏感信息。对于严格合规场景，请结合额外的日志过滤策略。
 
+## BR 日志脱敏
+
+从 v8.5.9 开始，[BR 命令行参数](/br/use-br-command-line-tool.md#常用选项) `--redact-info-log` 的默认值从 `false` 改为 `true`。BR 默认对日志中的敏感信息进行脱敏。如需禁用日志脱敏，请在执行 BR 命令时指定 `--redact-info-log=false`。
+
 ## TiDB Lightning 日志脱敏
 
 从 v8.5.9 开始，[`security.redact-info-log`](/tidb-lightning/tidb-lightning-configuration.md#redact-info-log) 默认值为 `true`。此时 TiDB Lightning 会将日志中的敏感信息替换为 `?`。将其设为 `false`，或传入 `--redact-info-log=false`，可禁用日志脱敏。从 v8.5.9 开始，显式指定的命令行参数值会覆盖配置文件。在早于 v8.5.9 的版本中，`--redact-info-log=false` 不会更改配置文件中的 `redact-info-log = true`，因此要禁用日志脱敏，需要在配置文件中设置 `redact-info-log = false`。在 v8.5.9 之前，默认值为 `false`。
