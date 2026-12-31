@@ -2134,6 +2134,10 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 
 ### `tidb_enable_historical_stats`
 
+> **警告：**
+>
+> 从 v8.5.9 开始，该变量已废弃。设置该变量时会返回废弃警告。历史统计信息功能仍保留，但将在未来版本中移除。
+
 - 作用域：GLOBAL
 - 是否持久化到集群：是
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
@@ -2144,6 +2148,8 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 ### `tidb_enable_historical_stats_for_capture`
 
 > **警告：**
+>
+> 从 v8.5.9 开始，该变量已废弃。设置该变量时会返回废弃警告。历史统计信息功能仍保留，但将在未来版本中移除。
 >
 > 当前版本中该变量控制的功能尚未完全生效，请保留默认值。
 
@@ -2417,6 +2423,7 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 类型：布尔型
 - 默认值：`OFF`
 - 这个变量用来控制是否开启 [`PLAN REPLAYER CONTINUOUS CAPTURE` 功能](/sql-plan-replayer.md#使用-plan-replayer-continuous-capture)。默认值 `OFF` 代表关闭功能。
+- 将该变量设为 `ON` 前，请将 [`tidb_enable_historical_stats`](#tidb_enable_historical_stats) 设为 `ON`，否则 TiDB 会报错。
 
 ### `tidb_enable_point_get_cache`
 
@@ -3065,6 +3072,10 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 
 ### `tidb_historical_stats_duration` <span class="version-mark">从 v6.6.0 版本开始引入</span>
 
+> **警告：**
+>
+> 从 v8.5.9 开始，该变量已废弃。设置该变量时会返回废弃警告。历史统计信息功能仍保留，但将在未来版本中移除。
+
 - 作用域：GLOBAL
 - 是否持久化到集群：是
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
@@ -3631,12 +3642,16 @@ v5.0 后，用户仍可以单独修改以上系统变量（会有废弃警告）
 
 ### `tidb_enable_async_merge_global_stats` <span class="version-mark">从 v7.5.0 版本开始引入</span>
 
+> **警告：**
+>
+> 从 v8.5.9 开始，将该变量设置为 `ON` 或 `OFF` 时，TiDB 都会返回警告，提示未来版本在生成分区表的全局统计信息时将始终以异步方式合并各分区的统计信息。该变量在当前版本中仍然生效，但不建议修改该变量。
+
 - 作用域：SESSION | GLOBAL
 - 是否持久化到集群：是
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
 - 类型：布尔型
 - 默认值：`ON`。从 v7.5.0 之前版本升级到 v7.5.0 或之后版本时，默认值为 `OFF`。
-- 这个变量用于设置 TiDB 使用异步方式合并统计信息，以避免 OOM 问题。
+- 该变量用于控制 TiDB 是否以异步方式合并各分区的统计信息，以降低内存溢出 (OOM) 的风险。
 
 ### `tidb_metric_query_range_duration` <span class="version-mark">从 v4.0 版本开始引入</span>
 
