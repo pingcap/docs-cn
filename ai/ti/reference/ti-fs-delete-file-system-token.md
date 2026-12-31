@@ -5,11 +5,11 @@ summary: 永久（权限）回收一个文件系统令牌，使其无法再进�
 
 # ti fs delete-file-system-token
 
-永久（权限）回收一个文件系统 Token。变更传播完成后，该 Token 将停止用于身份验证，并且不再出现在列表结果中。所有者 Token 可以（权限）回收同一文件系统中的任意一种 Token；范围受限 Token 不能使用此命令。
+永久回收一个文件系统 Token。回收操作生效后，该 Token 将无法再用于身份验证，也不再显示在 Token 列表中。你可以使用所有者 Token 回收同一文件系统中的任一类 Token，但无法使用范围受限 Token 执行此命令。
 
-（权限）回收所有者 Token 还会（权限）回收它签发的范围受限 Token，包括已禁用的 Token。（权限）回收同一文件系统中的任意所有者 Token 还会（权限）回收较早且没有记录签发者的范围受限 Token。
+回收所有者 Token 时，系统也会回收它签发的所有范围受限 Token，包括已禁用的范围受限 Token。回收同一文件系统中的任意所有者 Token 时，系统还会回收较早签发且未记录签发者的范围受限 Token。
 
-（权限）回收所有者 Token 不会影响在 TiDB Cloud 控制台中创建或使用 TiDB Cloud API 凭据创建的范围受限 Token。要（权限）回收这些范围受限 Token，请分别将其删除。
+回收所有者 Token 不会影响在 TiDB Cloud 控制台中创建的范围受限 Token，也不会影响使用 TiDB Cloud API 凭据创建的范围受限 Token。要回收这些范围受限 Token，请单独删除它们。
 
 > **Note:**
 >
