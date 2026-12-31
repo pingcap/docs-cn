@@ -78,7 +78,7 @@ sync-diff-inspector 需要具备特定的数据库权限以获取表结构信息
 
 sync-diff-inspector 的配置总共分为五个部分：
 
-- Global config：通用配置，包括校验的线程数量、是否输出修复 SQL、是否比对数据、是否跳过校验上游或下游不存在的表等。
+- Global config：通用配置，包括数据校验线程数、是否输出修复 SQL、是否比对数据、是否对日志进行脱敏处理，以及是否跳过对上游或下游不存在的表的校验等。
 - Datasource config：配置上下游数据库实例。
 - Routes：上游多表名通过正则匹配下游单表名的规则。**（可选）**
 - Task config：配置校验哪些表，如果有的表在上下游有一定的映射关系或者有一些特殊要求，则需要对指定的表进行配置。
@@ -95,6 +95,14 @@ sync-diff-inspector 的配置总共分为五个部分：
 
 # 检查数据的线程数量，上下游数据库的连接数会略大于该值。
 check-thread-count = 4
+
+# 从 v8.5.9 开始，支持指定划分 chunk 的策略。可选值为 "auto"（默认值）、"random" 和 "limit"。
+# splitter-strategy = "auto"
+
+# 在 v8.5.9 及后续 v8.5 版本中，默认启用日志脱敏。
+# 将其设置为 false 可禁用脱敏。显式指定 --redact-info-log=false 会覆盖此设置。
+# 更早的版本无法识别此配置项。除非你使用的版本支持该功能，否则请保持该配置项为注释状态。
+# redact-info-log = true
 
 # 如果开启，若表存在不一致，则输出用于修复的 SQL 语句。
 export-fix-sql = true
@@ -191,6 +199,14 @@ chunk-size = 0
 #（可选）指定该表的 collation，若不指定可以删去或者将其配置为空字符串。
 collation = ""
 ```
+
+## 日志脱敏 <span class="version-mark">v8.5.9 新增</span>
+
+从 v8.5.9 开始，sync-diff-inspector 默认启用日志脱敏。将顶层配置项 `redact-info-log` 设置为 `false`，或传入 `--redact-info-log=false`，即可禁用该功能。显式指定的命令行参数值会覆盖配置文件中的设置。
+
+启用日志脱敏后，sync-diff-inspector 会将日志中包含敏感信息的字段替换为 `?`。这包括 SQL 语句及其参数、行数据、chunk 和直方图边界、配置转储、列元信息以及比对过程中产生的错误。SQL 文本可能包含已配置 `range` 中的字面量，列定义可能包含默认值、生成列表达式以及 enum 或 set 字面量。发送到数据库的查询、checkpoint 以及生成的修复 SQL 会保留原始值。控制台和报告中的错误仍会包含连接地址和文件路径。错误中的其他补充说明以及包含数据的消息会被替换为 `details redacted`。
+
+如果配置文件存在语法错误，sync-diff-inspector 将无法通过解析该文件获取 `redact-info-log` 的设置。此时可在命令行传入 `--redact-info-log=false`，以显示配置解析错误的详细信息。
 
 ## 运行 sync-diff-inspector
 
@@ -329,7 +345,14 @@ REPLACE INTO `sbtest`.`sbtest99`(`id`,`k`,`c`,`pad`) VALUES (3700000,2501808,'he
     * 自动填充的 TIMESTAMP 列（例如使用 `DEFAULT CURRENT_TIMESTAMP` 或 `ON UPDATE CURRENT_TIMESTAMP`）在不同时间导入数据，或比较存在轻微时间差的数据时，可能产生无意义的差异。
 * 如果待校验的数据集包含自动填充的 TIMESTAMP 列，建议在构造验证数据时使用固定的 TIMESTAMP 值，而不要依赖 `DEFAULT CURRENT_TIMESTAMP`。如果这些列的精确值并非验证重点，也可以通过 `ignore-columns` 将其排除，以减少误报。
 * 如果上下游表的主键不一致，例如在 MySQL 中进行分表后合并到 TiDB，并使用原主键和分片键组成复合主键的场景，sync-diff-inspector 将不会使用原主键列来划分 chunk。此时，你需要通过 `index-fields` 配置原主键列，并将 `check-data-only` 设置为 `true`。
-* sync-diff-inspector 会优先使用 TiDB 的统计信息来划分 chunk，需要尽量保证统计信息精确，可以在**业务空闲期**手动执行 `analyze table {table_name}`。
+* 从 v8.5.9 开始，你可以通过顶层配置项 `splitter-strategy` 指定划分 chunk 的策略。
+
+    - `"auto"`（默认值）：对 TiDB 表进行分块校验时，优先根据统计信息中的直方图桶 (bucket) 划分 chunk。如果无法使用 bucket，则改用随机采样。对 MySQL 表进行分块校验或使用 TiDB 全局校验和模式时，直接使用随机采样。为保证统计信息准确，可以在**业务空闲期**手动执行 `ANALYZE TABLE {table_name}`。
+    - `"random"`：直接通过随机采样确定 chunk 的边界。
+    - `"limit"`：按切分列排序后，使用 `LIMIT` 确定 chunk 的边界。如果大表缺少 bucket 统计信息，可以使用该策略使各个 chunk 的行数更均匀，降低校验超时的风险。该策略需要额外查询 chunk 的边界，可能增加数据库负载。
+
+    如果校验任务已生成 checkpoint，切换 `splitter-strategy` 后无法从原有 checkpoint 恢复校验。请将 `output-dir` 设置为新的输出目录，然后重新执行校验。
+
 * table-rule 的规则需要特殊注意，例如设置了 `schema-pattern="test1"`，`table-pattern = "t_1"`，`target-schema="test2"`，`target-table = "t_2"`，会对比 source 中的表 `test1`.`t_1` 和 target 中的表 `test2`.`t_2`。sync-diff-inspector 默认开启 sharding，如果 source 中还有表 `test2`.`t_2`，则会把 source 端的表 `test1`.`t_1` 和表 `test2`.`t_2` 作为 sharding 与 target 中的表 `test2`.`t_2` 进行一致性校验。
 * 生成的 SQL 文件仅作为修复数据的参考，需要确认后再执行这些 SQL 修复数据。
 

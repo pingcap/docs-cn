@@ -59,9 +59,17 @@ summary: 了解如何为 DM 的连接开启加密传输。
 
 ### 认证组件调用者身份
 
-通常被调用者除了校验调用者提供的密钥、证书和 CA 有效性外，还需要校验调用者身份以防止拥有有效证书的非法访问者进行访问（例如：DM-worker 只能被 DM-master 访问，需阻止拥有合法证书但非 DM-master 的其他访问者访问 DM-worker）。
+DM-master 和 DM-worker 既可以作为服务端验证客户端证书，也可以作为客户端验证服务端证书。
 
-如希望进行组件调用者身份认证，需要在生成证书时通过 `Common Name` (CN) 标识证书使用者身份，并在被调用者配置检查证书 `Common Name` 列表时检查调用者身份。
+要验证通信双方的身份，请在生成证书时使用通用名称 (Common Name，CN) 标识各组件，并在 DM-master 和 DM-worker 的 `cert-allowed-cn` 列表中分别指定允许与其通信的对端证书的 CN。
+
+例如，DM-master 主动连接 DM-worker 时，DM-master 的列表应包含 DM-worker 的服务端证书 CN，DM-worker 的列表应包含 DM-master 的客户端证书 CN。
+
+配置 DM-master 的 `cert-allowed-cn` 时，请将 DM-master 自身证书的 CN 放在列表首位。DM-master 验证客户端证书时只匹配列表中的第一个 CN。因此，其他 DM-master、DM-worker 和 dmctl 连接该 DM-master 时，所用客户端证书的 CN 必须与列表中的第一个 CN 相同。
+
+请使用对端叶证书的 CN，并确保该 CN 与证书链中任何中间 CA 或根 CA 的 CN 都不同。否则，DM-master 连接 DM-worker 时，双方都可能因匹配到 CA 的 CN 而接受该 CA 签发的其他证书。
+
+以下示例假设 DM-master、DM-worker 和 dmctl 的证书 CN 均为 `dm`。在此配置下，DM-worker 无法仅凭 CN 区分 DM-master 和 dmctl，因此有效的 dmctl 客户端证书也能通过 DM-worker 的 CN 检查。
 
 - DM-master
 
