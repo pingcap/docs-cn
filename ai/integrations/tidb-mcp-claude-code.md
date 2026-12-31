@@ -43,7 +43,7 @@ claude mcp add --transport stdio TiDB \
   --env TIDB_USERNAME='<YOUR_TIDB_USERNAME>' \
   --env TIDB_PASSWORD='<YOUR_TIDB_PASSWORD>' \
   --env TIDB_DATABASE='<YOUR_TIDB_DATABASE>' \
-  -- uvx --from 'pytidb[mcp]' 'tidb-mcp-server'
+  -- uvx --from 'pytidb[mcp]==0.0.15' 'tidb-mcp-server'
 ```
 
 ### 方法 2：项目配置文件
@@ -56,7 +56,7 @@ claude mcp add --transport stdio TiDB \
     "TiDB": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "pytidb[mcp]", "tidb-mcp-server"],
+      "args": ["--from", "pytidb[mcp]==0.0.15", "tidb-mcp-server"],
       "env": {
         "TIDB_HOST": "<YOUR_TIDB_HOST>",
         "TIDB_PORT": "<YOUR_TIDB_PORT>",
