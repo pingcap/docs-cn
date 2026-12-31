@@ -43,6 +43,8 @@ TiCDC 依赖 TiDB、TiKV 和 PD 提供的上游变更数据及相关接口。随
 
 从 v8.5.9 和 v9.0.0 开始，TiCDC 都只匹配客户端叶证书的 CN。如果此前依赖中间 CA 或根 CA 证书的 CN 进行身份验证，请在升级前将所有需要连接的客户端的叶证书 CN 加入 [`security.cert-allowed-cn`](/ticdc/ticdc-server-config.md#cert-allowed-cn) 列表，否则这些客户端可能无法连接 TiCDC。
 
+如果你在启动 TiCDC 时指定了 `--cert-allowed-cn`，该参数会覆盖配置文件中的 `security.cert-allowed-cn`。此时，请将上述客户端的叶证书 CN 加入该参数指定的列表。
+
 ### 老架构 TiCDC 升级建议
 
 如果将老架构 TiCDC 升级到新架构，需要先暂停所有 Changefeed 再做升级。更多说明请参阅 [TiCDC 新架构升级指南](/ticdc/ticdc-architecture.md#升级指南)。

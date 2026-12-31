@@ -65,7 +65,11 @@ DM-master 和 DM-worker 既可以作为服务端验证客户端证书，也可�
 
 例如，DM-master 主动连接 DM-worker 时，DM-master 的列表应包含 DM-worker 的服务端证书 CN，DM-worker 的列表应包含 DM-master 的客户端证书 CN。
 
-请使用对端叶证书的 CN。如果使用中间 CA 或根 CA 证书的 CN，持有该 CA 签发的其他证书的组件也可能通过身份验证。
+配置 DM-master 的 `cert-allowed-cn` 时，请将 DM-master 自身证书的 CN 放在列表首位。DM-master 验证客户端证书时只匹配列表中的第一个 CN。因此，其他 DM-master、DM-worker 和 dmctl 连接该 DM-master 时，所用客户端证书的 CN 必须与列表中的第一个 CN 相同。
+
+请使用对端叶证书的 CN，并确保该 CN 与证书链中任何中间 CA 或根 CA 的 CN 都不同。否则，持有该 CA 签发的其他证书的组件也可能通过 DM-worker 的身份验证。
+
+以下示例假设 DM-master、DM-worker 和 dmctl 的证书 CN 均为 `dm`。
 
 - DM-master
 
