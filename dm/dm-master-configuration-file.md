@@ -95,7 +95,7 @@ secret-key-path = "/path/to/secret/key"
 
 #### `cert-allowed-cn`
 
-- 指定允许连接的对端证书通用名称 (Common Name，CN) 列表。配置示例请参考[认证组件调用者身份](/dm/dm-enable-tls.md#认证组件调用者身份)。
+- 指定允许连接的对端证书通用名称 (Common Name，CN) 列表。DM-master 验证客户端证书时只匹配列表中的第一个 CN。请将 DM-master 自身证书的 CN 放在首位。配置示例请参考[认证组件调用者身份](/dm/dm-enable-tls.md#认证组件调用者身份)。
 
 #### `secret-key-path`
 
