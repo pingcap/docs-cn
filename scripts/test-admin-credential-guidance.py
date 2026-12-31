@@ -23,7 +23,7 @@ DEFAULT_ADMIN_PASSWORD_EXAMPLES = (
 
 assert "stats auth admin:pingcap123" not in HAPROXY
 assert "bind <management-ip>:8080" in HAPROXY
-assert "stats auth <admin-user>:<strong-password>" in HAPROXY
+assert "stats auth '<admin-user>:<strong-password>'" in HAPROXY
 assert "不要将 HAProxy 监控页面直接暴露到公网" in HAPROXY
 assert not re.search(
     r"^\s*stats\s+admin\s+if\s+TRUE\b", HAPROXY, re.IGNORECASE | re.MULTILINE
@@ -57,6 +57,10 @@ assert "仅允许可信来源访问必需端口" in FIREWALL
 assert "--add-rich-rule" in FIREWALL
 assert "<management-network-cidr>" in FIREWALL
 assert "<prometheus-ip>/32" in FIREWALL
+assert (
+    'source address="<tidb-node-ip>/32" port port="20292" protocol="tcp" accept'
+    in FIREWALL
+)
 assert all(
     f'port port="{port}"' in FIREWALL
     for port in (

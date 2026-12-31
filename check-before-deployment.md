@@ -229,7 +229,7 @@ sudo firewall-cmd --permanent --zone=public \
   --add-rich-rule='rule family="ipv4" source address="<prometheus-ip>/32" port port="2379" protocol="tcp" accept'
 ```
 
-允许集群网络访问 TiFlash 服务端口，并允许 Prometheus 所在机器访问 TiFlash metrics 端口：
+在 TiFlash 所在机器上，允许集群网络访问 TiFlash 服务端口，并允许 Prometheus 所在机器访问 TiFlash metrics 端口。TiDB 节点还需要访问 TiFlash Proxy 的状态端口 `20292/tcp`，以查询副本同步进度。将 `<tidb-node-ip>` 替换为 TiDB 节点的 IP 地址，并为每个 TiDB 节点添加对应的规则。
 
 ```bash
 for port in 9000 3930 20170; do
@@ -240,6 +240,8 @@ for port in 20292 8234; do
   sudo firewall-cmd --permanent --zone=public \
     --add-rich-rule="rule family=\"ipv4\" source address=\"<prometheus-ip>/32\" port port=\"${port}\" protocol=\"tcp\" accept"
 done
+sudo firewall-cmd --permanent --zone=public \
+  --add-rich-rule='rule family="ipv4" source address="<tidb-node-ip>/32" port port="20292" protocol="tcp" accept'
 ```
 
 允许集群网络访问 TiCDC 通信端口，并允许 Prometheus 所在机器通过同一端口拉取 TiCDC metrics：

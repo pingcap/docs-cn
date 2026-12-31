@@ -183,7 +183,7 @@ listen admin_stats                         # frontend 和 backend 的组合体�
    stats refresh 30s                       # 每隔 30 秒自动刷新监控页面。
    stats uri /haproxy                      # 监控页面的 URL。
    stats realm HAProxy                     # 监控页面的提示信息。
-   stats auth <admin-user>:<strong-password> # 监控页面的用户和密码，启动前必须替换占位符。
+   stats auth '<admin-user>:<strong-password>' # 监控页面的用户和密码，启动前必须替换占位符。
    stats hide-version                      # 隐藏监控页面上的 HAProxy 版本信息。
 
 listen tidb-cluster                        # 配置 database 负载均衡。
@@ -198,6 +198,7 @@ listen tidb-cluster                        # 配置 database 负载均衡。
 > **警告：**
 >
 > - 启动 HAProxy 前，必须将 `<management-ip>`、`<admin-user>` 和 `<strong-password>` 替换为实际值。请为监控页面设置唯一的强密码，不要使用示例密码、默认密码或其他系统已使用的密码。
+> - 替换 `stats auth` 中的占位符时，请保留包裹整个 `用户名:密码` 参数的单引号，以免 HAProxy 将 `#` 解析为注释的开始。使用此写法时，请选用不含单引号的用户名和密码。
 > - 通过防火墙或安全组将 `8080` 端口限制在受信任的管理网络内，不要将 HAProxy 监控页面直接暴露到公网。`stats auth` 使用 HTTP Basic Authentication；如果未通过传输层安全协议（Transport Layer Security，TLS）或其他受保护的管理通道访问，用户名和密码可能被网络中的其他方截获。
 > - 此示例将监控页面保持为只读。不要向所有通过身份验证的账户授予启用或禁用后端服务器的权限。
 
