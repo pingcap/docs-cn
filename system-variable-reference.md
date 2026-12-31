@@ -1064,6 +1064,15 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 - [TiDB Lightning 配置参数](/tidb-lightning/tidb-lightning-configuration.md)
 - [系统变量](/system-variables.md#tidb_checksum_table_concurrency)
 
+### tidb_cloud_storage_allowed_endpoints
+
+参考以下内容：
+
+- [IMPORT INTO](/sql-statements/sql-statement-import-into.md)
+- [LOAD DATA](/sql-statements/sql-statement-load-data.md)
+- [系统变量](/system-variables.md#tidb_cloud_storage_allowed_endpoints)
+- [外部存储服务的 URI 格式](/external-storage-uri.md)
+
 ### tidb_cloud_storage_uri
 
 引用该变量的文档：

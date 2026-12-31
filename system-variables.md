@@ -1361,6 +1361,30 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 设置该变量为 `ON` 可强制只存储[基本多文种平面 (BMP)](https://zh.wikipedia.org/zh-hans/Unicode字符平面映射) 编码区段内的 `utf8` 字符值。若要存储 BMP 区段外的 `utf8` 值，推荐使用 `utf8mb4` 字符集。
 - 早期版本的 TiDB 中 (v2.1.x)，`utf8` 检查更为宽松。如果你的 TiDB 集群是从早期版本升级的，推荐关闭该变量，详情参阅[升级与升级后常见问题](/faq/upgrade-faq.md)。
 
+### tidb_cloud_storage_allowed_endpoints <span class="version-mark">从 v8.5.9 和 v9.0.0 版本开始引入</span> {#tidb_cloud_storage_allowed_endpoints}
+
+- 作用域：GLOBAL
+- 持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：String
+- 默认值：新集群上为 `''`（空字符串）
+- 此变量指定 [IMPORT INTO](/sql-statements/sql-statement-import-into.md) 和远程 [LOAD DATA](/sql-statements/sql-statement-load-data.md) 可通过 `endpoint` URI 参数访问的额外云存储主机。它也适用于 `IMPORT INTO` 中的 `CLOUD_STORAGE_URI` 选项。更改会对现有会话生效。
+- 当值为空字符串时，你可以使用提供商默认值以及 [S3 访问 GCS 和 OSS 的内置异常](/external-storage-uri.md#endpoint-restrictions-for-data-imports)。要允许额外主机，请指定以逗号分隔的主机名、IP 地址或通配符域名列表。请省略 scheme、端口和路径。
+    - TiDB 以不区分大小写的方式匹配主机名，并忽略端口。例如，`db-tc` 允许 `http://db-tc:9000`，但不匹配 `db-tc.default.svc.cluster.local`。
+    - `*.example.com` 匹配任意层级的子域名，但不包括 `example.com` 本身。`*.` 后面的后缀必须至少包含一个点。
+    - 单独使用 `*` 或在列表中的任意位置使用 `*` 都表示允许所有有效主机，包括私有 IP 地址。TiDB 仍会校验列表中的每个条目和 endpoint URL。即使使用了 `*`，TiDB 也会拒绝以点结尾的主机名。例如，在 endpoint URL 中应使用 `storage.example.com`，而不是 `storage.example.com.`。
+- 启用 [Security Enhanced Mode (SEM)](#tidb_enable_enhanced_security) 后，你需要 `RESTRICTED_VARIABLES_ADMIN` 权限才能查看或更改此变量。
+
+以下示例允许名为 `db-tc` 的 Kubernetes Service、一个存储主机以及 `internal.example` 的所有子域名。
+
+```sql
+SET GLOBAL tidb_cloud_storage_allowed_endpoints = 'db-tc,storage.example.com,*.internal.example';
+```
+
+> **警告：**
+>
+> 在升级期间，TiDB 会保留任何现有值，包括 `''`。如果该变量不存在，TiDB 仅对使用[经典 TiDB 架构](/tidb-architecture.md)且未启用 SEM 的集群使用 `'*'`。此设置通过允许现有导入作业继续使用自定义存储 endpoint 来保持向后兼容性。所有其他集群均使用 `''`。升级后，请检查该值，并将 `'*'` 替换为所需的主机，或替换为 `''` 以限制访问。如果启用了 SEM，并且该值在升级后默认为 `''`，则之前允许的显式 endpoint（例如 Amazon S3 endpoint）可能会被拒绝。在恢复导入之前，如果提供商默认值已足够，请省略显式 endpoint；否则请将所需的 endpoint 主机添加到此变量中。
+
 ### `tidb_committer_concurrency` <span class="version-mark">从 v6.1.0 版本开始引入</span>
 
 - 作用域：GLOBAL
