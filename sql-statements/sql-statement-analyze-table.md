@@ -25,7 +25,7 @@ AnalyzeOptionList ::=
 AnalyzeOption ( ',' AnalyzeOption )*
 
 AnalyzeOption ::=
-( NUM ( 'BUCKETS' | 'TOPN' | ( 'CMSKETCH' ( 'DEPTH' | 'WIDTH' ) ) | 'SAMPLES' ) ) | ( FLOATNUM 'SAMPLERATE' )
+( NUM ( 'BUCKETS' | 'TOPN' | ( 'CMSKETCH' ( 'DEPTH' | 'WIDTH' ) ) | 'SAMPLES' ) ) | ( FLOATNUM 'SAMPLERATE' ) | ( 'DEFAULT' ( 'BUCKETS' | 'TOPN' | 'SAMPLES' | 'SAMPLERATE' ) )
 
 AnalyzeColumnOption ::=
 ( 'ALL COLUMNS' | 'PREDICATE COLUMNS' | 'COLUMNS' ColumnNameList )
@@ -45,6 +45,8 @@ IndexNameList ::=
 PartitionNameList ::=
     Identifier ( ',' Identifier )*
 ```
+
+从 v8.5.9 和 v9.0.0 开始，对于 `BUCKETS`、`TOPN`、`SAMPLES` 和 `SAMPLERATE`，你可以使用 `DEFAULT` 代替数值。如果已开启 `ANALYZE` 配置持久化，此操作也会重置指定选项的持久化值。否则，`DEFAULT` 仅对本次操作生效。更多信息，请参见[重置持久化配置](/statistics.md#重置持久化配置)。
 
 ## 示例
 

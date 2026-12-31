@@ -42,12 +42,14 @@ TiDB 根据表的变更次数自动调度 [`ANALYZE`](/sql-statements/sql-statem
 
 ### 手动收集
 
-目前 TiDB 收集统计信息为全量收集。你可以通过 `ANALYZE TABLE` 语句的以下语法来全量收集统计信息：
+目前 TiDB 收集统计信息为全量收集。你可以通过 `ANALYZE TABLE` 语句来全量收集统计信息。
+
+在以下语法示例中，`AnalyzeOptionList` 表示以逗号分隔的选项列表。更多信息，请参见 [`ANALYZE` 语法图](/sql-statements/sql-statement-analyze-table.md#语法图)。
 
 - 收集 `TableNameList` 中所有表的统计信息：
 
     ```sql
-    ANALYZE TABLE TableNameList [WITH NUM BUCKETS|TOPN|CMSKETCH DEPTH|CMSKETCH WIDTH]|[WITH NUM SAMPLES|WITH FLOATNUM SAMPLERATE];
+    ANALYZE TABLE TableNameList [WITH AnalyzeOptionList];
     ```
 
 - `WITH NUM BUCKETS` 用于指定生成直方图的桶数量上限。
@@ -58,6 +60,8 @@ TiDB 根据表的变更次数自动调度 [`ANALYZE`](/sql-statements/sql-statem
 - `WITH FLOAT_NUM SAMPLERATE` 用于指定采样率。
 
 `WITH NUM SAMPLES` 与 `WITH FLOAT_NUM SAMPLERATE` 这两种设置对应了两种不同的收集采样的算法。
+
+从 v8.5.9 和 v9.0.0 开始，对于 `BUCKETS`、`TOPN`、`SAMPLES` 和 `SAMPLERATE`，你可以使用 `DEFAULT` 代替数值。如果已开启 `ANALYZE` 配置持久化，此操作也会重置指定选项的持久化值。更多信息，请参见[重置持久化配置](#重置持久化配置)。
 
 相关详细解释参见[直方图](#直方图)、[Top-N 值](#top-n) and [CMSketch](#count-min-sketch) (Count-Min Sketch)。关于 `SAMPLES` 和 `SAMPLERATE`，参见[提升统计信息收集性能](#提升统计信息收集性能)。
 
@@ -111,7 +115,7 @@ TiDB 会记录 Top-N 的值和出现次数。参数 `WITH NUM TOPN` 控制 Top-N
 如果要收集 `TableName` 中 `IndexNameList` 里所有索引的统计信息，请使用以下语法：
 
 ```sql
-ANALYZE TABLE TableName INDEX [IndexNameList] [WITH NUM BUCKETS|TOPN|CMSKETCH DEPTH|CMSKETCH WIDTH]|[WITH NUM SAMPLES|WITH FLOATNUM SAMPLERATE];
+ANALYZE TABLE TableName INDEX [IndexNameList] [WITH AnalyzeOptionList];
 ```
 
 当 `IndexNameList` 为空时，该语法将收集 `TableName` 中所有索引的统计信息。
@@ -134,7 +138,7 @@ ANALYZE TABLE TableName INDEX [IndexNameList] [WITH NUM BUCKETS|TOPN|CMSKETCH DE
 - 如果要收集指定列的统计信息，请使用以下语法：
 
     ```sql
-    ANALYZE TABLE TableName COLUMNS ColumnNameList [WITH NUM BUCKETS|TOPN|CMSKETCH DEPTH|CMSKETCH WIDTH]|[WITH NUM SAMPLES|WITH FLOATNUM SAMPLERATE];
+    ANALYZE TABLE TableName COLUMNS ColumnNameList [WITH AnalyzeOptionList];
     ```
 
     其中，`ColumnNameList` 表示指定列的名称列表。如果需要指定多列，请使用用逗号 `,` 分隔列名。例如, `ANALYZE table t columns a, b`。该语法除了收集指定表中指定列的统计信息，将同时收集该表中索引列的统计信息以及所有索引的统计信息。
@@ -142,7 +146,7 @@ ANALYZE TABLE TableName INDEX [IndexNameList] [WITH NUM BUCKETS|TOPN|CMSKETCH DE
 - 如果要收集 `PREDICATE COLUMNS` 的统计信息，请使用以下语法：
 
     ```sql
-    ANALYZE TABLE TableName PREDICATE COLUMNS [WITH NUM BUCKETS|TOPN|CMSKETCH DEPTH|CMSKETCH WIDTH]|[WITH NUM SAMPLES|WITH FLOATNUM SAMPLERATE];
+    ANALYZE TABLE TableName PREDICATE COLUMNS [WITH AnalyzeOptionList];
     ```
 
     TiDB 将每隔 100 * [`stats-lease`](/tidb-configuration-file.md#stats-lease) 的时间将 `PREDICATE COLUMNS` 信息写入系统表 [`mysql.column_stats_usage`](/mysql-schema/mysql-schema.md#统计信息相关系统表)。
@@ -157,7 +161,7 @@ ANALYZE TABLE TableName INDEX [IndexNameList] [WITH NUM BUCKETS|TOPN|CMSKETCH DE
 - 如果要收集所有列的统计信息以及所有索引的统计信息，请使用以下语法：
 
     ```sql
-    ANALYZE TABLE TableName ALL COLUMNS [WITH NUM BUCKETS|TOPN|CMSKETCH DEPTH|CMSKETCH WIDTH]|[WITH NUM SAMPLES|WITH FLOATNUM SAMPLERATE];
+    ANALYZE TABLE TableName ALL COLUMNS [WITH AnalyzeOptionList];
     ```
 
 ### 收集分区的统计信息
@@ -165,19 +169,19 @@ ANALYZE TABLE TableName INDEX [IndexNameList] [WITH NUM BUCKETS|TOPN|CMSKETCH DE
 - 如果要收集 `TableName` 中 `PartitionNameList` 里所有分区的统计信息，请使用以下语法：
 
     ```sql
-    ANALYZE TABLE TableName PARTITION PartitionNameList [WITH NUM BUCKETS|TOPN|CMSKETCH DEPTH|CMSKETCH WIDTH]|[WITH NUM SAMPLES|WITH FLOATNUM SAMPLERATE];
+    ANALYZE TABLE TableName PARTITION PartitionNameList [WITH AnalyzeOptionList];
     ```
 
 - 如果要收集 `TableName` 中 `PartitionNameList` 里所有分区的索引统计信息，请使用以下语法：
 
     ```sql
-    ANALYZE TABLE TableName PARTITION PartitionNameList INDEX [IndexNameList] [WITH NUM BUCKETS|TOPN|CMSKETCH DEPTH|CMSKETCH WIDTH]|[WITH NUM SAMPLES|WITH FLOATNUM SAMPLERATE];
+    ANALYZE TABLE TableName PARTITION PartitionNameList INDEX [IndexNameList] [WITH AnalyzeOptionList];
     ```
 
 - 当收集分区的统计信息时，如果只需要[收集部分列的统计信息](/statistics.md#收集部分列的统计信息)，请使用以下语法：
 
     ```sql
-    ANALYZE TABLE TableName PARTITION PartitionNameList [COLUMNS ColumnNameList|PREDICATE COLUMNS|ALL COLUMNS] [WITH NUM BUCKETS|TOPN|CMSKETCH DEPTH|CMSKETCH WIDTH]|[WITH NUM SAMPLES|WITH FLOATNUM SAMPLERATE];
+    ANALYZE TABLE TableName PARTITION PartitionNameList [COLUMNS ColumnNameList|PREDICATE COLUMNS|ALL COLUMNS] [WITH AnalyzeOptionList];
     ```
 
 #### 收集动态裁剪模式下的分区表统计信息
@@ -268,6 +272,39 @@ SELECT sample_num, sample_rate, buckets, topn, column_choice, column_ids FROM my
 ```
 
 TiDB 会使用最新的 `ANALYZE` 语句中指定的配置覆盖先前记录的持久化配置。例如，如果你运行 `ANALYZE TABLE t WITH 200 TOPN;` ，它将在 `ANALYZE` 语句中设置前 200 个值。随后，执行 `ANALYZE TABLE t WITH 0.1 SAMPLERATE;` 将为自动 `ANALYZE` 语句同时设置前 200 个值和 0.1 的采样率，类似于 `ANALYZE TABLE t WITH 200 TOPN, 0.1 SAMPLERATE;`。
+
+### 重置持久化配置
+
+开启 `ANALYZE` 配置持久化后，如果 `ANALYZE` 语句未指定某些选项，TiDB 会保留这些选项的持久化值。从 v8.5.9 和 v9.0.0 开始，你可以使用 `DEFAULT` 代替数值，以重置 `BUCKETS`、`TOPN`、`SAMPLES` 或 `SAMPLERATE`。
+
+例如，以下语句重置表 `t` 的采样率：
+
+```sql
+ANALYZE TABLE t WITH DEFAULT SAMPLERATE;
+```
+
+开启配置持久化时，TiDB 会清除 `mysql.analyze_options` 中记录的表 `t` 的采样率。除非已持久化固定采样数，否则 TiDB 会在本次和后续 `ANALYZE` 操作（包括自动更新统计信息）中自动确定采样率。
+
+持久化的采样数优先于采样率。如果之前设置了固定采样数，请使用 `WITH DEFAULT SAMPLES, DEFAULT SAMPLERATE` 重置这两个选项，让 TiDB 自动确定采样率。
+
+你可以在同一条语句中重置一个选项并设置另一个选项。例如，以下语句恢复默认桶数，并将 Top-N 值的数量上限设为 200：
+
+```sql
+ANALYZE TABLE t WITH DEFAULT BUCKETS, 200 TOPN;
+```
+
+`WITH DEFAULT TOPN` 将 Top-N 统计信息收集恢复为系统默认设置，而 `WITH 0 TOPN` 则禁用 Top-N 统计信息收集。如果指定 `WITH 0 BUCKETS` 或 `WITH 0 SAMPLES`，TiDB 会返回错误。
+
+> **注意：**
+>
+> 如果关闭了 `ANALYZE` 配置持久化，`DEFAULT` 仅对本次操作生效，之前的持久化配置保持不变。
+
+开启配置持久化时，对整个分区表重置某个选项会清除该表及其所有分区中该选项的持久化值。
+
+如果指定了分区，例如执行 `ANALYZE TABLE t PARTITION p0 WITH DEFAULT BUCKETS;`，开启配置持久化时的行为取决于系统变量 [`tidb_partition_prune_mode`](/system-variables.md#tidb_partition_prune_mode-从-v51-版本开始引入) 的值：
+
+- 在 `static` 模式下，重置仅影响分区 `p0`。如果表中已有持久化的桶数配置，TiDB 会使用该值，并将其作为 `p0` 的桶数配置持久化至 `mysql.analyze_options`。否则，TiDB 会清除 `p0` 的持久化桶数配置，并使用系统默认值。
+- 在 `dynamic` 模式（默认）下，TiDB 会忽略分区级别的选项并返回警告。
 
 ### 关闭 `ANALYZE` 配置持久化
 
