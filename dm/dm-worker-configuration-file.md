@@ -102,4 +102,4 @@ cert-allowed-cn = ["dm"]
 
 #### `cert-allowed-cn`
 
-- 证书检查 Common Name 列表。
+- 指定允许连接的对端证书通用名称 (Common Name，CN) 列表。配置示例请参考[认证组件调用者身份](/dm/dm-enable-tls.md#认证组件调用者身份)。
