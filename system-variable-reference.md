@@ -1066,7 +1066,7 @@ summary: 查看 TiDB 所有的系统变量，以及引用这些变量的文档�
 
 ### tidb_cloud_storage_allowed_endpoints
 
-参考以下内容：
+引用该变量的文档：
 
 - [IMPORT INTO](/sql-statements/sql-statement-import-into.md)
 - [LOAD DATA](/sql-statements/sql-statement-load-data.md)

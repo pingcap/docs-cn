@@ -11,25 +11,25 @@ summary: 介绍了外部存储服务 Amazon S3、GCS、和 Azure Blob Storage �
 [scheme]://[host]/[path]?[parameters]
 ```
 
-## 数据导入的 endpoint 限制
+## 数据导入的端点限制
 
-从 TiDB v8.5.9 和 v9.0.0 开始，TiDB 会检查 [IMPORT INTO](/sql-statements/sql-statement-import-into.md) 和 [LOAD DATA](/sql-statements/sql-statement-load-data.md) 的远程源 URI 中的每个 `endpoint` 参数。相同的检查也适用于你在 Global Sort 的 `WITH CLOUD_STORAGE_URI` 中指定的 URI。无论是否启用 [Security Enhanced Mode (SEM)](/system-variables.md#tidb_enable_enhanced_security)，都会执行这些检查。
+从 TiDB v8.5.9 和 v9.0.0 开始，TiDB 会检查 [`IMPORT INTO`](/sql-statements/sql-statement-import-into.md) 和 [`LOAD DATA`](/sql-statements/sql-statement-load-data.md) 语句中远程数据源 URI 的每个 `endpoint` 参数。如果你通过 `WITH CLOUD_STORAGE_URI` 为全局排序指定了 URI，TiDB 也会对该 URI 执行相同的检查。无论是否启用[安全增强模式 (SEM)](/system-variables.md#tidb_enable_enhanced_security)，TiDB 都会执行这些检查。
 
-要使用存储提供商的默认 endpoint，请省略 `endpoint` 或将其留空。如果你指定了 endpoint，请使用不包含嵌入式凭证的 HTTP 或 HTTPS URL。其主机必须被 [`tidb_cloud_storage_allowed_endpoints`](/system-variables.md#tidb_cloud_storage_allowed_endpoints) 允许，或匹配以下内置例外之一。
+要使用云存储提供商的默认端点，请省略 `endpoint` 或将其留空。如果你指定了端点，请使用未嵌入凭证的 HTTP 或 HTTPS URL。端点的主机必须在 [`tidb_cloud_storage_allowed_endpoints`](/system-variables.md#tidb_cloud_storage_allowed_endpoints) 允许的范围内，或符合以下内置例外规则之一。
 
-当你使用 S3 客户端访问 Google Cloud Storage (GCS) 或阿里云对象存储服务 (OSS) 时，TiDB 始终允许 `storage.googleapis.com`、`oss-<region>.aliyuncs.com` 和 `<region>.oss.aliyuncs.com`，包括带有存储桶名称前缀的主机。
+当你使用 S3 客户端访问 Google Cloud Storage (GCS) 或阿里云对象存储服务 (OSS) 时，TiDB 始终允许访问 `storage.googleapis.com`、`oss-<region>.aliyuncs.com` 和 `<region>.oss.aliyuncs.com`，也允许访问以存储桶名称为前缀的相应域名。
 
-这些例外仅适用于 S3 客户端。对于原生 OSS SDK（`oss://` 或 `s3://...?provider=oss-sdk`），必须在 `tidb_cloud_storage_allowed_endpoints` 中包含显式的 OSS endpoint。要在默认策略下使用原生 OSS SDK，请省略 `endpoint`。
+这些例外仅适用于 S3 客户端。使用原生 OSS SDK（`oss://` 或 `s3://...?provider=oss-sdk`）时，如果显式指定 OSS 端点，则必须通过 `tidb_cloud_storage_allowed_endpoints` 允许访问该端点的主机。要在默认策略下使用原生 OSS SDK，请省略 `endpoint`。
 
-以下示例展示了当 `tidb_cloud_storage_allowed_endpoints` 为空时，TiDB 如何检查 endpoint。
+以下示例展示了 `tidb_cloud_storage_allowed_endpoints` 为空时 TiDB 对端点的检查结果。
 
-| 存储 URI | 结果 |
+| 云存储 URI | 结果 |
 | --- | --- |
-| `s3://bucket/data.csv` | 允许。S3 客户端使用默认的 Amazon S3 endpoint。 |
-| `s3://bucket/data.csv?endpoint=https://s3.amazonaws.com` | 拒绝。请省略 `endpoint` 以使用默认的 Amazon S3 endpoint。 |
+| `s3://bucket/data.csv` | 允许。S3 客户端使用默认的 Amazon S3 端点。 |
+| `s3://bucket/data.csv?endpoint=https://s3.amazonaws.com` | 拒绝。请省略 `endpoint` 以使用默认的 Amazon S3 端点。 |
 | `s3://bucket/data.csv?endpoint=https://oss-cn-hangzhou.aliyuncs.com` | 允许。S3 客户端访问 OSS。 |
 
-对于 Azure Blob Storage，如果你省略 `endpoint` 或将其留空，TiDB 会检查每个非空的 `account-name` 值是否由 3 到 24 个小写 ASCII 字母或数字组成。更多信息，请参见 [Azure storage account naming rules](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-overview#storage-account-name)。
+对于 Azure Blob Storage，如果你省略 `endpoint` 或将其留空，TiDB 会检查每个非空的 `account-name` 值是否由 3 到 24 个小写 ASCII 字母或数字组成。更多信息，请参见 [Azure 存储账户命名规则](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-overview#storage-account-name)。
 
 ## Amazon S3 URI 格式
 

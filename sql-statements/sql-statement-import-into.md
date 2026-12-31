@@ -31,7 +31,7 @@ summary: TiDB 数据库中 IMPORT INTO 的使用概况。
 
 ### `IMPORT INTO ... FROM FILE` 使用限制
 
-- 从 TiDB v8.5.9 和 v9.0.0 开始，[端点限制](/external-storage-uri.md#数据导入的端点限制)同时适用于云存储源 URI 和用于全局排序的 `CLOUD_STORAGE_URI` 选项。要使用存储提供商的默认端点，请省略 `endpoint`。要允许自定义端点，请将其主机添加到 [`tidb_cloud_storage_allowed_endpoints`](/system-variables.md#tidb_cloud_storage_allowed_endpoints)。
+- 从 TiDB v8.5.9 和 v9.0.0 开始，[端点限制](/external-storage-uri.md#数据导入的端点限制)同时适用于云存储源 URI 和用于全局排序的 `CLOUD_STORAGE_URI` 选项。要使用云存储提供商的默认端点，请省略 `endpoint`。要允许自定义端点，请将其主机添加到 [`tidb_cloud_storage_allowed_endpoints`](/system-variables.md#tidb_cloud_storage_allowed_endpoints)。
 - 目前单个 `IMPORT INTO` 任务支持导入 10 TiB 以内的数据。启用[全局排序](/tidb-global-sort.md)后，单个 `IMPORT INTO` 任务支持导入 40 TiB 以内的数据。
 - 在导入完成前会阻塞当前连接，如果需要异步执行，可以添加 `DETACHED` 选项。
 - 每个集群上最多同时有 16 个 `IMPORT INTO` 任务（参考 [TiDB 分布式执行框架使用限制](/tidb-distributed-execution-framework.md#使用限制)）在运行，当集群没有足够资源或者达到任务数量上限时，新提交的导入任务会排队等待执行。

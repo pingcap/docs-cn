@@ -54,7 +54,7 @@ Fields ::=
 
 如果你不指定 `LOCAL`，则文件参数必须是有效的 S3/GCS URI 路径，详见[外部存储](/br/backup-and-restore-storages.md)。
 
-从 TiDB v8.5.9 和 v9.0.0 开始，[端点限制](/external-storage-uri.md#endpoint-restrictions-for-data-imports)适用于远程 `LOAD DATA INFILE` 语句。要使用存储提供商的默认端点，请省略 `endpoint`。要允许自定义端点，请将其主机添加到 [`tidb_cloud_storage_allowed_endpoints`](/system-variables.md#tidb_cloud_storage_allowed_endpoints) 中。`LOAD DATA LOCAL INFILE` 会将该路径视为客户端文件名，并跳过此检查。
+从 TiDB v8.5.9 和 v9.0.0 开始，[端点限制](/external-storage-uri.md#数据导入的端点限制)适用于远程 `LOAD DATA INFILE` 语句。要使用云存储提供商的默认端点，请省略 `endpoint`。要允许自定义端点，请将其主机添加到 [`tidb_cloud_storage_allowed_endpoints`](/system-variables.md#tidb_cloud_storage_allowed_endpoints) 中。`LOAD DATA LOCAL INFILE` 会将该路径视为客户端文件名，并跳过此检查。
 
 当数据文件存储在 S3/GCS 上时，你可以导入单个文件，也可使用通配符 `*` 来匹配需要导入的多个文件。注意通配符不会递归处理子目录下相关的文件。以数据存储在 S3 为例，示例如下:
 
