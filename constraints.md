@@ -248,6 +248,10 @@ ERROR 1062 (23000): Duplicate entry 'bill' for key 'users.username'
 
 对于悲观事务，你可以设置变量 [`tidb_constraint_check_in_place_pessimistic`](/system-variables.md#tidb_constraint_check_in_place_pessimistic-从-v630-版本开始引入) 为 `OFF` 来推迟唯一约束检查，到下一次对该唯一索引项加锁时或事务提交时再进行检查，同时也跳过对该悲观锁加锁，以获得更好的性能。此时需要注意：
 
+- 如果 [`tidb_enable_select_for_share`](/system-variables.md#tidb_enable_select_for_share) 为 `ON`，TiDB 会在加锁时检查重复键。如果当前事务已通过[共享锁读](/pessimistic-transaction.md#共享锁读)请求过共享锁，即使随后将该变量改为 `OFF`，TiDB 仍会在加锁时检查重复键，直到事务结束。
+
+    如果当前事务已对某个键推迟了唯一约束检查，随后才开启共享锁读并尝试通过 `SELECT ... FOR SHARE` 或 `SELECT ... LOCK IN SHARE MODE` 锁定该键，TiDB 会返回错误 `1235`。要避免此错误，请在事务开始前将 `tidb_enable_select_for_share` 设为 `ON`。
+
 - 由于推迟了唯一约束检查，TiDB 可能会读取到不满足唯一约束的结果，执行 `COMMIT` 语句时可能返回 `Duplicate entry` 错误。返回该错误时，TiDB 会回滚当前事务。
 
     下面这个例子跳过了对 `bill` 的加锁，因此 TiDB 可能读到不满足唯一性约束的结果：

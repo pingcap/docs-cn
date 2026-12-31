@@ -55,6 +55,22 @@ select * from information_schema.deadlocks;
 
 例如在上述例子中，第一行意味着 ID 为 `426812829645406216` 的事务当前正在执行形如 ``update `t` set `v` = ? where `id` = ? ;`` 的语句，被另一个 ID 为 `426812829645406217` 的事务阻塞；而 `426812829645406217` 同样也在执行一条形如 ``update `t` set `v` = ? where `id` = ? ;`` 的语句，并被 ID 为 `426812829645406216` 的事务阻塞，两个事务因而构成死锁。
 
+### 共享锁升级冲突
+
+如果事务执行 `SELECT ... FOR SHARE` 后，在更新同一行时遇到锁等待，可以执行以下语句查询当前正在等待将共享锁升级为排他锁的事务：
+
+{{< copyable "sql" >}}
+
+```sql
+SELECT TRX_ID, CURRENT_HOLDING_TRX_ID, `KEY`, SQL_DIGEST_TEXT
+FROM INFORMATION_SCHEMA.DATA_LOCK_WAITS
+WHERE REQUESTED_LOCK_MODE = 'S->X';
+```
+
+`TRX_ID` 是申请升级的事务 ID，`CURRENT_HOLDING_TRX_ID` 是阻塞升级的事务 ID。你可以使用这两个 ID 查询 [`CLUSTER_TIDB_TRX`](/information-schema/information-schema-tidb-trx.md#cluster_tidb_trx) 表的 `ID` 列，查看两个事务的会话 ID 和执行状态。
+
+如果一个事务正在等待升级，另一个事务也请求升级同一个 key 上的共享锁，TiDB 会回滚后申请升级的事务并返回错误 `1213`。此时，请查询 [`DEADLOCKS` 表中的共享锁升级冲突记录](/information-schema/information-schema-deadlocks.md#共享锁升级冲突)，并重试被回滚的整个事务。
+
 ### 少数热点 key 造成锁排队
 
 `DATA_LOCK_WAITS` 系统表提供 TiKV 节点上的等锁情况。查询该表时，TiDB 将自动从所有 TiKV 节点上获取当前时刻的等锁信息。当少数热点 key 频繁被上锁并阻塞较多事务时，你可以查询 `DATA_LOCK_WAITS` 表并按 key 对结果进行聚合，以尝试找出经常发生问题的 key：

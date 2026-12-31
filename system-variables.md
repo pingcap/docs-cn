@@ -1448,6 +1448,7 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 默认值：当配置项 [`pessimistic-txn.constraint-check-in-place-pessimistic`](/tidb-configuration-file.md#constraint-check-in-place-pessimistic-从-v640-版本开始引入) 为默认值 `true` 时，该变量的默认值为 `ON`。当配置项 [`pessimistic-txn.constraint-check-in-place-pessimistic`](/tidb-configuration-file.md#constraint-check-in-place-pessimistic-从-v640-版本开始引入) 为 `false` 时，该变量的默认值为 `OFF`。
 - 该变量仅适用于悲观事务模型。乐观事务模式中的行为由 [`tidb_constraint_check_in_place`](#tidb_constraint_check_in_place) 控制。
 - 当这个变量设置为 `OFF` 时，唯一约束检查会被推迟到下一次需要对这个索引加锁的语句执行时，或事务提交时才进行。这有助于提高性能，但对于某些应用，可能导致非预期的行为。详情见[约束](/constraints.md#悲观事务)。
+- 如果 [`tidb_enable_select_for_share`](#tidb_enable_select_for_share) 为 `ON`，或当前事务已通过 `FOR SHARE` 或 `LOCK IN SHARE MODE` 请求过共享锁，即使 `tidb_constraint_check_in_place_pessimistic` 为 `OFF`，TiDB 也会在加锁时检查重复键。有关事务中途开启共享锁读的限制，参见[悲观事务中的唯一约束检查](/constraints.md#悲观事务)。
 - 关闭该变量可能会导致悲观事务中返回 `LazyUniquenessCheckFailure` 报错。返回该错误时，TiDB 将会回滚当前事务。
 - 关闭该变量后，悲观事务中不支持使用 [`SAVEPOINT`](/sql-statements/sql-statement-savepoint.md) 功能。
 - 关闭该变量时，commit 语句可能会报出 `Write conflict` 错误或 `Duplicate entry` 错误，两种错误都意味着事务回滚。
@@ -2304,11 +2305,12 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 可选值：`ON`、`OFF`、`WARN`
 - 默认情况下，用户尝试将某些语法用于尚未实现的功能时，TiDB 会报错。若将该变量值设为 `ON`，TiDB 则自动忽略此类功能不可用的情况，即不会报错。若用户无法更改 SQL 代码，可考虑将变量值设为 `ON`。
 - 启用 `noop` 函数可以控制以下行为：
-    * `LOCK IN SHARE MODE` 语法
     * `SQL_CALC_FOUND_ROWS` 语法
     * `START TRANSACTION READ ONLY` 和 `SET TRANSACTION READ ONLY` 语法
     * `tx_read_only`、`transaction_read_only`、`offline_mode`、`super_read_only`、`read_only` 以及 `sql_auto_is_null` 系统变量
     * `GROUP BY <expr> ASC|DESC` 语法
+
+仅当 [`tidb_enable_select_for_share`](#tidb_enable_select_for_share) 和 [`tidb_enable_shared_lock_promotion`](#tidb_enable_shared_lock_promotion-从-v830-版本开始引入) 均为 `OFF` 时，`tidb_enable_noop_functions` 才控制 `FOR SHARE` 和 `LOCK IN SHARE MODE` 的行为。此时，TiDB 默认返回错误 `1235`。将 `tidb_enable_noop_functions` 设为 `ON` 或 `WARN` 后，TiDB 会忽略加锁子句。设为 `WARN` 时，TiDB 还会返回警告。
 
 > **警告：**
 >
@@ -2533,6 +2535,27 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 可选值：`OFF`，`ON`
 - 该变量用于控制 TiDB 是否启用 Chunk 对象缓存。如果为 `ON`，则优先使用缓存中的 Chunk 对象，缓存中找不到申请的对象时才会从系统内存中申请。如果为 `OFF`，则直接从系统内存中申请 Chunk 对象。
 
+### `tidb_enable_select_for_share`
+
+- 作用域：SESSION | GLOBAL
+- 是否持久化到集群：是
+- 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
+- 类型：布尔型
+- 默认值：`OFF`
+- 该变量控制悲观事务中的 `SELECT ... FOR SHARE` 和 `SELECT ... LOCK IN SHARE MODE` 是否使用[共享锁读](/pessimistic-transaction.md#共享锁读)。仅 TiDB Classic 支持此功能。在 TiDB X 上将该变量设为 `ON` 会返回错误 `1231`。
+- 启用该变量前，请先升级所有 TiKV 节点，确保其版本不低于 TiDB 版本。如果集群中有 TiFlash 副本，还需将 TiFlash 升级到 v8.5.6 或更高版本。启用该变量时，TiDB 不会检查 TiKV 或 TiFlash 版本。
+- 建议在事务开始前设置该变量。在事务中途关闭该变量后，事务仍持有已获取的共享锁，后续写入仍可将其升级为排他锁。有关该变量对唯一约束检查的影响，参见 [`tidb_constraint_check_in_place_pessimistic`](#tidb_constraint_check_in_place_pessimistic-从-v630-版本开始引入)。
+
+下表列出了悲观事务中 `FOR SHARE` 和 `LOCK IN SHARE MODE` 在不同设置下的行为。默认情况下，三个变量均为 `OFF`。
+
+| `tidb_enable_select_for_share` | [`tidb_enable_shared_lock_promotion`](#tidb_enable_shared_lock_promotion-从-v830-版本开始引入) | [`tidb_enable_noop_functions`](#tidb_enable_noop_functions-从-v40-版本开始引入) | 执行结果 |
+| --- | --- | --- | --- |
+| `ON` | 任意值 | 任意值 | 请求共享锁。 |
+| `OFF` | `ON` | 任意值 | 按 `FOR UPDATE` 执行，请求排他锁。 |
+| `OFF` | `OFF` | `OFF` | 返回错误 `1235`。 |
+| `OFF` | `OFF` | `WARN` | 忽略加锁子句并返回警告。 |
+| `OFF` | `OFF` | `ON` | 忽略加锁子句，不返回警告。 |
+
 ### `tidb_enable_shared_lock_promotion` <span class="version-mark">从 v8.3.0 版本开始引入</span>
 
 - 作用域：SESSION | GLOBAL
@@ -2540,8 +2563,7 @@ mysql> SELECT job_info FROM mysql.analyze_jobs ORDER BY end_time DESC LIMIT 1;
 - 是否受 Hint [SET_VAR](/optimizer-hints.md#set_varvar_namevar_value) 控制：否
 - 类型：布尔型
 - 默认值：`OFF`
-- 该变量用于控制是否启用共享锁升级为排他锁的功能。TiDB 默认不支持 `SELECT LOCK IN SHARE MODE`，当该变量值为 `ON` 时，TiDB 会尝试将 `SELECT LOCK IN SHARE MODE` 语句升级为 `SELECT FOR UPDATE` 并真正加悲观锁。该变量默认值为 `OFF`，表示不启用共享锁升级为排他锁的功能。
-- 无论 [`tidb_enable_noop_functions`](#tidb_enable_noop_functions-从-v40-版本开始引入) 是否开启，启用该变量都会对 `SELECT LOCK IN SHARE MODE` 语句生效。
+- 当该变量为 `ON` 且 [`tidb_enable_select_for_share`](#tidb_enable_select_for_share) 为 `OFF` 时，TiDB 将 `FOR SHARE` 和 `LOCK IN SHARE MODE` 视为 `FOR UPDATE`，不受 [`tidb_enable_noop_functions`](#tidb_enable_noop_functions-从-v40-版本开始引入) 的影响。
 
 ### `tidb_enable_slow_log`
 

@@ -520,6 +520,10 @@ TiDB 兼容 MySQL 的错误码，在大多数情况下，返回和 MySQL 一样�
 
     TiFlash 操作繁忙。该错误一般出现在数据库负载比较高时。请检查 TiFlash Server 的状态/监控/日志。
 
+* Error Number: 9015
+
+    TiDB 在[将共享锁升级为排他锁](/pessimistic-transaction.md#共享锁的获取和升级)时发现原共享锁已丢失，已回滚该事务。请重试整个事务。
+
 ### MySQL 原生报错汇总
 
 * Error Number: 2013 (HY000)
