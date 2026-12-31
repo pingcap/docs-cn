@@ -80,24 +80,7 @@ TiFlash 侧的日志脱敏需要将 tiflash-server 中 [`security.redact_info_lo
 要在 TiCDC 中启用日志脱敏，请在 TiCDC server 配置文件中将 [`security.redact-info-log`](/ticdc/ticdc-server-config.md#redact-info-log-从-v856-版本开始引入) 设置为 `true`。该参数默认值为 `false`，表示日志脱敏处于禁用状态。设置为 `true` 后，TiCDC 会将日志中的敏感值替换为 `?`。你也可以将其设置为 `"marker"`，此时 TiCDC 会使用 `‹` 和 `›` 包裹敏感值，同时保留其原始值。
 
 该配置不会对所有日志内容进行脱敏。例如，DDL 查询及其默认值、库名、表名和列名仍可能包含敏感信息。对于严格合规场景，请结合额外的日志过滤策略。
-<<<<<<< HEAD
-=======
 
 ## BR 日志脱敏
 
 从 v8.5.9 和 v9.0.0 开始，[BR 命令行参数](/br/use-br-command-line-tool.md#常用选项) `--redact-info-log` 的默认值从 `false` 改为 `true`。BR 默认对日志中的敏感信息进行脱敏。如需禁用日志脱敏，请在执行 BR 命令时指定 `--redact-info-log=false`。
-
-## TiDB Lightning 日志脱敏
-
-从 v8.5.9 和 v9.0.0 开始，[`security.redact-info-log`](/tidb-lightning/tidb-lightning-configuration.md#redact-info-log) 默认值为 `true`。此时 TiDB Lightning 会将日志中的敏感信息替换为 `?`。将其设为 `false`，或传入 `--redact-info-log=false`，可禁用日志脱敏。从 v8.5.9 和 v9.0.0 开始，显式指定的命令行参数值会覆盖配置文件。在早于 v8.5.9 和 v9.0.0 的版本中，`--redact-info-log=false` 不会更改配置文件中的 `redact-info-log = true`，因此要禁用日志脱敏，需要在配置文件中设置 `redact-info-log = false`。在 v8.5.9 和 v9.0.0 之前，默认值为 `false`。
-
-日志脱敏由启动时加载的全局配置或 `--redact-info-log=<bool>` 命令行参数控制。在 server 模式下，已提交的任务无法更改此设置。要更改该设置，请使用所需的全局配置或命令行参数重启 TiDB Lightning。
-
-## DM-worker 组件日志脱敏
-
-从 v8.5.9 和 v9.0.0 开始，[`redact-info-log`](/dm/dm-worker-configuration-file.md#redact-info-log-从-v859-和-v900-版本开始引入) 默认值为 `true`。此时 DM-worker 会将日志中的敏感信息（包括详细的查询参数）替换为 `?`。将其设为 `false`，或传入 `--redact-info-log=false`，可禁用日志脱敏。显式指定的命令行参数值会覆盖配置文件。该配置项和命令行参数从 v8.5.9 和 v9.0.0 开始提供。
-
-## sync-diff-inspector 日志脱敏
-
-从 v8.5.9 和 v9.0.0 开始，顶层配置项 `redact-info-log` 和 `--redact-info-log` 参数默认值为 `true`。此时 sync-diff-inspector 会将日志中包含敏感信息的字段替换为 `?`，包括 SQL 语句及其参数、行数据、chunk 和 histogram 边界、配置转储、列元信息以及比对过程中产生的错误。发送到数据库的查询、checkpoint 以及生成的修复 SQL 会保留原始值。控制台和报告中的错误仍会包含连接地址和文件路径。错误中的其他补充说明以及包含数据的消息会被替换为 `details redacted`。将 `redact-info-log` 设为 `false`，或传入 `--redact-info-log=false`，可禁用日志脱敏。显式指定的命令行参数值会覆盖配置文件。如果配置文件存在语法错误，请在命令行中传入 `--redact-info-log=false` 以显示解析错误详情。更多信息，参见 [sync-diff-inspector 用户文档](/sync-diff-inspector/sync-diff-inspector-overview.md#日志脱敏-v859-和-v900-新增)。
->>>>>>> 0ec4e4921f (br: document log redaction and collation check defaults (#22252))
