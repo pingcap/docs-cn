@@ -78,6 +78,8 @@ SET GLOBAL tidb_server_memory_limit = "32GB";
 
 ## tidb-server 内存占用过高时的报警
 
+本节介绍的内存报警仅在禁用内存仲裁模式（`tidb_mem_arbitrator_mode = disable`）时生效。启用内存仲裁模式时，请参考[内存仲裁模式](#内存仲裁模式)了解内存风险处理和诊断方式。
+
 当 tidb-server 实例的内存使用量超过内存阈值（默认为总内存量的 70%）且满足以下任一条件时，TiDB 将记录相关状态文件，并打印报警日志。
 
 - 第一次内存使用量超过内存阈值。
@@ -345,7 +347,7 @@ TiDB 内部会缓存部分 SQL 的历史最大内存使用量，并在 SQL 下�
 
 - 常规抓取阈值为实例内存使用量达到 `tidb_server_memory_limit` 的 `70%`、`80%` 和 `85%`；达到 `90%` 后停止常规抓取。
 - 如果 TiDB 实例进入 OOM 风险、且仲裁器已分配的内存份额为 `0`，则紧急抓取 profile。
-- `.pprof` 文件及其 `.meta.json` 元数据保存在 TiDB 日志目录下的 `mem_arbitrator/heap_profiles/`，最多保留最近 `10` 组。
+- `.pprof` 文件及其 `.meta.json` 元数据最多保留最近 `10` 组。配置的日志文件路径包含目录时，文件保存在该目录下的 `mem_arbitrator/heap_profiles/`。未配置日志目录时，文件保存在 `${temp-dir}/mem_arbitrator-<port>/heap_profiles/`。
 
 ### 最佳实践
 
