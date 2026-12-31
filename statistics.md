@@ -475,6 +475,10 @@ SHOW ANALYZE STATUS [ShowLikeOrWhere];
     http://${tidb-server-ip}:${tidb-server-status-port}/stats/dump/${db_name}/${table_name}/${yyyyMMddHHmmss}
     ```
 
+    > **警告：**
+    >
+    > 从 v8.5.9 开始，按指定时间导出统计信息的功能已废弃，将在未来版本中移除。建议使用 `/stats/dump/{db}/{table}` 接口导出当前统计信息。
+
 ### 导入统计信息
 
 > **注意：**
