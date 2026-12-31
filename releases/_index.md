@@ -14,6 +14,7 @@ aliases: ['/zh/tidb/dev/release-notes/','/zh/tidb/stable/release-notes/','/zh/ti
 
 ## 8.5
 
+- [8.5.9](/releases/release-8.5.9.md): 2027-01-XX
 - [8.5.8](/releases/release-8.5.8.md): 2026-08-27
 - [8.5.7](/releases/release-8.5.7.md): 2026-07-09
 - [8.5.6](/releases/release-8.5.6.md): 2026-04-14

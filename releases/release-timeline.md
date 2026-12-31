@@ -14,6 +14,7 @@ aliases: ['/zh/tidb/dev/release-timeline/','/zh/tidb/v5.4/release-timeline','/zh
 
 | 版本 | 发布日期 |
 | :--- | :--- |
+| [8.5.9](/releases/release-8.5.9.md) | 2027-01-XX |
 | [7.5.8](/releases/release-7.5.8.md) | 2026-09-17 |
 | [8.5.8](/releases/release-8.5.8.md) | 2026-08-27 |
 | [8.5.7](/releases/release-8.5.7.md) | 2026-07-09 |
