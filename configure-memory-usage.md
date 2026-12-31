@@ -78,7 +78,7 @@ SET GLOBAL tidb_server_memory_limit = "32GB";
 
 ## tidb-server 内存占用过高时的报警
 
-当 tidb-server 实例的内存使用量超过内存阈值（默认为总内存量的 70%）且满足以下任一条件时，TiDB 将记录相关状态文件，并打印报警日志。
+当 tidb-server 实例禁用内存仲裁模式且内存使用量超过内存阈值（默认为总内存量的 70%）且满足以下任一条件时，TiDB 将记录相关状态文件，并打印报警日志。
 
 - 第一次内存使用量超过内存阈值。
 - 内存使用量超过内存阈值，且距离上一次报警超过 60 秒。
@@ -240,17 +240,13 @@ Golang 自 Go 1.19 版本开始引入 [`GOMEMLIMIT`](https://pkg.go.dev/runtime@
 
 从 v9.0.0 开始，TiDB 引入了内存仲裁模式。该模式在每个 TiDB 实例内引入全局内存仲裁者，通过自上向下地集中管理和调度该实例的内存资源，缓解上述问题。
 
-> **警告：**
->
-> 该功能为实验特性，不建议在生产环境中使用。该功能可能会在未事先通知的情况下发生变化或删除。如果发现 bug，请在 GitHub 上提 [issue](https://github.com/pingcap/tidb/issues) 反馈。
-
 你可以通过系统变量 [`tidb_mem_arbitrator_mode`](/system-variables.md#tidb_mem_arbitrator_mode-从-v900-版本开始引入) 或 TiDB 配置文件参数 `instance.tidb_mem_arbitrator_mode` 开启内存仲裁模式。
 
 - `disable`：表示禁用内存仲裁模式
 
 - `standard` 或 `priority`：表示启用内存仲裁模式。启用后：
     - 内存资源的使用按照先订阅后分配的机制，由每个 TiDB 实例内的内存仲裁者统一调度。
-    - 预期 TiDB 实例的整体内存使用量不会超过 [`tidb_server_memory_limit`](/system-variables.md#tidb_server_memory_limit-从-v640-版本开始引入) 的限制，且[内存占用过高时的报警](#tidb-server-内存占用过高时的报警)不再生效。
+    - 预期 TiDB 实例的整体内存使用量不会超过 [`tidb_server_memory_limit`](/system-variables.md#tidb_server_memory_limit-从-v640-版本开始引入) 的限制，且[内存占用过高时的报警](#tidb-server-内存占用过高时的报警)不再生效，TiDB 会自动采集 heap profile 辅助诊断。
     - 以下系统变量的控制行为依旧有效：
         - [`tidb_mem_oom_action`](/system-variables.md#tidb_mem_oom_action-从-v610-版本开始引入)
         - [`tidb_mem_quota_query`](/system-variables.md#tidb_mem_quota_query)
@@ -317,7 +313,7 @@ TiDB 内部会缓存部分 SQL 的历史最大内存使用量，并在 SQL 下�
 
 - `Work Mode`：TiDB 实例的内存管理模式
 - `Arbitration Exec`：仲裁处理各类请求的统计
-- `Events`：仲裁模式下各类事件的统计。需要重点关注 `mem-risk`（内存风险）和`oom-risk`（`OOM` 风险）
+- `Events`：仲裁模式下各类事件的统计。需要重点关注 `mem-risk`（处理内存风险的次数）和`oom-risk`（处理 `OOM` 风险的次数）
 - `Mem Quota Stats`：各类内存份额占用。需要重点关注 `out-of-control`、`wait-alloc`（等待分配的总内存份额）、`mem-inuse`（实际内存使用量）
 - `Mem Quota Arbitration`：内存资源订阅请求处理耗时
 - `Mem Pool Stats`：各类内存池的数量
@@ -341,9 +337,13 @@ TiDB 内部会缓存部分 SQL 的历史最大内存使用量，并在 SQL 下�
 - `AVG_MEM_ARBITRATION`：SQL 等待内存资源的平均耗时
 - `MAX_MEM_ARBITRATION`：SQL 等待内存资源的最大耗时
 
-### 最佳实践
+启用内存仲裁模式后，TiDB 会自动采集 Go heap profile（`.pprof`）辅助诊断内存使用。
 
-系统变量 `tidb_server_memory_limit` 的默认值 `80%` 较小，启用内存仲裁模式后建议设置为 `95%`。
+- 常规抓取阈值为实例内存使用量达到 `tidb_server_memory_limit` 的 `70%`、`80%` 和 `85%`；达到 `90%` 后停止常规抓取。
+- 如果 TiDB 实例进入 OOM 风险、且仲裁器已分配的内存份额为 `0`，则紧急抓取 profile。
+- `.pprof` 文件及其 `.meta.json` 元数据保存在 TiDB 日志目录下的 `mem_arbitrator/heap_profiles/`，最多保留最近 `10` 组。
+
+### 最佳实践
 
 在部署单节点 TiDB 的场景中：
 
