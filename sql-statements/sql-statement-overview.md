@@ -12,6 +12,8 @@ TiDB 使用的 SQL 语句旨在遵循 ISO/IEC SQL 标准，并在必要时对 My
 | SQL 语句                                                                      | 描述                                                                                                   |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | [`ALTER DATABASE`](/sql-statements/sql-statement-alter-database.md)           | 修改数据库。                                                                                           |
+| [`ALTER MATERIALIZED VIEW`](/sql-statements/sql-statement-alter-materialized-view.md) | 修改物化视图。 |
+| [`ALTER MATERIALIZED VIEW LOG`](/sql-statements/sql-statement-alter-materialized-view-log.md) | 修改物化视图日志。 |
 | [`ALTER SEQUENCE`](/sql-statements/sql-statement-alter-sequence.md)           | 修改序列对象。                                                                                         |
 | [`ALTER TABLE ... ADD COLUMN`](/sql-statements/sql-statement-add-column.md)   | 在已有表中添加列。                                                                                     |
 | [`ALTER TABLE ... ADD INDEX`](/sql-statements/sql-statement-add-index.md)     | 在已有表中添加索引。                                                                                   |
@@ -24,23 +26,35 @@ TiDB 使用的 SQL 语句旨在遵循 ISO/IEC SQL 标准，并在必要时对 My
 | [`ALTER TABLE`](/sql-statements/sql-statement-alter-table.md)                 | 修改表定义。                                                                                           |
 | [`CREATE DATABASE`](/sql-statements/sql-statement-create-database.md)         | 创建新数据库。                                                                                         |
 | [`CREATE INDEX`](/sql-statements/sql-statement-create-index.md)               | 在表上创建新索引。                                                                                     |
+| [`CREATE MATERIALIZED VIEW`](/sql-statements/sql-statement-create-materialized-view.md) | 创建物化视图。 |
+| [`CREATE MATERIALIZED VIEW LOG`](/sql-statements/sql-statement-create-materialized-view-log.md) | 创建物化视图日志。 |
 | [`CREATE SEQUENCE`](/sql-statements/sql-statement-create-sequence.md)         | 创建新序列对象。                                                                                       |
 | [`CREATE TABLE LIKE`](/sql-statements/sql-statement-create-table-like.md)     | 复制已有表的定义，但不复制任何数据。                                                                   |
 | [`CREATE TABLE`](/sql-statements/sql-statement-create-table.md)               | 创建新表。                                                                                             |
 | [`CREATE VIEW`](/sql-statements/sql-statement-create-view.md)                 | 创建新视图。                                                                                           |
 | [`DROP DATABASE`](/sql-statements/sql-statement-drop-database.md)             | 删除已有数据库。                                                                                       |
 | [`DROP INDEX`](/sql-statements/sql-statement-drop-index.md)                   | 从表中删除索引。                                                                                       |
+| [`DROP MATERIALIZED VIEW`](/sql-statements/sql-statement-drop-materialized-view.md) | 删除物化视图。 |
+| [`DROP MATERIALIZED VIEW LOG`](/sql-statements/sql-statement-drop-materialized-view-log.md) | 删除物化视图日志。 |
 | [`DROP SEQUENCE`](/sql-statements/sql-statement-drop-sequence.md)             | 删除序列对象。                                                                                         |
 | [`DROP TABLE`](/sql-statements/sql-statement-drop-table.md)                   | 删除已有表。                                                                                           |
 | [`DROP VIEW`](/sql-statements/sql-statement-drop-view.md)                     | 删除已有视图。                                                                                         |
+| [`PURGE MATERIALIZED VIEW LOG`](/sql-statements/sql-statement-purge-materialized-view-log.md) | 手动清理物化视图日志。 |
+| [`REFRESH MATERIALIZED VIEW`](/sql-statements/sql-statement-refresh-materialized-view.md) | 手动刷新物化视图。 |
 | [`RENAME TABLE`](/sql-statements/sql-statement-rename-table.md)               | 重命名表。                                                                                             |
 | [`SHOW COLUMNS FROM`](/sql-statements/sql-statement-show-columns-from.md)     | 显示表的列。                                                                                           |
 | [`SHOW CREATE DATABASE`](/sql-statements/sql-statement-show-create-database.md) | 显示数据库的 `CREATE` 语句。                                                                       |
+| [`SHOW CREATE MATERIALIZED VIEW`](/sql-statements/sql-statement-show-create-materialized-view.md) | 显示物化视图的创建语句。 |
+| [`SHOW CREATE MATERIALIZED VIEW LOG`](/sql-statements/sql-statement-show-create-materialized-view-log.md) | 显示物化视图日志的创建语句。 |
 | [`SHOW CREATE SEQUENCE`](/sql-statements/sql-statement-show-create-sequence.md) | 显示序列的 `CREATE` 语句。                                                                         |
 | [`SHOW CREATE TABLE`](/sql-statements/sql-statement-show-create-table.md)     | 显示表的 `CREATE` 语句。                                                                               |
 | [`SHOW DATABASES`](/sql-statements/sql-statement-show-databases.md)           | 显示当前用户有权限访问的数据库列表。                                                                   |
 | [`SHOW FIELDS FROM`](/sql-statements/sql-statement-show-fields-from.md)       | 显示表的列。                                                                                           |
 | [`SHOW INDEXES`](/sql-statements/sql-statement-show-indexes.md)               | 显示表的索引。                                                                                         |
+| [`SHOW MATERIALIZED VIEW LOG WAIT_PURGE`](/sql-statements/sql-statement-show-materialized-view-log-wait-purge.md) | 显示等待清理的日志记录信息。 |
+| [`SHOW MATERIALIZED VIEW LOGS`](/sql-statements/sql-statement-show-materialized-view-logs.md) | 列出物化视图日志。 |
+| [`SHOW MATERIALIZED VIEW REMAIN_LOGS`](/sql-statements/sql-statement-show-materialized-view-remain-logs.md) | 显示尚未处理的刷新日志信息。 |
+| [`SHOW MATERIALIZED VIEWS`](/sql-statements/sql-statement-show-materialized-views.md) | 列出物化视图。 |
 | [`SHOW SCHEMAS`](/sql-statements/sql-statement-show-schemas.md)               | `SHOW DATABASES` 的别名，显示当前用户有权限访问的数据库列表。                                          |
 | [`SHOW TABLE NEXT_ROW_ID`](/sql-statements/sql-statement-show-table-next-rowid.md) | 显示表中下一个行的 ID。                                                                           |
 | [`SHOW TABLE REGIONS`](/sql-statements/sql-statement-show-table-regions.md)   | 显示 TiDB 中表的 Region 信息。                                                                         |
@@ -93,6 +107,8 @@ TiDB 使用的 SQL 语句旨在遵循 ISO/IEC SQL 标准，并在必要时对 My
 | [`ADMIN RESUME DDL`](/sql-statements/sql-statement-admin-resume-ddl.md)             | 恢复 DDL 作业。                                                                          |
 | [`ADMIN SHOW DDL [JOBS\|JOB QUERIES]`](/sql-statements/sql-statement-admin-show-ddl.md) | 显示 DDL 作业信息或 DDL 对应的查询语句。                                           |
 | [`ADMIN`](/sql-statements/sql-statement-admin.md)                                   | 执行各种管理任务。                                                                      |
+| [`CANCEL MATERIALIZED VIEW REFRESH JOB`](/sql-statements/sql-statement-cancel-materialized-view-refresh-job.md) | 取消物化视图刷新任务。 |
+| [`CANCEL MATERIALIZED VIEW LOG PURGE JOB`](/sql-statements/sql-statement-cancel-materialized-view-log-purge-job.md) | 取消物化视图日志清理任务。 |
 | [`FLUSH TABLES`](/sql-statements/sql-statement-flush-tables.md)                     | 用于提供 [MySQL 兼容性](/mysql-compatibility.md)，在 TiDB 中没有实际用途。              |
 | [`SET <variable>`](/sql-statements/sql-statement-set-variable.md)                   | 修改系统变量或用户变量。                                                                |
 | [`SET [NAMES\|CHARACTER SET]`](/sql-statements/sql-statement-set-names.md)         | 设置字符集和排序规则。                                                                  |
@@ -149,6 +165,7 @@ TiDB 使用的 SQL 语句旨在遵循 ISO/IEC SQL 标准，并在必要时对 My
 
 | SQL 语句 | 描述 |
 |----------|------|
+| [`COMPARE MATERIALIZED VIEW`](/sql-statements/sql-statement-compare-materialized-view.md) | 将物化视图与其定义查询结果的快照进行比较。 |
 | [`DESC`](/sql-statements/sql-statement-desc.md) | `DESCRIBE` 的别名，显示表的结构。 |
 | [`DESCRIBE`](/sql-statements/sql-statement-describe.md) | 显示表的结构。 |
 | [`DO`](/sql-statements/sql-statement-do.md) | 执行表达式，但不返回任何结果。 |

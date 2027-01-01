@@ -235,7 +235,6 @@ Query OK, 0 rows affected (0.02 sec)
 
 目前 TiDB 中的视图有以下局限性：
 
-- 不支持物化视图。
 - TiDB 中视图为只读视图，不支持对视图进行 `UPDATE`、`INSERT`、`DELETE`、`TRUNCATE` 等写入操作。
 - 对已创建的视图仅支持 `DROP` 的 DDL 操作，即 `DROP [VIEW | TABLE]`。
 
@@ -243,3 +242,4 @@ Query OK, 0 rows affected (0.02 sec)
 
 - [创建视图](/sql-statements/sql-statement-create-view.md)
 - [删除视图](/sql-statements/sql-statement-drop-view.md)
+- [物化视图](/materialized-views.md)
