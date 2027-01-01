@@ -9,11 +9,11 @@ summary: 了解 TiDB 6.5.8 版本的兼容性变更、改进提升，以及错�
 
 TiDB 版本：6.5.8
 
-试用链接：[快速体验](https://docs.pingcap.com/zh/tidb/v6.5/quick-start-with-tidb) | [生产部署](https://docs.pingcap.com/zh/tidb/v6.5/production-deployment-using-tiup)
+试用链接：[快速体验](https://docs-archive.pingcap.com/zh/tidb/v6.5/quick-start-with-tidb) | [生产部署](https://docs-archive.pingcap.com/zh/tidb/v6.5/production-deployment-using-tiup)
 
 ## 兼容性变更
 
-- 新增 TiKV 配置项 [`gc.num-threads`](https://docs.pingcap.com/zh/tidb/v6.5/tikv-configuration-file#num-threads-从-v658-版本开始引入)，用于设置当 `enable-compaction-filter` 为 `false` 时 GC 的线程个数 [#16101](https://github.com/tikv/tikv/issues/16101) @[tonyxuqqi](https://github.com/tonyxuqqi)
+- 新增 TiKV 配置项 [`gc.num-threads`](https://docs-archive.pingcap.com/zh/tidb/v6.5/tikv-configuration-file#num-threads-从-v658-版本开始引入)，用于设置当 `enable-compaction-filter` 为 `false` 时 GC 的线程个数 [#16101](https://github.com/tikv/tikv/issues/16101) @[tonyxuqqi](https://github.com/tonyxuqqi)
 
 ## 改进提升
 
@@ -25,7 +25,7 @@ TiDB 版本：6.5.8
 
     + TiCDC
 
-        - 支持[查询 changefeed 的下游同步状态](https://docs.pingcap.com/zh/tidb/v6.5/ticdc-open-api-v2#查询特定同步任务是否完成)，以确认 TiCDC 是否已将所接收到的上游变更完全同步到下游 [#10289](https://github.com/pingcap/tiflow/issues/10289) @[hongyunyan](https://github.com/hongyunyan)
+        - 支持[查询 changefeed 的下游同步状态](https://docs-archive.pingcap.com/zh/tidb/v6.5/ticdc-open-api-v2#查询特定同步任务是否完成)，以确认 TiCDC 是否已将所接收到的上游变更完全同步到下游 [#10289](https://github.com/pingcap/tiflow/issues/10289) @[hongyunyan](https://github.com/hongyunyan)
 
     + TiDB Lightning
 

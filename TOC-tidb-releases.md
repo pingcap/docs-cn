@@ -63,27 +63,27 @@
   - [7.0.0-DMR](/releases/release-7.0.0.md)
 - v6.6
   - [6.6.0-DMR](/releases/release-6.6.0.md)
-- v6.5
-  - [6.5.12](/releases/release-6.5.12.md)
-  - [6.5.11](/releases/release-6.5.11.md)
-  - [6.5.10](/releases/release-6.5.10.md)
-  - [6.5.9](/releases/release-6.5.9.md)
-  - [6.5.8](/releases/release-6.5.8.md)
-  - [6.5.7](/releases/release-6.5.7.md)
-  - [6.5.6](/releases/release-6.5.6.md)
-  - [6.5.5](/releases/release-6.5.5.md)
-  - [6.5.4](/releases/release-6.5.4.md)
-  - [6.5.3](/releases/release-6.5.3.md)
-  - [6.5.2](/releases/release-6.5.2.md)
-  - [6.5.1](/releases/release-6.5.1.md)
-  - [6.5.0](/releases/release-6.5.0.md)
-- v6.4
-  - [6.4.0-DMR](/releases/release-6.4.0.md)
-- v6.3
-  - [6.3.0-DMR](/releases/release-6.3.0.md)
-- v6.2
-  - [6.2.0-DMR](/releases/release-6.2.0.md)
 - End of Life 版本
+  - v6.5
+    - [6.5.12](/releases/release-6.5.12.md)
+    - [6.5.11](/releases/release-6.5.11.md)
+    - [6.5.10](/releases/release-6.5.10.md)
+    - [6.5.9](/releases/release-6.5.9.md)
+    - [6.5.8](/releases/release-6.5.8.md)
+    - [6.5.7](/releases/release-6.5.7.md)
+    - [6.5.6](/releases/release-6.5.6.md)
+    - [6.5.5](/releases/release-6.5.5.md)
+    - [6.5.4](/releases/release-6.5.4.md)
+    - [6.5.3](/releases/release-6.5.3.md)
+    - [6.5.2](/releases/release-6.5.2.md)
+    - [6.5.1](/releases/release-6.5.1.md)
+    - [6.5.0](/releases/release-6.5.0.md)
+  - v6.4
+    - [6.4.0-DMR](/releases/release-6.4.0.md)
+  - v6.3
+    - [6.3.0-DMR](/releases/release-6.3.0.md)
+  - v6.2
+    - [6.2.0-DMR](/releases/release-6.2.0.md)
   - v6.1
     - [6.1.7](/releases/release-6.1.7.md)
     - [6.1.6](/releases/release-6.1.6.md)
