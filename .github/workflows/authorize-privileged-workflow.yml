@@ -25,15 +25,18 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ "$GITHUB_REPOSITORY" != pingcap/docs-cn || "$GITHUB_REF" != refs/heads/master ]]; then
-            echo "::error::Privileged workflows require pingcap/docs-cn master."
-            exit 1
-          fi
+          [[ "$GITHUB_REPOSITORY" == pingcap/docs-cn ]] || exit 1
 
-          # Scheduled first attempts do not have a human requester.
-          if [[ "$GITHUB_EVENT_NAME" == schedule && "$GITHUB_RUN_ATTEMPT" == 1 ]]; then
-            echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
-            exit 0
+          # Only the publishing workflows accept protected release branches.
+          # Their push triggers further restrict the exact set of releases.
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            case "$GITHUB_WORKFLOW_REF" in
+              pingcap/docs-cn/.github/workflows/dispatch.yml@"$GITHUB_REF"|pingcap/docs-cn/.github/workflows/media.yml@"$GITHUB_REF") ;;
+              *) exit 1 ;;
+            esac
+            [[ "$GITHUB_REF" =~ ^refs/heads/(master|release-[0-9]+[.][0-9]+)$ ]] || exit 1
+          else
+            [[ "$GITHUB_REF" == refs/heads/master ]] || exit 1
           fi
 
           check_permission() {
@@ -66,7 +69,15 @@ jobs:
             workflow_dispatch|repository_dispatch)
               check_permission "$GITHUB_ACTOR" "$ACTOR_ID"
               ;;
-            schedule)
+            push|schedule)
+              [[ "$GITHUB_REF_PROTECTED" == true ]] || exit 1
+              # The merge app also owns scheduled runs. App bots have no
+              # collaborator role. Never extend this exception to rerunners.
+              if [[ "$ACTOR_ID" == 108142056 ]]; then
+                [[ "$GITHUB_ACTOR" == 'ti-chi-bot[bot]' ]] || exit 1
+              else
+                check_permission "$GITHUB_ACTOR" "$ACTOR_ID"
+              fi
               ;;
             *)
               exit 1

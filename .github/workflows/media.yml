@@ -17,7 +17,14 @@ permissions:
   contents: read
 
 jobs:
+  authorize:
+    uses: ./.github/workflows/authorize-privileged-workflow.yml
+    permissions:
+      actions: read
+
   upload:
+    needs: authorize
+    if: needs.authorize.outputs.attempt == github.run_attempt
     name: Upload media files
     runs-on: ubuntu-latest
     env:
@@ -80,7 +87,8 @@ jobs:
             --endpoint cos.ap-beijing.myqcloud.com
 
   cdn-refresh:
-    needs: upload
+    needs: [authorize, upload]
+    if: needs.authorize.outputs.attempt == github.run_attempt
     runs-on: ubuntu-latest
     name: Refresh CDN Cache
     steps:
