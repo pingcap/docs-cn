@@ -91,6 +91,9 @@ class MediaWorkflowTest(unittest.TestCase):
 
     def test_actions_are_pinned_to_commits(self):
         for job in self.workflow["jobs"].values():
+            if "uses" in job:
+                self.assertEqual(job["uses"], "./.github/workflows/authorize-privileged-workflow.yml")
+                continue
             for step in job["steps"]:
                 if "uses" in step:
                     reference = step["uses"].rsplit("@", 1)[-1]

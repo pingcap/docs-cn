@@ -22,7 +22,14 @@ on:
 permissions: {}
 
 jobs:
+  authorize:
+    uses: ./.github/workflows/authorize-privileged-workflow.yml
+    permissions:
+      actions: read
+
   trigger:
+    needs: authorize
+    if: needs.authorize.outputs.attempt == github.run_attempt
     runs-on: ubuntu-latest
 
     steps:
