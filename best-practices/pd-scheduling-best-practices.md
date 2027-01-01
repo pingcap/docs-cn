@@ -85,6 +85,31 @@ Region 负载均衡调度主要依赖 `balance-leader` 和 `balance-region` 两�
 
 对于写热点，热点调度会同时尝试打散热点 Region 的 Peer 和 Leader；对于读热点，由于只有 Leader 承载读压力，热点调度会尝试将热点 Region 的 Leader 打散。
 
+#### 热点调度与副本隔离
+
+如果你需要将同一 Region 的副本分散到不同物理主机，请参考[配置 host 级别的副本隔离](/configure-placement-rules.md#配置-host-级别的副本隔离)，设置 TiKV Store 标签和副本放置策略。但在同一台物理主机部署多个 TiKV Store 时，这些配置仍不能保证每次热点迁移后都满足 host 隔离，具体限制如下。
+
+`move-hot-read-leader` 和 `move-hot-write-leader` 都会迁移 Leader 所在的副本。是否开启 Placement Rules 会影响迁移后的隔离结果：
+
+- 关闭 Placement Rules：两种迁移都会根据 `location-labels` 选择目标，但不直接检查 `isolation-level`。因此，仅设置 `isolation-level = "host"` 不能保证迁移后的 host 隔离。
+- 开启 Placement Rules：两种迁移都会检查匹配规则的标签约束。但配置多个拓扑层级时，PD 仍可能为了将副本分散到不同 zone，而将其中两个副本放到同一 host。因此，不能仅靠规则中的 `isolation_level = "host"` 保证迁移后的 host 隔离。
+
+仅将 Leader 转移给已有投票副本的操作不改变副本位置，也不会修复已有的隔离问题。
+
+> **注意：**
+>
+> 在 TiDB v8.5 中，关闭 Placement Rules 时，`move-hot-read-leader` 不检查 `location-labels` 或 `isolation-level`。开启 `schedule.enable-location-replacement` 可让 PD 尝试改善副本布局，但不能阻止这类迁移产生同机副本。
+
+#### 仅按 host 隔离时的配置
+
+如果只需要 host 隔离，不要求副本在 zone、rack 层级分散，可以按以下步骤配置，让读写热点迁移后投票副本仍位于不同主机：
+
+1. 为每个 Store 配置准确的 `host` 标签，并确认可用主机数不少于投票副本数，现有投票副本已分布在不同主机上。
+2. 开启 Placement Rules，让同一 Region 的所有投票副本由同一条 `voter` 规则管理。
+3. 将该规则的 `location_labels` 设置为 `["host"]`，将 `isolation_level` 设置为 `"host"`。如果只使用默认规则，对应的集群配置为 `replication.location-labels = ["host"]` 和 `replication.isolation-level = "host"`。
+
+此配置不再优先将副本分散到不同 zone 或 rack。已有跨可用区、跨机架容灾要求或多规则布局的集群，使用前需要评估对现有副本策略的影响。
+
 ### 集群拓扑感知
 
 让 PD 感知不同节点分布的拓扑是为了通过调度使不同 Region 的各个副本尽可能分散，保证高可用和容灾。PD 会在后台不断扫描所有 Region，当发现 Region 的分布不是当前的最优化状态时，会生成调度以替换 Peer，将 Region 调整至最佳状态。

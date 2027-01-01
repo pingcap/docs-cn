@@ -128,6 +128,25 @@ pd-ctl config placement-rules disable
 >
 > 关闭 Placement Rules 后，PD 将使用原先的 `max-replicas`、`location-labels` 及 `isolation-level` 配置。在 Placement Rules 开启期间对 Rule 的修改不会导致这三项配置的同步更新。此外，设置好的所有 Rule 都会保留在系统中，会在下次开启 Placement Rules 时被使用。
 
+### 配置 host 级别的副本隔离
+
+host 隔离用于将同一 Region 的副本放在不同物理主机上。配置步骤如下：
+
+1. 参考[拓扑标签配置方法](/schedule-replicas-by-topology-labels.md#配置-tikvtiflash-和-tidb-的-labels)，为每个 TiKV Store 配置与实际部署一致的拓扑标签。同一台物理主机上的所有 Store 必须使用相同的 `host` 值，不同主机使用不同的值。使用 zone、rack 等上层标签时，这些标签也必须准确反映物理位置。
+2. 根据 Placement Rules 的使用情况配置副本放置策略：
+
+    | 使用情况 | 配置方法 |
+    | --- | --- |
+    | 关闭 Placement Rules | 在 `replication.location-labels` 中包含 `host`，并设置 `replication.isolation-level = "host"` |
+    | 开启 Placement Rules，只保留默认规则 | 在 `replication.location-labels` 中包含 `host`，并设置 `replication.isolation-level = "host"`，PD 会自动更新默认规则 |
+    | 开启 Placement Rules，使用自定义规则 | 在每条相关规则的 `location_labels` 中包含 `host`，并设置 `isolation_level = "host"`；replication 配置不会覆盖自定义规则 |
+
+每条规则的隔离设置只针对该规则匹配的副本，不自动保证跨规则隔离。如果同一 Region 的投票副本由多条规则管理，可通过 `label_constraints` 按 Store 标签限制各规则可选择的主机。例如，一条规则只能选择 `host-a`、`host-b`，另一条只能选择 `host-c`、`host-d`，两条规则管理的副本就不会共用主机。
+
+> **注意：**
+>
+> 即使完成这些配置，热点迁移仍可能将同一 Region 的多个副本放到同一主机。具体限制及适用配置见[热点调度与副本隔离](/best-practices/pd-scheduling-best-practices.md#热点调度与副本隔离)。
+
 ### 使用 pd-ctl 设置规则
 
 > **注意：**
