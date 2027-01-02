@@ -1,0 +1,71 @@
+name: Authorize privileged workflow
+
+on:
+  workflow_call:
+    outputs:
+      attempt:
+        description: Run attempt that passed authorization
+        value: ${{ jobs.authorize.outputs.attempt }}
+
+permissions:
+  actions: read
+
+jobs:
+  authorize:
+    runs-on: ubuntu-latest
+    outputs:
+      attempt: ${{ steps.authorize.outputs.attempt }}
+    steps:
+      - name: Check repository, account and current permissions
+        id: authorize
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR_ID: ${{ github.actor_id }}
+        run: |
+          set -euo pipefail
+
+          [[ "$GITHUB_REPOSITORY" == pingcap/docs-cn ]] || exit 1
+
+          [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/release-8.5 ]] || exit 1
+          [[ "$GITHUB_REF_PROTECTED" == true ]] || exit 1
+          case "$GITHUB_WORKFLOW_REF" in
+            "$GITHUB_REPOSITORY/.github/workflows/dispatch.yml@$GITHUB_REF" | \
+            "$GITHUB_REPOSITORY/.github/workflows/media.yml@$GITHUB_REF") ;;
+            *) exit 1 ;;
+          esac
+
+          check_permission() {
+            local login="$1" account_id="$2"
+            # GitHub account IDs for lilin90, qiancai, and seominjea1942.
+            case "$account_id" in
+              30922556|79440533|47792576) ;;
+              *)
+                echo "::error::The account is outside the privileged workflow allowlist."
+                return 1
+                ;;
+            esac
+
+            # Verify the login still belongs to that account and still has write access.
+            gh api "repos/${GITHUB_REPOSITORY}/collaborators/${login}/permission" |
+              jq -e --arg id "$account_id" '
+                (.user.id | tostring) == $id and
+                (.permission == "write" or .permission == "maintain" or .permission == "admin")
+              ' > /dev/null
+          }
+
+          # The merge app has no collaborator role. Only maintainers can rerun jobs.
+          if [[ "$ACTOR_ID" == 108142056 ]]; then
+            [[ "$GITHUB_ACTOR" == 'ti-chi-bot[bot]' ]] || exit 1
+          else
+            check_permission "$GITHUB_ACTOR" "$ACTOR_ID"
+          fi
+
+          if [[ "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
+            # The workflow context exposes only the rerun initiator's login.
+            attempt=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}")
+            login=$(jq -er '.triggering_actor.login | select(type == "string" and length > 0)' <<< "$attempt")
+            account_id=$(jq -er '.triggering_actor.id | select(type == "number")' <<< "$attempt")
+            check_permission "$login" "$account_id"
+          fi
+
+          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"

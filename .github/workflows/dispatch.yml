@@ -20,8 +20,18 @@ on:
       - release-4.0
       - release-3.0
 
+permissions: {}
+
 jobs:
+  authorize:
+    if: github.repository == 'pingcap/docs-cn'
+    uses: ./.github/workflows/authorize-privileged-workflow.yml
+    permissions:
+      actions: read
+
   trigger:
+    needs: authorize
+    if: needs.authorize.outputs.attempt == github.run_attempt
     runs-on: ubuntu-latest
 
     steps:
